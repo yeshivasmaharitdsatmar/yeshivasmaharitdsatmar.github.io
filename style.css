@@ -444,3 +444,13 @@ a.name:hover{color:#2a5ba8;border-bottom-style:solid}
 .wpick.on .wplist{display:block}
 .wplist label{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;cursor:pointer;font-size:14px;font-weight:500;color:var(--ink,#1c2533);border-right:4px solid var(--uc,#ccc);margin:2px 0}
 .wplist label:hover{background:#f1f5fb}.wplist label:has(input:checked){background:#e7eef8;font-weight:700}
+
+/* 📷 pictures on office work (v1.94) */
+.tpics{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tpic{position:relative;display:inline-block}
+.tpic img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line,#ddd);cursor:zoom-in;background:#f3f4f6;display:block}
+.tpic b{position:absolute;top:-6px;inset-inline-end:-6px;background:#c33;color:#fff;border-radius:50%;width:20px;height:20px;font-size:12px;line-height:20px;text-align:center;cursor:pointer}
+#picov{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;cursor:zoom-out}
+#picov.on{display:flex}
+#picov img{max-width:95vw;max-height:88vh;border-radius:6px}
+#picov span{color:#fff;font-size:14px}
