@@ -205,6 +205,7 @@ const HELP = 'YG Fund SMS – שיקט נאר:\n' +
   'ש נאמען → שול\n' +
   'ה → היינט · פ → פלעדזשעס\n' +
   '+ טעקסט → To-Do\n' +
+  '📷 פיקטשער → אפיס ארבעט\n' +
   'נ נאמען: טעקסט → נאטיץ\n' +
   'ביישפיל: ב טענענבוים';
 
@@ -247,6 +248,7 @@ const TUHELP = 'YG Fund SMS – שכר לימוד, שיקט נאר:\n' +
   'ת נאמען → תלמידים\n' +
   'ה → היינט\n' +
   '+ טעקסט → To-Do\n' +
+  '📷 פיקטשער → אפיס ארבעט\n' +
   'נ נאמען: טעקסט → נאטיץ\n' +
   'ביישפיל: ב טענענבוים';
 async function tuAnswer(cmd: string, rest: string, member: any, all = false): Promise<string> {
@@ -578,6 +580,32 @@ async function reply(body: string, from: string, m: any): Promise<string> {
   }
   return now;
 }
+// 📷 MMS → office work (owner, v1.94): a picture texted to the bot becomes an office-work task for the sender, with the
+// picture(s) attached (task p.pics, like the app's 📷 button). The text with it (if any) is the title; a leading
+// "+" / "טאדו" is dropped. Twilio's media URLs are read with the account SID + auth token (Basic auth) and kept in
+// Storage jls/taskpics/<task id>-<ms>-<n>.bin (octet-stream), the same place the app uses.
+const TODO_W = /^(\+|טאדו|טודו|todo|td)\s*/i;
+async function mmsTask(params: URLSearchParams, m: any): Promise<string> {
+  const n = Math.min(+(params.get('NumMedia') || 0), 10), sid = params.get('AccountSid') || ENV('TWILIO_ACCOUNT_SID') || SET().twSid || '', tok = ENV('TWILIO_AUTH_TOKEN');
+  const id = uid(), pics: any[] = [], now = new Date().toISOString();
+  for (let i = 0; i < n; i++) {
+    const url = params.get('MediaUrl' + i) || '', type = params.get('MediaContentType' + i) || '';
+    if (!/^https:\/\/([a-z0-9-]+\.)*twilio\.com\//i.test(url) || !/^image\//i.test(type)) continue;
+    const r = await fetch(url, { headers: sid && tok ? { Authorization: 'Basic ' + btoa(sid + ':' + tok) } : {} });
+    if (!r.ok) { console.error('MMS media', r.status); continue; }
+    const b = new Uint8Array(await r.arrayBuffer()), path = 'taskpics/' + id + '-' + Date.now() + '-' + i + '.bin';
+    await rest('/storage/v1/object/jls/' + path, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'x-upsert': 'true' }, body: b });
+    const ext = (type.split('/')[1] || 'jpg').replace('jpeg', 'jpg').replace(/[^a-z0-9]/gi, '');
+    pics.push({ path, name: 'sms-' + (i + 1) + '.' + ext, type, at: now, by: m.name });
+  }
+  if (!pics.length) return '⚠️ דער פיקטשער איז נישט אנגעקומען. פרובירט נאכאמאל.';
+  const body = (params.get('Body') || '').trim().replace(/\s+/g, ' ').replace(TODO_W, '').trim();
+  const title = body || '📷 פיקטשער', me = m.name;
+  const p: any = { title, due: todayS(), whos: [me], who: me, who2: '', code: '', pri: 'norm', note: '📱 SMS', repeat: '', done: false, priv: false, cat: 'proj', from: me, created: now, pics };
+  if (isTuMember(m)) p.area = 'tu';
+  await addEvents([{ k: 'task', eid: id, p }], me);
+  return '✓ צוגעלייגט צו אפיס ארבעט' + (pics.length > 1 ? ' מיט ' + pics.length + ' פיקטשערס' : ' מיט דעם פיקטשער') + (body ? ': ' + body : '');
+}
 const xml = (s: string) => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' } as any)[c]);
 const twiml = (msg?: string) => new Response('<?xml version="1.0" encoding="UTF-8"?><Response>' + (msg ? '<Message>' + xml(msg) + '</Message>' : '') + '</Response>', { headers: { 'Content-Type': 'text/xml' } });
 
@@ -600,6 +628,7 @@ async function handle(req: Request): Promise<Response> {
       await load();
       const asid = params.get('AccountSid') || '';
       if (/^AC[0-9a-f]{32}$/.test(asid) && SET().twSid !== asid) { await addEvents([{ k: 'settings', eid: 's', p: { twSid: asid } }], BY_AUTO); C.S.settings.s = Object.assign(C.S.settings.s || {}, { twSid: asid }); }
+      if (+(params.get('NumMedia') || 0) > 0) return twiml(clip(await mmsTask(params, m)));   // 📷 a picture → office work
       return twiml(clip(await reply(params.get('Body') || '', params.get('From') || '', m)));
     }
     if (req.headers.get('x-textillion-signature')) {                  // ---- Textillion
