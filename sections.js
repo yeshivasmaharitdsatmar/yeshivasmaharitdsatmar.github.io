@@ -66,7 +66,7 @@ function todoRow(id, x) {
    <div><div class="t">${x.priv ? '<span class="tag gray">🔒 פריוואט</span> ' : ''}${taskWhos(x).length > 1 ? '<span class="tag custom">👥 ' + taskWhos(x).length + '</span> ' : ''}${esc(x.title)}
     ${a ? `· <a class="name" onclick="openAcct(${x.code})">${esc(a.h || a.n)}</a>` : ''} ${x.pri === 'hi' ? '<span class="tag hi">דרינגענד</span>' : ''}
     ${late ? `<span class="tag late">שפעט ${late} טעג</span>` : (x.due === t && !x.done ? '<span class="tag ask">היינט</span>' : '')}</div>
-   <div class="m"><span>📅 ${x.due ? fmtDual(x.due) : 'אן א דאטום'}</span><span>${taskCat(x) === 'call' ? '📞' : '📋'}</span><span>👤 ${taskWhos(x).map(userChip).join(' + ') || 'נישט צוגעטיילט'}</span>${fr ? `<span>פון ${userChip(fr)}</span>` : ''}${x.note ? `<span>📝 ${esc(x.note)}</span>` : ''}${x.repeat && FREQ[x.repeat] ? `<span>🔁 ${FREQ[x.repeat][0]}</span>` : ''}${x.done ? `<span>✓ ${fmtD(x.doneAt)}</span>` : ''}</div></div>
+   <div class="m"><span>📅 ${x.due ? fmtDual(x.due) : 'אן א דאטום'}</span><span>${taskCat(x) === 'call' ? '📞' : '📋'}</span><span>👤 ${taskWhos(x).map(userChip).join(' + ') || 'נישט צוגעטיילט'}</span>${fr ? `<span>פון ${userChip(fr)}</span>` : ''}${x.note ? `<span>📝 ${esc(x.note)}</span>` : ''}${x.repeat && FREQ[x.repeat] ? `<span>🔁 ${FREQ[x.repeat][0]}</span>` : ''}${x.done ? `<span>✓ ${fmtD(x.doneAt)}</span>` : ''}</div>${x.pics && x.pics.length ? `<div class="tpics">${picThumbs(x.pics)}</div>` : ''}</div>
    <div class="acts">${x.rc ? `<button class="btn gold sm" onclick="rcOpenTask('${id}')">🖨️ Open receipts</button>` : ''}${x.fm ? `<button class="btn gold sm" onclick="frMailTask('${id}')">✉️ Send to office</button>` : ''}${x.done ? '' : `<button class="btn sm" onclick="taskDone('${id}')">✓ Done</button>`}<button class="btn ghost sm" onclick="taskForm('${id}')">Edit</button></div></div>`;
 }
 function vTodo() {
@@ -87,14 +87,86 @@ function vTodo() {
   let L = ui.todoDone ? all.filter(([, x]) => x.done && F[f][1](x) && inC(x)).sort((a, b) => (b[1].doneAt || '').localeCompare(a[1].doneAt || ''))
     : open.filter(([, x]) => F[f][1](x) && inC(x)).sort((a, b) => (a[1].due || '9999').localeCompare(b[1].due || '9999') || (b[1].pri === 'hi') - (a[1].pri === 'hi'));
   $('#main').innerHTML = `<div class="row"><div><h2>🗂️ אפיס ארבעט</h2><p class="sub">אלע זאכן וואס מ'דארף טון. 🔒 פריוואט = נאר דער וואס האט עס געמאכט זעט עס. 👥 = פאר צוויי באניצער צוזאמען.</p></div><div class="spacer"></div>
-   <button class="btn gold" onclick="taskForm()">+ New item</button></div>
+   <button class="btn ghost" onclick="taskPhoto()" title="א נייע אפיס ארבעט מיט א פיקטשער פון טעלעפאן">📷 New from photo</button><button class="btn gold" onclick="taskForm()">+ New item</button></div>
   <div class="chips" style="margin-bottom:8px">${[['', '🗂️ אלעס'], ['call', '📞 קאלן'], ['proj', '📋 פראיעקטן']].map(([k, l]) => `<button class="chip big ${C === k ? 'on' : ''}" onclick="ui.todoC='${k}';vTodo()">${l} (${open.filter(([, x]) => F[f][1](x) && (!k || taskCat(x) === k)).length})</button>`).join('')}
    <span class="dim" style="font-size:12px;margin-inline-start:10px">${USERS().map(userChip).join(' ')}</span></div>
   <div class="row"><div class="chips">${Object.entries(F).map(([k, [l, fn]]) => `<button class="chip ${f === k ? 'on' : ''}" onclick="ui.todoF='${k}';vTodo()">${l} (${open.filter(([, x]) => fn(x)).length})</button>`).join('')}</div>
    <div class="spacer"></div><label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${ui.todoLater ? 'checked' : ''} onchange="ui.todoLater=this.checked;vTodo()"> 📅 ווייז אויך שפעטערדיגע (${later.length})</label><label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${ui.todoDone ? 'checked' : ''} onchange="ui.todoDone=this.checked;vTodo()"> ווייז וואס איז שוין געטון</label></div>
   ${L.slice(0, 300).map(([id, x]) => todoRow(id, x)).join('') || `<div class="empty">${ui.todoDone ? 'גארנישט' : '🎉 אלעס געטון!'}</div>`}`;
+  picInit($('#main'));
 }
 async function taskUndo(id) { await emitTask(id, { done: false }); render(); }
+
+// ---------- 📷 Pictures on office work (v1.94, owner: send a picture from the phone to the To-do list) ----------
+// Task p.pics = [{path, name, at, by}]. Each picture is made smaller in the browser (max 1600 px, JPEG) and kept in
+// Storage (bucket jls, taskpics/<task id>-<ms>-<n>.bin, octet-stream, 3 tries – like the invoices). On a phone the
+// file box offers the camera or the gallery. Shown as small pictures on the row; a click opens it big.
+const PIC_MAX = 1600, _picUrl = new Map();
+async function picShrink(f) {
+  try {
+    const bm = await createImageBitmap(f, { imageOrientation: 'from-image' });
+    const k = Math.min(1, PIC_MAX / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+    c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
+    return b && b.size < f.size ? b : f;
+  } catch (e) { return f; }   // a format the browser cannot draw: keep the original file
+}
+async function picUpload(id, files) {
+  const out = [];
+  for (let n = 0; n < files.length; n++) {
+    const f = files[n];
+    if (!/^image\//.test(f.type) && !/\.(jpe?g|png|gif|webp|heic|heif)$/i.test(f.name)) continue;
+    busy('לייגט ארויף פיקטשער ' + (n + 1) + ' פון ' + files.length + '...');
+    const b = await picShrink(f), path = 'taskpics/' + id + '-' + Date.now() + '-' + n + '.bin';
+    let up;
+    for (let k = 1; k <= 3; k++) {
+      up = await sb.storage.from('jls').upload(path, b, { contentType: 'application/octet-stream', upsert: true });
+      if (!up.error) break;
+      if (k < 3) await new Promise(r => setTimeout(r, 1500 * k));
+    }
+    if (up.error) { busy(false); throw new Error('ארויפלייגן דעם פיקטשער (3 מאל פרובירט): ' + up.error.message); }
+    out.push({ path, name: f.name || 'photo.jpg', type: b.type || f.type || 'image/jpeg', at: new Date().toISOString(), by: me });
+    _picUrl.set(path, Promise.resolve(URL.createObjectURL(b)));
+  }
+  busy(false);
+  return out;
+}
+function picGet(path, type) {
+  if (!_picUrl.has(path)) _picUrl.set(path, (async () => {
+    const { data, error } = await sb.storage.from('jls').download(path);
+    if (error) { _picUrl.delete(path); throw error; }
+    return URL.createObjectURL(new Blob([data], { type: type || 'image/jpeg' }));
+  })());
+  return _picUrl.get(path);
+}
+const picThumbs = (pics, del) => (pics || []).map((x, i) => `<span class="tpic"><img data-pic="${esc(x.path)}" data-type="${esc(x.type || '')}" alt="📷" onclick="picView(this)">${del ? `<b title="Remove" onclick="picDel(${i})">✕</b>` : ''}</span>`).join('');
+function picInit(root) {
+  (root || document).querySelectorAll('img[data-pic]:not([src])').forEach(im => picGet(im.dataset.pic, im.dataset.type).then(u => { im.src = u; }).catch(() => { im.alt = '⚠️'; }));
+}
+function picView(im) {
+  if (!im.src) return;
+  let o = document.getElementById('picov');
+  if (!o) { o = document.createElement('div'); o.id = 'picov'; o.onclick = () => o.classList.remove('on'); document.body.appendChild(o); }
+  o.innerHTML = `<img src="${im.src}"><span>✕ Close</span>`; o.classList.add('on');
+}
+// in the task form: new files waiting to be uploaded (window._picNew) and saved ones still kept (window._picKeep)
+function picFormHTML(x) {
+  window._picKeep = (x.pics || []).slice(); window._picNew = [];
+  return `<div class="f" style="grid-column:1/-1"><span>📷 פיקטשערס</span><div class="tpics" id="tpics"></div>
+   <div class="row" style="margin:6px 0 0;gap:8px"><label class="btn ghost sm">📷 Camera<input type="file" id="tpcam" accept="image/*" capture="environment" hidden onchange="picAdd(this)"></label>
+   <label class="btn ghost sm">🖼️ Gallery<input type="file" id="tpf" accept="image/*" multiple hidden onchange="picAdd(this)"></label></div></div>`;
+}
+function picFormDraw() {
+  const e = $('#tpics'); if (!e) return;
+  e.innerHTML = picThumbs(window._picKeep, true) + window._picNew.map((f, i) => `<span class="tpic"><img src="${f._u || (f._u = URL.createObjectURL(f))}" onclick="picView(this)"><b title="Remove" onclick="picDelNew(${i})">✕</b></span>`).join('');
+  picInit(e);
+}
+function picAdd(inp) { window._picNew.push(...inp.files); inp.value = ''; picFormDraw(); }
+function picDel(i) { window._picKeep.splice(i, 1); picFormDraw(); }
+function picDelNew(i) { window._picNew.splice(i, 1); picFormDraw(); }
+// 📷 + New item from a picture: open the form and the picture box at once (same click, so the phone allows it)
+function taskPhoto() { taskForm(); const i = $('#tpf'); if (i) i.click(); }
 
 // ---------- FUNDRAISER ACCOUNTS ----------
 const RH5787 = '2026-09-12';
