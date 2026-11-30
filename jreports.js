@@ -77,7 +77,7 @@ function vJrep() {
   ${(bulkList('jr', L.map(a => a.c)), bulkBar('jr'))}
   <table><thead><tr><th>${selAllBox('jr')}</th><th>#</th><th>נאמען</th><th>טעלעפאן</th><th>אדרעס</th><th>${esc(T || 'UDF')}</th><th>YG סך הכל</th><th>לעצטע</th><th>ווער קאלט / נאטיץ</th><th></th></tr></thead><tbody>
   ${L.slice(0, ui.jrN).map(a => { const g = IDX.yg.get(a.c), st = S.acct[a.c] || {}; return `<tr><td>${selBox('jr', a.c)}</td><td class="num" style="color:var(--muted)">${a.c}</td>
-   <td><a class="name" onclick="openAcct(${a.c})">${esc(a.h || a.n)}</a> ${tagChips(a.c)}<div class="heb">${esc(a.h ? a.n : '')}</div></td>
+   <td><a class="name" onclick="openAcct(${a.c})">${esc(a.h || a.n)}</a> ${tagChips(a.c)}<div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(a.c, 1)}</td>
    <td class="num" style="font-size:13px">${a.ph.slice(0, 2).map(p => callBtn(p[1], a.c) + ' ' + esc(p[1])).join('<br>')}</td>
    <td style="font-size:12.5px"><span class="ltr">${esc(a.a)}</span></td><td style="font-size:13px">${esc(((X.udf.get(a.c) || {})[T] || []).join(', '))}</td>
    <td class="num">${g ? money(g.total) : ''}</td><td class="num" style="font-size:13px">${g && g.last ? fmtD(g.last) : ''}</td>
