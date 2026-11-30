@@ -132,7 +132,7 @@ function vTuition() {
    ${R.slice(0, ui.tuN).map(f => {
     const a = IDX.by.get(f.code) || { ph: [] }, st = S.acct[f.code] || {};
     const kids = f.kids.slice().sort((x, y) => (!!x[8] - !!y[8]) || (y[7] || '').localeCompare(x[7] || ''));   // learning now first, then those who learned before
-    return `<tr><td>${selBox('tu', f.code)}</td><td><a class="name" onclick="tuFamily(${f.code})">${tuFamName(f.code)}</a> <small class="dim">#${f.code}</small><br>${tuStChip(f)}${lastNoteHTML(f.code, true)}</td>
+    return `<tr><td>${selBox('tu', f.code)}</td><td><a class="name" onclick="tuFamily(${f.code})">${tuFamName(f.code)}</a> <small class="dim">#${f.code}</small>${whoLine(f.code) || "<br>"}${tuStChip(f)}${lastNoteHTML(f.code, true)}</td>
      <td style="font-size:13px">${kids.slice(0, 6).map(k => `<span style="${k[8] ? 'opacity:.55' : ''}">${esc(k[4] || k[2])}${k[6] ? ` <small class="dim">${esc(k[6])}</small>` : ''}${k[8] ? ` <small class="dim">(געלערנט ביז ${HEB.gem(tuHY(k[8]))})</small>` : ''}</span>`).join('<br>') + (kids.length > 6 ? '<br>…' : '') || '—'}</td>
      <td style="font-size:13px" class="ltr">${a.ph.slice(0, 2).map(p => callBtn(p[1], f.code) + ' ' + esc(p[1])).join('<br>')}</td>
      <td class="num">${tuBal(f.due, true)}</td><td class="num">${tuBal(f.bal)}</td>
@@ -394,7 +394,7 @@ function vTuStmt() {
     <button class="btn" onclick="tuStPrint()">🖨️ Print (${sel.length})</button><button class="btn gold" onclick="tuStMailAll()">✉️ Send email (${withMail.length})</button><button class="btn ghost" onclick="tuStXls()">⬇ Excel</button></div>
    <table><thead><tr><th><input type="checkbox" ${sel.length === R.length && R.length ? 'checked' : ''} onchange="tuStAll(this.checked)"></th><th>פאמיליע</th><th>אדרעס</th><th>אימעיל</th><th class="num">חוב ישן</th><th class="num">${esc(HEB.MONTHS[M.m])}</th><th class="num">נשאר חוב</th><th>לעצטע מאל געשיקט</th><th></th></tr></thead><tbody>
    ${R.map(r => `<tr><td><input type="checkbox" ${tuStIsSel(r) ? 'checked' : ''} onchange="ui.tuSt.sel[${r.c}]=this.checked;vTuStmt()"></td>
-    <td><a class="name" onclick="tuFamily(${r.c})">${tuFamName(r.c)}</a> <small class="dim">#${r.c}</small></td>
+    <td><a class="name" onclick="tuFamily(${r.c})">${tuFamName(r.c)}</a> <small class="dim">#${r.c}</small>${whoLine(r.c)}</td>
     <td style="font-size:13px">${r.a.a ? `<span class="ltr">${esc(r.a.a)}</span>` : '<span class="tag late">⚠️ קיין אדרעס</span>'}</td>
     <td style="font-size:12px" class="ltr">${esc(emailOf(r.c))}</td>
     <td class="num">${money(r.st.old)}</td><td class="num">${money(r.st.L.reduce((s, x) => s + x.ch - x.pay, 0))}</td><td class="num ${r.bal > 0.5 ? 'bal' : ''}"><b>${money(r.bal)}</b></td>

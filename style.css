@@ -454,3 +454,10 @@ a.name:hover{color:#2a5ba8;border-bottom-style:solid}
 #picov.on{display:flex}
 #picov img{max-width:95vw;max-height:88vh;border-radius:6px}
 #picov span{color:#fff;font-size:14px}
+/* account window tabs (v1.95) */
+.acctabs{flex-wrap:wrap;gap:2px;margin:12px 0 12px}
+.acctabs button{border:1px solid var(--line);border-bottom:3px solid transparent;border-radius:8px 8px 0 0;background:#f4f6fa;font-size:13.5px;padding:7px 12px}
+.acctabs button.on{background:#fff;border-bottom-color:var(--gold)}
+.lkrow{padding:7px 0;border-bottom:1px dashed var(--line)}
+.lkrow:last-child{border-bottom:none}
+tr.tot td{background:#f4f6fa;border-top:2px solid var(--navy)}

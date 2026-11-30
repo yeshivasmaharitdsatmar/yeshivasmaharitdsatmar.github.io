@@ -15,11 +15,11 @@ const validD = s => s && s >= '1990-01-01' && s <= '2100-01-01';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 3200); }
-// 📌 table headers stay on screen while scrolling (owner, v1.94): they stick right under the page header, whose height
+// 📌 table headers stay on screen while scrolling (owner, v1.95): they stick right under the page header, whose height
 // is kept in the CSS variable --hdr
 function hdrVar() {
   const h = document.querySelector('header'), r = document.documentElement.style; if (h) r.setProperty('--hdr', h.offsetHeight + 'px');
-  const p = document.querySelector('#main > .row:first-child');   // v1.94: the sticky page top row; table headers stick under it
+  const p = document.querySelector('#main > .row:first-child');   // v1.95: the sticky page top row; table headers stick under it
   r.setProperty('--phd', (p && getComputedStyle(p).position === 'sticky' ? p.offsetHeight : 0) + 'px');
 }
 document.addEventListener('DOMContentLoaded', () => { const m = document.getElementById('main'); if (m && window.MutationObserver) new MutationObserver(() => requestAnimationFrame(hdrVar)).observe(m, { childList: true }); });
@@ -78,7 +78,7 @@ function applyEvent(ev) {
     if (ev.p && ev.p.del) { HIST_DEL.add(ev.id); delete S.hist[ev.id]; }
   }
 }
-// ✏️ edit / delete a note (owner, v1.94): only who wrote it, or an admin; the log keeps every version
+// ✏️ edit / delete a note (owner, v1.95): only who wrote it, or an admin; the log keeps every version
 const HIST_DEL = new Set();
 const histCan = h => !!h && !h.res && (h.by === me || isAdmin());
 function histBtns(id, back) {
@@ -120,7 +120,7 @@ async function pullLog() {
   }
   return changed;
 }
-// Download a JLS data file always fresh (v1.94.1): the files used to be saved with Supabase's default 1-hour cache, so
+// Download a JLS data file always fresh (v1.95.1): the files used to be saved with Supabase's default 1-hour cache, so
 // another user's browser could show the old numbers for up to an hour after an import.
 async function jlsFile(path) {
   try {
@@ -149,7 +149,7 @@ function hebLast(a) {
   const lh = a.lh || (a.h ? a.h.trim().split(/\s+/).pop() : '');
   return lh ? '0' + lh + ' ' + (a.h || '') : '1' + (a.ln || a.n || '').toLowerCase() + ' ' + (a.n || '').toLowerCase();
 }
-// 🔍 Search that understands both keyboards (v1.94, owner): text typed with the keyboard on Hebrew/Yiddish while
+// 🔍 Search that understands both keyboards (v1.95, owner): text typed with the keyboard on Hebrew/Yiddish while
 // meaning English letters ("יקךךם" = "hello"), or English letters while meaning Yiddish ("nav" = "מאה"), is also tried through the other layout (standard Israeli layout). Niqqud and Yiddish ligatures
 // (ײ װ ױ) are ignored. qVars(raw) = the normalised text + its swapped twin; every search box tries both.
 const KB_PAIRS = "q/w'eקrרtאyטuוiןoםpפaשsדdגfכgעhיjחkלlךzזxסcבvהbנmצ;ף,ת.ץnמ";
@@ -186,7 +186,18 @@ function buildIndex() {
     if (!hold && bal > 0.009) { g.open += bal; if (!due || due <= eom) g.dueNow += bal; if (sol) g.sol = sol; }
   });
   pl.forEach(g => g.list.sort((a, b) => (b[2] || '').localeCompare(a[2] || '')));
-  IDX = { by, yg, pl };
+  // 🔗 linked accounts (v1.95, JLS MKurivLink): f = his father, fl = his father-in-law, k = sons, sl = sons-in-law
+  const lk = new Map(), L = c => lk.get(c) || lk.set(c, { f: [], fl: [], k: [], sl: [] }).get(c);
+  (JD.links || []).forEach(([c, r, t]) => { if (t === 1) { L(c).f.push(r); L(r).k.push(c); } else if (t === 2) { L(c).fl.push(r); L(r).sl.push(c); } });
+  IDX = { by, yg, pl, lk };
+}
+// small line under a name in every list / search (owner, v1.95): 📍 address · טאטע · שווער (from JLS links)
+const kinNm = c => { const a = IDX.by.get(c); return a ? (a.h || a.n) : ''; };
+function whoLine(c, noAddr) {
+  c = +c; const a = IDX && IDX.by.get(c); if (!a) return '';
+  const L = IDX.lk && IDX.lk.get(c), f = L && L.f[0] ? kinNm(L.f[0]) : '', fl = L && L.fl[0] ? kinNm(L.fl[0]) : '';
+  const parts = [!noAddr && a.a ? `📍 <span class="ltr">${esc(a.a)}</span>` : '', f ? `טאטע: ${esc(f)}` : '', fl ? `שווער: ${esc(fl)}` : ''].filter(Boolean);
+  return parts.length ? `<div class="cmqa">${parts.join(' · ')}</div>` : '';
 }
 const acctName = c => { const a = IDX.by.get(c); return a ? (a.h || a.n || ('#' + c)) : '#' + c; };
 function ask(code) {
@@ -507,7 +518,7 @@ function wire() {
 function setArea(a, keepView) {
   AREA = a; try { sessionStorage.setItem('yg_area', a); } catch (e) { }
   document.body.classList.toggle('area-tu', a === 'tu');
-  $('#logoTxt').innerHTML = a === 'tu' ? 'שכר לימוד<small>Tuition · v1.94</small>' : 'YG Fund<small>פאנדרעיזינג סיסטעם · v1.94</small>';
+  $('#logoTxt').innerHTML = a === 'tu' ? 'שכר לימוד<small>Tuition · v1.95</small>' : 'YG Fund<small>פאנדרעיזינג סיסטעם · v1.95</small>';
   $('#btnArea').style.display = canFund() && canView('tuition') ? '' : 'none';
   $('#btnArea').textContent = a === 'tu' ? '⇄ צו פאנדרעיזינג' : '⇄ צו שכר לימוד';
   setupUser();
@@ -707,7 +718,7 @@ function vPledges() {
   ${(bulkList('pl', rows.map(r => r.c)), bulkBar('pl'))}
   <table><thead><tr><th>${selAllBox('pl')}</th><th></th><th>נאמען</th><th>טעלעפאנען</th><th>פעליג יעצט</th><th>סך הכל אפען</th><th>לעצטע באצאלונג</th><th>ווער קאלט / לעצטע נאטיץ</th><th></th></tr></thead><tbody>
   ${rows.map(r => `<tr style="${r.called ? 'opacity:.45' : ''}"><td>${selBox('pl', r.c)}</td><td>${r.called ? '✅' : '⬜'}</td>
-   <td><a class="name" onclick="openAcct(${r.c})">${esc(r.a.h || r.a.n)}</a><div class="heb">${esc(r.a.h ? r.a.n : '')}</div></td>
+   <td><a class="name" onclick="openAcct(${r.c})">${esc(r.a.h || r.a.n)}</a><div class="heb">${esc(r.a.h ? r.a.n : '')}</div>${whoLine(r.c)}</td>
    <td class="num" style="font-size:13px">${r.a.ph.slice(0, 2).map(p => callBtn(p[1], r.c) + ' ' + esc(p[1])).join('<br>')}</td>
    <td class="num bal">${money(r.g.dueNow)}</td><td class="num">${money(r.g.open)}</td>
    <td class="num" style="font-size:13px">${r.y && r.y.last ? money(r.y.lastAmt) + '<br>' + fmtD(r.y.last) : '—'}</td>
@@ -766,7 +777,7 @@ function vAccounts() {
   ${(bulkList('acc', L.map(a => a.c)), bulkBar('acc'))}
   <table class="acclist"><thead><tr><th>${selAllBox('acc')}</th><th>#</th><th>נאמען</th><th>טעלעפאן</th><th>אדרעס</th><th>YG סך הכל</th><th>לעצטע</th><th>באלאנס</th><th>ווייטער בעטן</th><th>שול</th><th>🏷️ Flag type</th></tr></thead><tbody>
   ${L.slice(0, ui.accN).map(a => { const g = IDX.yg.get(a.c), p = IDX.pl.get(a.c), k = ask(a.c), st = S.acct[a.c] || {}; return `<tr><td>${selBox('acc', a.c)}</td>
-   <td class="num" style="color:var(--muted)">${a.c}</td><td><a class="name" onclick="openAcct(${a.c})">${esc(a.h || a.n)}</a> <button class="nbtn" title="📝 נאטיץ" onclick="noteForm(${a.c})">📝</button> ${a.x ? '<span class="tag gray">נישט אקטיוו</span>' : ''}<div class="heb">${esc(a.h ? a.n : '')}</div></td>
+   <td class="num" style="color:var(--muted)">${a.c}</td><td><a class="name" onclick="openAcct(${a.c})">${esc(a.h || a.n)}</a> <button class="nbtn" title="📝 נאטיץ" onclick="noteForm(${a.c})">📝</button> ${a.x ? '<span class="tag gray">נישט אקטיוו</span>' : ''}<div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(a.c, 1)}</td>
    <td class="num" style="font-size:13px">${a.ph[0] ? callBtn(a.ph[0][1], a.c) + ' ' + esc(a.ph[0][1]) : ''}</td><td style="font-size:13px"><span class="ltr">${esc(a.a)}</span></td>
    <td class="num">${g ? money(g.total) : ''}</td><td class="num" style="font-size:13px">${g && g.last ? fmtD(g.last) : ''}</td>
    <td class="num ${p && p.open > 0.009 ? 'bal' : ''}">${p && p.open > 0.009 ? money(p.open) : ''}</td>
@@ -788,7 +799,29 @@ function xlsAcct(code) {
 }
 
 // ---------- ACCOUNT PAGE ----------
-let acctTab = 'pay';
+let acctTab = 'gen';
+// Account window in tabs like JLS (owner, v1.95): General Info · Linked · Campaigns · Pledge/Charge · Donation/Payment · Notes · Tasks.
+// All tabs are built at once and only shown / hidden, so typing in General Info is not lost when switching tabs.
+function acctTabGo(k) {
+  acctTab = k;
+  document.querySelectorAll('#acctabs button').forEach(b => b.classList.toggle('on', b.dataset.t === k));
+  document.querySelectorAll('.acctp').forEach(d => { d.style.display = d.dataset.t === k ? '' : 'none'; });
+}
+// one linked person: Hebrew name bold (click = open his account), English small, #code, YG total, phone
+function acctLinkRow(c) {
+  const a = IDX.by.get(c); if (!a) return '';
+  const g = IDX.yg.get(c), ph = (a.ph || [])[0];
+  return `<div class="lkrow"><a class="name" onclick="openAcct(${c})">${esc(a.h || a.n)}</a> <span class="heb dim">${esc(a.h ? a.n : '')}</span>
+   <span class="num dim" style="font-size:12px">#${c}</span>${a.x ? ' <span class="tag gray">נישט אקטיוו</span>' : ''}
+   <div class="sub" style="margin:2px 0 0">${a.a ? `🏠 <span class="ltr">${esc(a.a)}</span>` : ''}${ph ? ` · <span class="phn">${esc(ph[1])}</span> ${callBtn(ph[1], c)}` : ''}${g ? ` · ${esc(JD.companyName)}: <b>${money(g.total)}</b>` : ''}</div></div>`;
+}
+function acctLinked(code) {
+  if (!JD.links) return '<div class="empty">🔗 כדי צו זען די טאטעס און שווערס, דערהיינטיגט איינמאל פון JLS (⟳ דערהיינטיג פון JLS)</div>';
+  const L = IDX.lk.get(code) || { f: [], fl: [], k: [], sl: [] };
+  const sec = (t, list) => `<div class="box lkbox"><div class="k">${t}</div>${list.length ? list.map(acctLinkRow).join('') : '<div class="sub" style="margin:4px 0 0">—</div>'}</div>`;
+  return `<div class="cols">${sec('👴 טאטע (אביו)', L.f)}${sec('👴 שווער (חותנו)', L.fl)}</div>
+   ${L.k.length || L.sl.length ? `<div class="cols" style="margin-top:12px">${L.k.length ? sec('👦 זין (' + L.k.length + ')', L.k) : ''}${L.sl.length ? sec('🤵 איידעמס (' + L.sl.length + ')', L.sl) : ''}</div>` : ''}`;
+}
 function openAcct(code) {
   code = +code;
   const a = IDX.by.get(code); if (!a) return;
@@ -797,9 +830,49 @@ function openAcct(code) {
     .concat(JD.notes.filter(n => n[0] === code).map(n => ({ d: n[1], t: n[2], by: n[3] + (n[4] ? ' · ' + n[4] : ''), src: 'JLS' })))
     .sort((x, y) => (y.d || '').localeCompare(x.d || ''));
   const tasks = Object.entries(S.task).filter(([, x]) => +x.code === code && taskVisible(x)).sort((x, y) => (x[1].done ? 1 : 0) - (y[1].done ? 1 : 0) || (x[1].due || '').localeCompare(y[1].due || ''));
+  const L = (IDX.lk && IDX.lk.get(code)) || { f: [], fl: [], k: [], sl: [] }, nLk = L.f.length + L.fl.length + L.k.length + L.sl.length;
+  // per campaign (YG): pledged / paid on pledges / open balance / payments
+  const C = {};
+  const cOf = n => C[n] || (C[n] = { n, pl: 0, plPaid: 0, bal: 0, pay: 0, cnt: 0, last: '' });
+  (p ? p.list : []).forEach(x => { const c = cOf(+x[6] || 0); c.pl += x[3]; c.plPaid += x[4]; if (!x[9]) c.bal += x[5]; });
+  (g ? g.list : []).forEach(x => { if (x[9]) return; const c = cOf(+x[6] || 0); c.pay += x[3]; c.cnt++; if (x[2] > c.last) c.last = x[2]; });
+  const camps = Object.values(C).sort((x, y) => (y.last || '').localeCompare(x.last || '') || y.n - x.n);
+  const others = (JD.camphits || []).filter(h => h[1] === code && !C[h[0]]).sort((x, y) => y[0] - x[0]);
+  const plTot = p ? p.list.reduce((s, x) => [s[0] + x[3], s[1] + x[4], s[2] + (x[9] ? 0 : x[5])], [0, 0, 0]) : [0, 0, 0];
+  const tabs = [
+    ['gen', 'General Info'],
+    ['lk', 'Linked' + (nLk ? ' (' + nLk + ')' : '')],
+    ['camp', 'Campaigns' + (camps.length ? ' (' + camps.length + ')' : '')],
+    ['pl', 'Pledge/Charge' + (p ? ' (' + p.list.length + ')' : '')],
+    ['pay', 'Donation/Payment' + (g ? ' (' + g.count + ')' : '')],
+    ['hist', 'Notes (' + hist.length + ')'],
+    ['tasks', 'Tasks (' + tasks.filter(t => !t[1].done).length + ')']];
+  if (!tabs.some(t => t[0] === acctTab)) acctTab = 'gen';
   const tabBody = {
-    pay: g ? `<table><thead><tr><th>טאג</th><th>סכום</th><th>קאמפעין</th><th>סארט</th><th>טשעק</th><th>סאליסיטאר</th><th>רעסיט</th></tr></thead><tbody>${g.list.map(x => `<tr><td class="num">${fmtD(x[2])}</td><td class="num">${money(x[3])}${x[9] ? ' <span class="tag late">ריפאנד</span>' : ''}</td><td>${esc(camp(x[6]))}</td><td>${esc(x[4])}</td><td class="num">${esc(x[5])}</td><td style="font-size:12px">${esc(x[7])}</td><td>${x[9] ? '' : `<button class="btn ghost sm" title="פרינט א רעסיט פאר די באצאלונג" onclick="rcPrintPay('${esc(String(x[0]))}')">🖨️</button>${rcPrinted(x) ? ` <small class="dim">✓ ${fmtD(rcPrinted(x))}</small>` : ''}`}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">קיין באצאלונגען צו ' + esc(JD.companyName) + '</div>',
-    pl: p ? `<table><thead><tr><th>פעליג</th><th>סכום</th><th>באצאלט</th><th>באלאנס</th><th>קאמפעין</th><th>באשרייבונג</th></tr></thead><tbody>${p.list.map(x => `<tr style="${x[9] ? 'opacity:.5' : ''}"><td class="num">${fmtD(x[2])}</td><td class="num">${money(x[3])}</td><td class="num">${money(x[4])}</td><td class="num ${x[5] > 0.009 ? 'bal' : 'zero'}">${money(x[5])}</td><td>${esc(camp(x[6]))}</td><td style="font-size:12px">${esc(x[7])}${x[9] ? ' (Hold)' : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">קיין פלעדזשעס</div>',
+    gen: `<div class="cols"><div class="box"><div class="k">📞 טעלעפאן · 🏠 אדרעס</div>
+   ${a.ph.map(x => `<div class="ph"><span>${esc(x[0] || 'טעלעפאן')}</span><span class="num"><span class="phn">${esc(x[1])}</span> ${callBtn(x[1], code)}</span></div>`).join('') || '<div class="sub">קיין טעלעפאן</div>'}
+   <div style="margin:8px 0 4px">🏠 <span class="ltr">${esc(a.a || '—')}</span></div>
+   ${a.w || a.wh ? `<div style="margin:4px 0">👩 <b>${esc(a.wh || a.w)}</b> <span class="heb">${esc(a.wh ? a.w : '')}</span></div>` : ''}
+   ${(a.em || []).map(e => `<div style="margin:4px 0">✉️ <span class="ltr">${esc(e)}</span></div>`).join('')}
+   ${a.co ? `<div class="sub" style="margin-top:6px">${esc(a.co)}</div>` : ''}
+   ${a.x ? '<span class="tag gray">נישט אקטיוו אין JLS</span>' : ''}
+   <div class="k" style="margin:12px 0 4px">🏷️ Flags</div>${tagEditor(code)}</div>
+  <div class="box"><div class="k">מיינע איינשטעלונגען</div><div class="grid2" style="margin-top:6px">
+   <label class="f">ווי אפט בעטן<select id="af">${Object.entries(FREQ).map(([kk, v]) => `<option value="${kk}" ${kk === k.freq ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
+   <label class="f">ווייטער בעטן${dateField('an', st.nextAsk || '', { clear: true })}</label>
+   <label class="f" style="grid-column:1/-1">✉️ אימעיל<input id="aem" type="email" style="direction:ltr" value="${esc(emailOf(code))}" placeholder="${esc((a.em || [])[0] || 'name@example.com')}"></label>
+   <div class="f"><span>אחראי (מען קען קלייבן אפאר)</span>${whoPick('aa', acctWhos(st))}</div>
+   <label class="f">🕍 געטראפן אין שול${shulSel('ash', st.shul || '')}</label>
+   <label class="f" style="grid-column:1/-1">נאטיצן<textarea id="ao" rows="2">${esc(st.notes || '')}</textarea></label></div>
+   <div class="row" style="margin:8px 0 0;justify-content:flex-end"><button class="btn gold sm" onclick="askForm(${code})">✓ Asked</button><button class="btn sm" onclick="saveAcct(${code})">Save</button></div></div></div>
+  <div style="margin-top:14px">${goalBox(code)}</div>`,
+    lk: acctLinked(code),
+    camp: (camps.length ? `<table><thead><tr><th>קאמפעין</th><th>פלעדזשט</th><th>באצאלט אויף פלעדזשעס</th><th>באלאנס</th><th>באצאלונגען</th><th>לעצטע</th></tr></thead><tbody>${camps.map(c => `<tr><td>${esc(camp(c.n) || '—')}</td><td class="num">${c.pl ? money(c.pl) : '—'}</td><td class="num">${c.pl ? money(c.plPaid) : '—'}</td><td class="num ${c.bal > 0.009 ? 'bal' : 'zero'}">${money(c.bal)}</td><td class="num"><b>${money(c.pay)}</b> <small class="dim">(${c.cnt})</small></td><td class="num">${c.last ? fmtD(c.last) : '—'}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">קיין קאמפעינס ביי ${esc(JD.companyName)}</div>`)
+      + (others.length ? `<div class="box" style="margin-top:14px"><div class="k">אנדערע קאמפעינס אין JLS (אלע קאמפעניס, לעצטע 4 יאר)</div><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${others.map(h => `<span class="tag gray">${esc(camp(h[0]))} · ${h[2] & 1 ? '💵 געגעבן' : ''}${h[2] === 3 ? ' + ' : ''}${h[2] & 2 ? '📝 פלעדזש' : ''}</span>`).join('')}</div></div>` : ''),
+    pl: p ? `<table><thead><tr><th>אריינגעלייגט</th><th>פעליג</th><th>קאמפעין</th><th>סכום</th><th>באצאלט</th><th>באלאנס</th><th>באשרייבונג</th></tr></thead><tbody>${p.list.map(x => `<tr style="${x[9] ? 'opacity:.5' : ''}"><td class="num">${x[11] ? fmtD(x[11]) : '—'}</td><td class="num">${fmtD(x[2])}</td><td>${esc(camp(x[6]))}</td><td class="num">${money(x[3])}</td><td class="num">${money(x[4])}</td><td class="num ${x[5] > 0.009 ? 'bal' : 'zero'}">${money(x[5])}</td><td style="font-size:12px">${esc(x[7])}${x[9] ? ' (Hold)' : ''}${x[10] ? `<br><span class="dim">${esc(x[10])}</span>` : ''}</td></tr>`).join('')}</tbody>
+     <tfoot><tr class="tot"><td colspan="3"><b>סך הכל (${p.list.length})</b></td><td class="num"><b>${money(plTot[0])}</b></td><td class="num"><b>${money(plTot[1])}</b></td><td class="num ${plTot[2] > 0.009 ? 'bal' : 'zero'}"><b>${money(plTot[2])}</b></td><td></td></tr></tfoot></table>` : '<div class="empty">קיין פלעדזשעס</div>',
+    pay: acctFuture(code) + (g ? `<table><thead><tr><th>טאג</th><th>סכום</th><th>קאמפעין</th><th>סארט</th><th>טשעק</th><th>סאליסיטאר</th><th>רעסיט</th></tr></thead><tbody>${g.list.map(x => `<tr><td class="num">${fmtD(x[2])}</td><td class="num">${money(x[3])}${x[9] ? ' <span class="tag late">ריפאנד</span>' : ''}</td><td>${esc(camp(x[6]))}</td><td>${esc(x[4])}</td><td class="num">${esc(x[5])}</td><td style="font-size:12px">${esc(x[7])}</td><td>${x[9] ? '' : `<button class="btn ghost sm" title="פרינט א רעסיט פאר די באצאלונג" onclick="rcPrintPay('${esc(String(x[0]))}')">🖨️</button>${rcPrinted(x) ? ` <small class="dim">✓ ${fmtD(rcPrinted(x))}</small>` : ''}`}</td></tr>`).join('')}</tbody>
+     <tfoot><tr class="tot"><td><b>סך הכל (${g.count})</b></td><td class="num"><b>${money(g.total)}</b></td><td colspan="5"></td></tr></tfoot></table>` : '<div class="empty">קיין באצאלונגען צו ' + esc(JD.companyName) + '</div>'),
     hist: `<div class="row"><input id="hn" placeholder="שרייבט א נאטיץ..." style="flex:1"><button class="btn" onclick="addNote(${code})">Add</button></div><div class="hist">${hist.map(h => `<div><small>${fmtD(h.d)} · ${esc(h.by || '')} ${h.src === 'JLS' ? '<span class="tag gray">JLS</span>' : ''}${h.ed ? ' <span class="dim">(טוישט)</span>' : ''}${h.id ? histBtns(h.id, `openAcct(${code})`) : ''}</small><br>${esc(h.t)}</div>`).join('') || '<div class="sub">נאך קיין היסטאריע</div>'}</div>`,
     tasks: `<div class="row"><button class="btn gold sm" onclick="taskForm(null,${code})">+ New task</button></div>${tasks.map(([id, x]) => `<div class="ph"><span>${x.done ? '✅' : '⬜'} ${esc(x.title)} <small class="heb">${fmtD(x.due)} · ${esc(x.who || '')}</small></span><button class="btn ghost sm" onclick="taskForm('${id}')">Edit</button></div>`).join('') || '<div class="sub">קיין ארבעטן</div>'}`
   };
@@ -809,38 +882,21 @@ function openAcct(code) {
    <div class="stat"><b>${g && g.last ? money(g.lastAmt) : '—'}</b><span>לעצטע: ${g ? fmtD(g.last) : '—'}</span></div>
    <div class="stat"><b class="${p && p.open > 0.009 ? 'bal' : ''}">${money(p ? p.open : 0)}</b><span>אפענער פלעדזש</span></div>
    <div class="stat"><b style="font-size:19px">${k.next ? fmtDual(k.next) : '—'}</b><span>ווייטער בעטן</span></div></div>
-  ${acctFuture(code)}${goalBox(code)}
-  <div class="cols"><div class="box"><div class="k">פון JLS</div>
-   ${a.w || a.wh ? `<div style="margin:4px 0">👩 <b>${esc(a.wh || a.w)}</b> <span class="heb">${esc(a.wh ? a.w : '')}</span></div>` : ''}
-   <div style="margin:6px 0">🏠 <span class="ltr">${esc(a.a || '—')}</span></div>
-   ${(a.em || []).map(e => `<div style="margin:4px 0">✉️ <span class="ltr">${esc(e)}</span></div>`).join('')}
-   ${a.ph.map(x => `<div class="ph"><span>${esc(x[0] || 'טעלעפאן')}</span><span class="num">${esc(x[1])} ${callBtn(x[1], code)}</span></div>`).join('')}
-   ${a.co ? `<div class="sub" style="margin-top:6px">${esc(a.co)}</div>` : ''}
-   ${a.x ? '<span class="tag gray">נישט אקטיוו אין JLS</span>' : ''}</div>
-  <div class="box"><div class="k">מיינע איינשטעלונגען</div><div class="grid2" style="margin-top:6px">
-   <label class="f">ווי אפט בעטן<select id="af">${Object.entries(FREQ).map(([kk, v]) => `<option value="${kk}" ${kk === k.freq ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
-   <label class="f">ווייטער בעטן${dateField('an', st.nextAsk || '', { clear: true })}</label>
-   <label class="f" style="grid-column:1/-1">✉️ אימעיל<input id="aem" type="email" style="direction:ltr" value="${esc(emailOf(code))}" placeholder="${esc((a.em || [])[0] || 'name@example.com')}"></label>
-   <div class="f"><span>אחראי (מען קען קלייבן אפאר)</span>${whoPick('aa', acctWhos(st))}</div>
-   <div style="grid-column:1/-1"><div class="k" style="margin-bottom:4px">🏷️ Flags</div>${tagEditor(code)}</div>
-   <label class="f">🕍 געטראפן אין שול${shulSel('ash', st.shul || '')}</label>
-   <label class="f" style="grid-column:1/-1">נאטיצן<textarea id="ao" rows="2">${esc(st.notes || '')}</textarea></label></div>
-   <div class="row" style="margin:8px 0 0;justify-content:flex-end"><button class="btn gold sm" onclick="askForm(${code})">✓ Asked</button><button class="btn sm" onclick="saveAcct(${code})">Save</button></div></div></div>
-  <div class="tabs2">${[['pay', 'באצאלונגען'], ['pl', 'פלעדזשעס'], ['hist', 'היסטאריע (' + hist.length + ')'], ['tasks', 'ארבעטן (' + tasks.filter(t => !t[1].done).length + ')']].map(([kk, l]) => `<button class="${acctTab === kk ? 'on' : ''}" onclick="acctTab='${kk}';openAcct(${code})">${l}</button>`).join('')}</div>
-  <div class="scroll">${tabBody[acctTab]}</div>`);
+  <div class="tabs2 acctabs" id="acctabs">${tabs.map(([kk, l]) => `<button data-t="${kk}" class="${acctTab === kk ? 'on' : ''}" onclick="acctTabGo('${kk}')">${l}</button>`).join('')}</div>
+  ${tabs.map(([kk]) => `<div class="acctp" data-t="${kk}" style="${acctTab === kk ? '' : 'display:none'}">${tabBody[kk]}</div>`).join('')}`);
 }
-// 🎯 donor goal (owner, v1.94): acct.goal = {amt, hy, tok, auto, note, subject, sentAt, won, wonAt} – always written whole.
+// 🎯 donor goal (owner, v1.95): acct.goal = {amt, hy, tok, auto, note, subject, sentAt, won, wonAt} – always written whole.
 // The e-mail and the personal page (goal.html?t=tok) are built by the Supabase function "goal"; it also sends the
 // automatic e-mails every 2 weeks and the 🎉 e-mail when the goal is reached.
 const goalOf = c => (S.acct[c] || {}).goal || null;
-// owner (v1.94): a goal year runs from after Sukkos (24 Tishrei) to Simchas Torah of the next year
+// owner (v1.95): a goal year runs from after Sukkos (24 Tishrei) to Simchas Torah of the next year
 function goalHY(iso) { const p = HEB.parts(iso); return !p ? 0 : /^Tishri/.test(p.m) && p.d <= 23 ? p.y - 1 : p.y; }
 function goalCalc(c) {
   const g = goalOf(c); if (!g || !(+g.amt > 0)) return null;
-  // v1.94 (owner): with a campaign (g.camp) only payments applied to that campaign count (any date); without one, the goal year as before
+  // v1.95 (owner): with a campaign (g.camp) only payments applied to that campaign count (any date); without one, the goal year as before
   const hy = +g.hy || goalHY(todayS()), camp = +g.camp || 0, list = ((IDX.yg.get(+c) || {}).list || []).filter(p => !p[9] && p[3] > 0 && p[2] && (camp ? +p[6] === camp : goalHY(p[2]) === hy));
   let given = Math.round(list.reduce((s, p) => s + p[3], 0) * 100) / 100;
-  // v1.94 (owner, #17623): JLS can split one payment between pledges (part to an old one). When the donor has pledges in this
+  // v1.95 (owner, #17623): JLS can split one payment between pledges (part to an old one). When the donor has pledges in this
   // campaign, JLS's own "Paid" on them is what was really applied – that is the total.
   if (camp) { const pl = (JD.pledges || []).filter(x => +x[1] === +c && +x[6] === camp); if (pl.length) given = Math.round(pl.reduce((s, x) => s + (+x[4] || 0), 0) * 100) / 100; }
   const amt = +g.amt;
@@ -885,7 +941,7 @@ async function goalSave(c) {
   toast('✓ Saved'); openAcct(c);
 }
 async function goalDel(c) { if (!confirm('אויסמעקן דעם ציל?')) return; await emit('acct', c, { goal: null }); openAcct(c); }
-// donor pages live on their own site (v1.94, owner): the e-mail must not lead to the app's address
+// donor pages live on their own site (v1.95, owner): the e-mail must not lead to the app's address
 const GOAL_SITE = 'https://maharit-report.github.io/';
 function goalLink(c) { const g = goalOf(c); if (!g || !g.tok) return; const u = GOAL_SITE + 'goal.html?t=' + g.tok; try { navigator.clipboard.writeText(u); toast('✓ Copied'); } catch (e) { prompt('Link:', u); } }
 async function goalCall(body) {
@@ -918,7 +974,7 @@ async function goalSend(c) {
   try { await goalCall({ action: 'send', code: c, to, subject: $('#gms').value, note: $('#gmn').value, cc: $('#gmc').value.trim(), by: me }); busy(false); await pullLog(); toast('✓ ✉️ ' + to); openAcct(c); }
   catch (e) { busy(false); $('#gmgo').disabled = false; toast('⚠️ ' + (e.message || e)); }
 }
-// 💳 On the account (owner, v1.94): active credit-card plans (JD.ccplans, schedule columns only) and held /
+// 💳 On the account (owner, v1.95): active credit-card plans (JD.ccplans, schedule columns only) and held /
 // post-dated checks (YG payments whose check date is still ahead) – the same things plCovered() looks at.
 function acctFuture(code) {
   const t = todayS(), camp = n => (JD.campaigns || {})[n] || (n ? '#' + n : '');
@@ -949,7 +1005,7 @@ async function addNote(code) {
 
 // ---------- REPORTS ----------
 // Payments by Jewish year and month (refunds left out)
-// Years are shown only up to the current Jewish year (owner, v1.94): no next year from post-dated payments,
+// Years are shown only up to the current Jewish year (owner, v1.95): no next year from post-dated payments,
 // scheduled credit-card charges or bills already entered for later.
 const curHY = () => (HEB.parts(todayS()) || {}).y || 9999;
 function hebYears() {
@@ -1050,12 +1106,12 @@ function monthDonors(hy, m) {
   modal(`<div class="row"><div><h2 style="margin:0">📅 ${title}</h2><p class="sub" style="margin:2px 0 0">${L.length} נדבנים · ${P.length} נדבות · <b>${money(tot)}</b>${E.length ? ` · <b style="color:var(--green)">+${money(etot)} אנגעשטעלט</b>` : ''}</p></div><div class="spacer"></div>
    <button class="btn ghost sm" onclick="xlsMonth(${hy},'${m}')">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">✕</button></div>
    <div class="scroll" style="max-height:65vh;margin-top:10px"><table><thead><tr><th>#</th><th>נאמען</th><th>טעלעפאן</th><th>נדבות</th><th>סך הכל</th></tr></thead><tbody>
-   ${L.map(d => { const a = IDX.by.get(d.c) || { n: '#' + d.c, h: '', ph: [] }; return `<tr><td class="num" style="color:var(--muted)">${d.c}</td><td><a class="name" onclick="closeM();openAcct(${d.c})">${esc(a.h || a.n)}</a><div class="heb">${esc(a.h ? a.n : '')}</div></td>
+   ${L.map(d => { const a = IDX.by.get(d.c) || { n: '#' + d.c, h: '', ph: [] }; return `<tr><td class="num" style="color:var(--muted)">${d.c}</td><td><a class="name" onclick="closeM();openAcct(${d.c})">${esc(a.h || a.n)}</a><div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(d.c)}</td>
     <td class="num" style="font-size:13px">${a.ph[0] ? callBtn(a.ph[0][1], d.c) + ' ' + esc(a.ph[0][1]) : ''}</td>
     <td style="font-size:12.5px">${d.list.map(p => `${fmtD(p[2])}: <b class="num">${money(p[3])}</b>`).join('<br>')}</td><td class="num"><b>${money(d.t)}</b></td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">נאך קיין נדבות</td></tr>'}
    </tbody></table>
    ${E.length ? `<h3 style="color:var(--green)">📅 נאך צו קומען – אנגעשטעלט אין JLS (${E.length} · ${money(etot)})</h3><table><thead><tr><th>#</th><th>נאמען</th><th>טעלעפאן</th><th>ווען</th><th>סכום</th><th>באשרייבונג</th></tr></thead><tbody>
-   ${E.map(c => { const a = IDX.by.get(c[1]); return `<tr><td class="num" style="color:var(--muted)">${c[1]}</td><td><a class="name" onclick="closeM();openAcct(${c[1]})">${esc(a.h || a.n)}</a><div class="heb">${esc(a.h ? a.n : '')}</div></td><td class="num" style="font-size:13px">${a.ph[0] ? callBtn(a.ph[0][1], c[1]) + ' ' + esc(a.ph[0][1]) : ''}</td><td class="num" style="font-size:13px">${fmtD(c[2])}</td><td class="num"><b style="color:var(--green)">${money(c[5])}</b></td><td style="font-size:12px">${esc(c[7] || '')}</td></tr>`; }).join('')}</tbody></table>` : ''}</div>`);
+   ${E.map(c => { const a = IDX.by.get(c[1]); return `<tr><td class="num" style="color:var(--muted)">${c[1]}</td><td><a class="name" onclick="closeM();openAcct(${c[1]})">${esc(a.h || a.n)}</a><div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(c[1])}</td><td class="num" style="font-size:13px">${a.ph[0] ? callBtn(a.ph[0][1], c[1]) + ' ' + esc(a.ph[0][1]) : ''}</td><td class="num" style="font-size:13px">${fmtD(c[2])}</td><td class="num"><b style="color:var(--green)">${money(c[5])}</b></td><td style="font-size:12px">${esc(c[7] || '')}</td></tr>`; }).join('')}</tbody></table>` : ''}</div>`);
 }
 function xlsMonth(hy, m) {
   const P = monthPays(hy, m), by = new Map(), camp = n => JD.campaigns[n] || (n ? '#' + n : '');
@@ -1234,7 +1290,7 @@ function closeM() { $('#ov').classList.remove('on'); }
 
 const setHH = () => document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px');
 window.addEventListener('resize', setHH); window.addEventListener('load', setHH); setHH();
-// ---------- 🔄 new version on the website: update by itself (v1.94) ----------
+// ---------- 🔄 new version on the website: update by itself (v1.95) ----------
 // Every minute the page asks the server for index.html and compares <meta name="app-version">. When it changed:
 // if nobody is in the middle of something (no window open, not typing, no mouse/keys for 20 s) the page reloads by
 // itself and comes back to the same page; otherwise a small "🔄 נייע ווערסיע" button waits for a click.

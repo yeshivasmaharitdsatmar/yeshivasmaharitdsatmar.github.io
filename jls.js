@@ -276,6 +276,17 @@
         if (acc.has(r.Code) && clean(r.Note)) out.notes.push([r.Code, r.NDate || '', clean(r.Note).slice(0, 1000), clean(r.UserName), clean(r.NCategory)]);
     } catch (e) { /* optional */ }
 
+    // Linked accounts (owner, v1.95): MKurivLink – ONLY Code, KurivCode and KurivType are decoded (never KNote, Emergency or the rest).
+    // [code, relative's code, 1 = his father (אביו) | 2 = his father-in-law (חותנו)]
+    step('לינקס (טאטע / שווער)...');
+    out.links = [];
+    try {
+      for (const r of db.rows(db.table('MKurivLink'), ['Code', 'KurivCode', 'KurivType'])) {
+        const t = clean(r.KurivType), k = t === 'אביו' ? 1 : t === 'חותנו' ? 2 : 0;
+        if (k && acc.has(r.Code) && acc.has(r.KurivCode) && r.Code !== r.KurivCode) out.links.push([r.Code, r.KurivCode, k]);
+      }
+    } catch (e) { /* optional */ }
+
     if (opts.tuition) { try { out.tuition = tuition(db, +opts.tuition, step, acc); } catch (e) { out.tuitionError = String(e && e.message || e); } }
 
     out.accounts = Array.from(acc.values());
