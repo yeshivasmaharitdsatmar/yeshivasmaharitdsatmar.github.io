@@ -813,12 +813,12 @@ function acctLinkRow(c) {
   const g = IDX.yg.get(c), ph = (a.ph || [])[0];
   return `<div class="lkrow"><a class="name" onclick="openAcct(${c})">${esc(a.h || a.n)}</a> <span class="heb dim">${esc(a.h ? a.n : '')}</span>
    <span class="num dim" style="font-size:12px">#${c}</span>${a.x ? ' <span class="tag gray">נישט אקטיוו</span>' : ''}
-   <div class="sub" style="margin:2px 0 0">${a.a ? `🏠 <span class="ltr">${esc(a.a)}</span>` : ''}${ph ? ` · <span class="phn">${esc(ph[1])}</span> ${callBtn(ph[1], c)}` : ''}${g ? ` · ${esc(JD.companyName)}: <b>${money(g.total)}</b>` : ''}</div></div>`;
+   <div class="sub" style="margin:2px 0 0">${a.a ? `🏠 <span class="ltr">${esc(a.a)}</span>` : ''}${ph ? ` · <span class="phn">${esc(ph[1])}</span> ${callBtn(ph[1], c)}` : ''}${g ? ` · <span style="white-space:nowrap">${esc(JD.companyName)}: <b>${money(g.total)}</b></span>` : ''}</div></div>`;
 }
 function acctLinked(code) {
   if (!JD.links) return '<div class="empty">🔗 כדי צו זען די טאטעס און שווערס, דערהיינטיגט איינמאל פון JLS (⟳ דערהיינטיג פון JLS)</div>';
   const L = IDX.lk.get(code) || { f: [], fl: [], k: [], sl: [] };
-  const sec = (t, list) => `<div class="box lkbox"><div class="k">${t}</div>${list.length ? list.map(acctLinkRow).join('') : '<div class="sub" style="margin:4px 0 0">—</div>'}</div>`;
+  const sec = (t, list) => `<div class="box lkbox acb-blue"><div class="k">${t}</div>${list.length ? list.map(acctLinkRow).join('') : '<div class="sub" style="margin:4px 0 0">—</div>'}</div>`;
   return `<div class="cols">${sec('👴 טאטע (אביו)', L.f)}${sec('👴 שווער (חותנו)', L.fl)}</div>
    ${L.k.length || L.sl.length ? `<div class="cols" style="margin-top:12px">${L.k.length ? sec('👦 זין (' + L.k.length + ')', L.k) : ''}${L.sl.length ? sec('🤵 איידעמס (' + L.sl.length + ')', L.sl) : ''}</div>` : ''}`;
 }
@@ -840,16 +840,16 @@ function openAcct(code) {
   const others = (JD.camphits || []).filter(h => h[1] === code && !C[h[0]]).sort((x, y) => y[0] - x[0]);
   const plTot = p ? p.list.reduce((s, x) => [s[0] + x[3], s[1] + x[4], s[2] + (x[9] ? 0 : x[5])], [0, 0, 0]) : [0, 0, 0];
   const tabs = [
-    ['gen', 'General Info'],
-    ['lk', 'Linked' + (nLk ? ' (' + nLk + ')' : '')],
-    ['camp', 'Campaigns' + (camps.length ? ' (' + camps.length + ')' : '')],
-    ['pl', 'Pledge/Charge' + (p ? ' (' + p.list.length + ')' : '')],
-    ['pay', 'Donation/Payment' + (g ? ' (' + g.count + ')' : '')],
-    ['hist', 'Notes (' + hist.length + ')'],
-    ['tasks', 'Tasks (' + tasks.filter(t => !t[1].done).length + ')']];
+    ['gen', '👤 General Info'],
+    ['lk', '🔗 Linked' + (nLk ? ' (' + nLk + ')' : '')],
+    ['camp', '🎯 Campaigns' + (camps.length ? ' (' + camps.length + ')' : '')],
+    ['pl', '📝 Pledge/Charge' + (p ? ' (' + p.list.length + ')' : '')],
+    ['pay', '💵 Donation/Payment' + (g ? ' (' + g.count + ')' : '')],
+    ['hist', '🗒️ Notes (' + hist.length + ')'],
+    ['tasks', '✅ Tasks (' + tasks.filter(t => !t[1].done).length + ')']];
   if (!tabs.some(t => t[0] === acctTab)) acctTab = 'gen';
   const tabBody = {
-    gen: `<div class="cols"><div class="box"><div class="k">📞 טעלעפאן · 🏠 אדרעס</div>
+    gen: `<div class="cols"><div class="box acb-blue"><div class="k">📞 טעלעפאן · 🏠 אדרעס</div>
    ${a.ph.map(x => `<div class="ph"><span>${esc(x[0] || 'טעלעפאן')}</span><span class="num"><span class="phn">${esc(x[1])}</span> ${callBtn(x[1], code)}</span></div>`).join('') || '<div class="sub">קיין טעלעפאן</div>'}
    <div style="margin:8px 0 4px">🏠 <span class="ltr">${esc(a.a || '—')}</span></div>
    ${a.w || a.wh ? `<div style="margin:4px 0">👩 <b>${esc(a.wh || a.w)}</b> <span class="heb">${esc(a.wh ? a.w : '')}</span></div>` : ''}
@@ -857,7 +857,7 @@ function openAcct(code) {
    ${a.co ? `<div class="sub" style="margin-top:6px">${esc(a.co)}</div>` : ''}
    ${a.x ? '<span class="tag gray">נישט אקטיוו אין JLS</span>' : ''}
    <div class="k" style="margin:12px 0 4px">🏷️ Flags</div>${tagEditor(code)}</div>
-  <div class="box"><div class="k">מיינע איינשטעלונגען</div><div class="grid2" style="margin-top:6px">
+  <div class="box acb-gold"><div class="k">⚙️ מיינע איינשטעלונגען</div><div class="grid2" style="margin-top:6px">
    <label class="f">ווי אפט בעטן<select id="af">${Object.entries(FREQ).map(([kk, v]) => `<option value="${kk}" ${kk === k.freq ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
    <label class="f">ווייטער בעטן${dateField('an', st.nextAsk || '', { clear: true })}</label>
    <label class="f" style="grid-column:1/-1">✉️ אימעיל<input id="aem" type="email" style="direction:ltr" value="${esc(emailOf(code))}" placeholder="${esc((a.em || [])[0] || 'name@example.com')}"></label>
@@ -867,23 +867,27 @@ function openAcct(code) {
    <div class="row" style="margin:8px 0 0;justify-content:flex-end"><button class="btn gold sm" onclick="askForm(${code})">✓ Asked</button><button class="btn sm" onclick="saveAcct(${code})">Save</button></div></div></div>
   <div style="margin-top:14px">${goalBox(code)}</div>`,
     lk: acctLinked(code),
-    camp: (camps.length ? `<table><thead><tr><th>קאמפעין</th><th>פלעדזשט</th><th>באצאלט אויף פלעדזשעס</th><th>באלאנס</th><th>באצאלונגען</th><th>לעצטע</th></tr></thead><tbody>${camps.map(c => `<tr><td>${esc(camp(c.n) || '—')}</td><td class="num">${c.pl ? money(c.pl) : '—'}</td><td class="num">${c.pl ? money(c.plPaid) : '—'}</td><td class="num ${c.bal > 0.009 ? 'bal' : 'zero'}">${money(c.bal)}</td><td class="num"><b>${money(c.pay)}</b> <small class="dim">(${c.cnt})</small></td><td class="num">${c.last ? fmtD(c.last) : '—'}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">קיין קאמפעינס ביי ${esc(JD.companyName)}</div>`)
+    camp: (camps.length ? `<table class="actbl"><thead><tr><th>קאמפעין</th><th>פלעדזשט</th><th>באצאלט אויף פלעדזשעס</th><th>באלאנס</th><th>באצאלונגען</th><th>לעצטע</th></tr></thead><tbody>${camps.map(c => `<tr><td>${esc(camp(c.n) || '—')}</td><td class="num">${c.pl ? money(c.pl) : '—'}</td><td class="num">${c.pl ? money(c.plPaid) : '—'}</td><td class="num ${c.bal > 0.009 ? 'bal' : 'zero'}">${money(c.bal)}</td><td class="num"><b>${money(c.pay)}</b> <small class="dim">(${c.cnt})</small></td><td class="num">${c.last ? fmtD(c.last) : '—'}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">קיין קאמפעינס ביי ${esc(JD.companyName)}</div>`)
       + (others.length ? `<div class="box" style="margin-top:14px"><div class="k">אנדערע קאמפעינס אין JLS (אלע קאמפעניס, לעצטע 4 יאר)</div><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${others.map(h => `<span class="tag gray">${esc(camp(h[0]))} · ${h[2] & 1 ? '💵 געגעבן' : ''}${h[2] === 3 ? ' + ' : ''}${h[2] & 2 ? '📝 פלעדזש' : ''}</span>`).join('')}</div></div>` : ''),
-    pl: p ? `<table><thead><tr><th>אריינגעלייגט</th><th>פעליג</th><th>קאמפעין</th><th>סכום</th><th>באצאלט</th><th>באלאנס</th><th>באשרייבונג</th></tr></thead><tbody>${p.list.map(x => `<tr style="${x[9] ? 'opacity:.5' : ''}"><td class="num">${x[11] ? fmtD(x[11]) : '—'}</td><td class="num">${fmtD(x[2])}</td><td>${esc(camp(x[6]))}</td><td class="num">${money(x[3])}</td><td class="num">${money(x[4])}</td><td class="num ${x[5] > 0.009 ? 'bal' : 'zero'}">${money(x[5])}</td><td style="font-size:12px">${esc(x[7])}${x[9] ? ' (Hold)' : ''}${x[10] ? `<br><span class="dim">${esc(x[10])}</span>` : ''}</td></tr>`).join('')}</tbody>
+    pl: p ? `<table class="actbl"><thead><tr><th>אריינגעלייגט</th><th>פעליג</th><th>קאמפעין</th><th>סכום</th><th>באצאלט</th><th>באלאנס</th><th>באשרייבונג</th></tr></thead><tbody>${p.list.map(x => `<tr style="${x[9] ? 'opacity:.5' : ''}"><td class="num">${x[11] ? fmtD(x[11]) : '—'}</td><td class="num">${fmtD(x[2])}</td><td>${esc(camp(x[6]))}</td><td class="num">${money(x[3])}</td><td class="num">${money(x[4])}</td><td class="num ${x[5] > 0.009 ? 'bal' : 'zero'}">${money(x[5])}</td><td style="font-size:12px">${esc(x[7])}${x[9] ? ' (Hold)' : ''}${x[10] ? `<br><span class="dim">${esc(x[10])}</span>` : ''}</td></tr>`).join('')}</tbody>
      <tfoot><tr class="tot"><td colspan="3"><b>סך הכל (${p.list.length})</b></td><td class="num"><b>${money(plTot[0])}</b></td><td class="num"><b>${money(plTot[1])}</b></td><td class="num ${plTot[2] > 0.009 ? 'bal' : 'zero'}"><b>${money(plTot[2])}</b></td><td></td></tr></tfoot></table>` : '<div class="empty">קיין פלעדזשעס</div>',
-    pay: acctFuture(code) + (g ? `<table><thead><tr><th>טאג</th><th>סכום</th><th>קאמפעין</th><th>סארט</th><th>טשעק</th><th>סאליסיטאר</th><th>רעסיט</th></tr></thead><tbody>${g.list.map(x => `<tr><td class="num">${fmtD(x[2])}</td><td class="num">${money(x[3])}${x[9] ? ' <span class="tag late">ריפאנד</span>' : ''}</td><td>${esc(camp(x[6]))}</td><td>${esc(x[4])}</td><td class="num">${esc(x[5])}</td><td style="font-size:12px">${esc(x[7])}</td><td>${x[9] ? '' : `<button class="btn ghost sm" title="פרינט א רעסיט פאר די באצאלונג" onclick="rcPrintPay('${esc(String(x[0]))}')">🖨️</button>${rcPrinted(x) ? ` <small class="dim">✓ ${fmtD(rcPrinted(x))}</small>` : ''}`}</td></tr>`).join('')}</tbody>
+    pay: acctFuture(code) + (g ? `<table class="actbl paytbl"><thead><tr><th>טאג</th><th>סכום</th><th>קאמפעין</th><th>סארט</th><th>טשעק</th><th>סאליסיטאר</th><th>רעסיט</th></tr></thead><tbody>${g.list.map(x => `<tr><td class="num">${fmtD(x[2])}</td><td class="num">${money(x[3])}${x[9] ? ' <span class="tag late">ריפאנד</span>' : ''}</td><td>${esc(camp(x[6]))}</td><td>${esc(x[4])}</td><td class="num">${esc(x[5])}</td><td style="font-size:12px">${esc(x[7])}</td><td>${x[9] ? '' : `<button class="btn ghost sm" title="פרינט א רעסיט פאר די באצאלונג" onclick="rcPrintPay('${esc(String(x[0]))}')">🖨️</button>${rcPrinted(x) ? ` <small class="dim">✓ ${fmtD(rcPrinted(x))}</small>` : ''}`}</td></tr>`).join('')}</tbody>
      <tfoot><tr class="tot"><td><b>סך הכל (${g.count})</b></td><td class="num"><b>${money(g.total)}</b></td><td colspan="5"></td></tr></tfoot></table>` : '<div class="empty">קיין באצאלונגען צו ' + esc(JD.companyName) + '</div>'),
     hist: `<div class="row"><input id="hn" placeholder="שרייבט א נאטיץ..." style="flex:1"><button class="btn" onclick="addNote(${code})">Add</button></div><div class="hist">${hist.map(h => `<div><small>${fmtD(h.d)} · ${esc(h.by || '')} ${h.src === 'JLS' ? '<span class="tag gray">JLS</span>' : ''}${h.ed ? ' <span class="dim">(טוישט)</span>' : ''}${h.id ? histBtns(h.id, `openAcct(${code})`) : ''}</small><br>${esc(h.t)}</div>`).join('') || '<div class="sub">נאך קיין היסטאריע</div>'}</div>`,
     tasks: `<div class="row"><button class="btn gold sm" onclick="taskForm(null,${code})">+ New task</button></div>${tasks.map(([id, x]) => `<div class="ph"><span>${x.done ? '✅' : '⬜'} ${esc(x.title)} <small class="heb">${fmtD(x.due)} · ${esc(x.who || '')}</small></span><button class="btn ghost sm" onclick="taskForm('${id}')">Edit</button></div>`).join('') || '<div class="sub">קיין ארבעטן</div>'}`
   };
-  modal(`<div class="row" style="margin:0"><div><h2 style="margin:0">${esc(a.h || a.n)}</h2><div class="heb" style="margin:0;font-size:16px">${esc(a.h ? a.n : '')}</div></div><div class="spacer"></div><span class="num" style="color:var(--muted)">#${code}</span><button class="btn ghost sm" onclick="acctMail(${code})">✉️ Email</button><button class="btn ghost sm" onclick="xlsAcct(${code})">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">✕</button></div>
-  <div class="stats" style="margin:14px 0">
-   <div class="stat"><b>${g ? money(g.total) : '$0'}</b><span>${esc(JD.companyName)} סך הכל (${g ? g.count : 0})</span></div>
-   <div class="stat"><b>${g && g.last ? money(g.lastAmt) : '—'}</b><span>לעצטע: ${g ? fmtD(g.last) : '—'}</span></div>
-   <div class="stat"><b class="${p && p.open > 0.009 ? 'bal' : ''}">${money(p ? p.open : 0)}</b><span>אפענער פלעדזש</span></div>
-   <div class="stat"><b style="font-size:19px">${k.next ? fmtDual(k.next) : '—'}</b><span>ווייטער בעטן</span></div></div>
+  const ph0 = a.ph[0];
+  modal(`<div class="achead"><div class="acname"><h2>${esc(a.h || a.n)}${a.sf ? ` <small>${esc(a.sf)}</small>` : ''}</h2><div class="aceng">${esc(a.h ? a.n : '')}</div>
+    <div class="acquick">${ph0 ? `<span>📞 <span class="phn">${esc(ph0[1])}</span> ${callBtn(ph0[1], code)}</span>` : ''}${a.a ? `<span>📍 <span class="ltr">${esc(a.a)}</span></span>` : ''}${a.x ? '<span class="tag gray">נישט אקטיוו אין JLS</span>' : ''}</div>
+    ${tagsOf(code).length ? `<div class="acflags">${tagChips(code)}</div>` : ''}</div>
+   <div class="acbtns"><span class="accode">#${code}</span><button class="btn ghost sm" onclick="acctMail(${code})">✉️ Email</button><button class="btn ghost sm" onclick="xlsAcct(${code})">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">✕</button></div></div>
+  <div class="stats acstats">
+   <div class="stat s-green"><i>💵</i><b>${g ? money(g.total) : '$0'}</b><span>${esc(JD.companyName)} סך הכל (${g ? g.count : 0})</span></div>
+   <div class="stat s-blue"><i>🕒</i><b>${g && g.last ? money(g.lastAmt) : '—'}</b><span>לעצטע: ${g ? fmtD(g.last) : '—'}</span></div>
+   <div class="stat ${p && p.open > 0.009 ? 's-red' : 's-ok'}"><i>📝</i><b>${money(p ? p.open : 0)}</b><span>אפענער פלעדזש</span></div>
+   <div class="stat s-gold"><i>📅</i><b style="font-size:17px">${k.next ? fmtDual(k.next) : '—'}</b><span>ווייטער בעטן</span></div></div>
   <div class="tabs2 acctabs" id="acctabs">${tabs.map(([kk, l]) => `<button data-t="${kk}" class="${acctTab === kk ? 'on' : ''}" onclick="acctTabGo('${kk}')">${l}</button>`).join('')}</div>
-  ${tabs.map(([kk]) => `<div class="acctp" data-t="${kk}" style="${acctTab === kk ? '' : 'display:none'}">${tabBody[kk]}</div>`).join('')}`);
+  ${tabs.map(([kk]) => `<div class="acctp" data-t="${kk}" style="${acctTab === kk ? '' : 'display:none'}">${tabBody[kk]}</div>`).join('')}`, 'acctwin');
 }
 // 🎯 donor goal (owner, v1.95): acct.goal = {amt, hy, tok, auto, note, subject, sentAt, won, wonAt} – always written whole.
 // The e-mail and the personal page (goal.html?t=tok) are built by the Supabase function "goal"; it also sends the
