@@ -461,3 +461,45 @@ a.name:hover{color:#2a5ba8;border-bottom-style:solid}
 .lkrow{padding:7px 0;border-bottom:1px dashed var(--line)}
 .lkrow:last-child{border-bottom:none}
 tr.tot td{background:#f4f6fa;border-top:2px solid var(--navy)}
+/* account window look (v1.95, owner: nice colours, easy to see) */
+.modal.acctwin{max-width:1000px;padding:0 0 18px;overflow:hidden;background:#f7f5ef}
+.acctwin > *:not(.achead){margin-left:22px;margin-right:22px}
+.achead{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 100%);color:#fff;padding:18px 22px 16px;border-bottom:4px solid var(--gold)}
+.achead .acname{flex:1;min-width:240px}
+.achead h2{color:#fff;margin:0;font-size:25px;line-height:1.25}
+.achead h2 small{font-size:15px;color:var(--gold2);font-weight:600}
+.achead .aceng{color:var(--gold2);font-size:15px;margin-top:2px}
+.acquick{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:#e8ecf5}
+.acquick .tag{font-size:12px}
+.acflags{margin-top:8px}
+.acbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.acbtns .btn.ghost{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}
+.acbtns .btn.ghost:hover{background:rgba(255,255,255,.22);border-color:var(--gold2)}
+.accode{background:var(--gold);color:#fff;border-radius:20px;padding:3px 11px;font-weight:700;font-size:13px;direction:ltr}
+.acstats{margin:16px 0 4px;gap:10px}
+.acstats .stat{position:relative;border:none;border-right:5px solid var(--line);box-shadow:0 2px 8px rgba(20,40,75,.07);padding:12px 15px 11px 44px}
+.acstats .stat i{position:absolute;left:12px;top:12px;font-style:normal;font-size:20px;opacity:.85}
+.acstats .s-green{border-right-color:var(--green)}.acstats .s-green b{color:var(--green)}
+.acstats .s-blue{border-right-color:#2a5ba8}.acstats .s-blue b{color:#2a5ba8}
+.acstats .s-red{border-right-color:var(--red);background:#fff7f6}.acstats .s-red b{color:var(--red)}
+.acstats .s-ok{border-right-color:#9bb7a5}
+.acstats .s-gold{border-right-color:var(--gold)}
+.acctwin .acctabs{border-bottom:2px solid var(--navy);gap:3px;margin:16px 22px 14px}
+.acctwin .acctabs button{background:#fff;border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;color:var(--navy2);font-size:13px;padding:8px 10px}
+.acctwin .acctabs button:hover{background:#eef2f9}
+.acctwin .acctabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.acctwin .box{background:#fff;border:none;border-radius:12px;box-shadow:0 2px 10px rgba(20,40,75,.07);border-top:4px solid var(--line)}
+.acctwin .box.acb-blue{border-top-color:#2a5ba8}
+.acctwin .box.acb-gold{border-top-color:var(--gold)}
+.acctwin .box > .k{color:var(--navy);font-weight:800;font-size:14px;padding-bottom:6px;border-bottom:1px solid #efe9db;margin-bottom:6px}
+.acctwin .ph{padding:7px 0;font-size:15px}
+.acctwin .ph .num{font-size:16px;font-weight:600}
+.acctwin table.actbl,.acctwin .acctp > table{background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(20,40,75,.07)}
+.acctwin .acctp tbody tr:nth-child(even) td{background:#faf8f3}
+.acctwin .acctp tbody tr:hover td{background:#eef4fc}
+.acctwin table.paytbl tbody td:nth-child(2){color:var(--green);font-weight:700}
+.acctwin tr.tot td{background:var(--navy);color:#fff;border-top:none}
+.acctwin tr.tot td.bal{color:#ffb4ad}.acctwin tr.tot td.zero{color:#a8e0bd}
+.acctwin .hist > div{background:#fff;border-radius:10px;padding:9px 12px;margin-bottom:8px;box-shadow:0 1px 5px rgba(20,40,75,.06);border-right:4px solid var(--gold2)}
+.acctwin .lkrow a.name{font-size:16.5px}
+@media (max-width:700px){.acctwin > *:not(.achead){margin-left:12px;margin-right:12px}.acctwin .acctabs{margin:14px 12px 12px}.achead{padding:14px 12px}.achead h2{font-size:21px}}
