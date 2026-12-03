@@ -799,7 +799,7 @@ function vExp() {
   const sel = V.find(v => v.name.toLowerCase() === (ui.expV || '').toLowerCase());
   const grand = F.expenses.filter(inY).reduce((s, x) => s + x.amt, 0);
   // the left side: every category (with its sub-categories) and its vendors under it, like QuickBooks
-  const vrow = (v, ind) => `<div class="expvi ${sel === v ? 'on' : ''}" style="padding-right:${12 + ind * 14}px" onclick="ui.expV=${esc(JSON.stringify(v.name))};vExp()"><b>${esc(v.name)}</b>${y !== 'all' && v.up[y] ? `<span class="tag late" title="מער ווי פאראיאר">⚠️ ${expPct(v.up[y])}</span>` : ''}<i>${money(vt(v))}</i></div>`;
+  const vrow = (v, ind) => `<div class="expvi sm ${sel === v ? 'on' : ''}" style="padding-right:${12 + ind * 14}px" onclick="ui.expV=${esc(JSON.stringify(v.name))};vExp()"><b>${esc(v.name)}</b>${y !== 'all' && v.up[y] ? `<span class="tag late" title="מער ווי פאראיאר">⚠️ ${expPct(v.up[y])}</span>` : ''}<i>${money(vt(v))}</i></div>`;
   const inCat = (v, ids) => ids.includes(expCatOf(v.name)), sum = L => L.reduce((s, v) => s + vt(v), 0);
   const crow = (id, name, L, ind, top) => `<div class="expci${top ? ' top' : ''} ${ui.expC === id && !sel ? 'on' : ''}" style="padding-right:${10 + ind * 14}px" onclick="ui.expC='${id}';ui.expV='';vExp()"><b>${top ? '📁' : '📂'} ${esc(name)}</b><i>${money(sum(L))}</i></div>`;
   const tree = expCatTree().map(({ t, subs }) => {
