@@ -54,7 +54,7 @@ async function rest(path: string, init: RequestInit = {}) {
 }
 
 // ---------- data cache (kept while the function stays warm) ----------
-const C: any = { jlsVer: -1, JD: null, IDX: null, lastId: 0, S: { acct: {}, task: {}, call: {}, hist: {}, shul: {}, smsmore: {}, settings: { s: { defFreq: 'm12', maxYears: 5 } } } };
+const C: any = { jlsVer: -1, JD: null, IDX: null, lastId: 0, S: { acct: {}, task: {}, call: {}, hist: {}, shul: {}, smsmore: {}, card: {}, smschg: {}, settings: { s: { defFreq: 'm12', maxYears: 5 } } } };
 async function load() {
   const meta = await (await rest('/rest/v1/jls_meta?id=eq.1&select=version')).json();
   const ver = meta[0] ? meta[0].version : 0;
@@ -175,6 +175,7 @@ const CMDS: [string[], string][] = [
   [['נאטיץ', 'נאטיצן', 'note', 'n', 'נ'], 'note'],
   [['שול', 'שולן', 'shul', 's', 'ש'], 'shul'],
   [['תלמידים', 'תלמיד', 'קינדער', 'students', 'kids', 'ת'], 'students'],
+  [['טשארדזש', 'טשארזש', 'טארזש', 'טארדזש', 'charge', 'chg', '$'], 'charge'],
   [['הילף', 'help', '?', 'h', '؟'], 'help']
 ];
 const FILLER = /^(נאמען|name|פון|ביי|אלע|אלעס|כל|all|לעצטע|יאר|דעם|די|-|–|:|→)$/;
@@ -198,6 +199,7 @@ const HELP = 'נאמען = אלעס\n' +   // owner (2026-12): short, ~3 SMS par
   'ג געגעבן · גג אלע · ק געקאלט\n' +
   'ש שול · ה היינט · פ פלעדזשעס\n' +
   '+ טעקסט = To-Do · 📷 = אפיס\n' +
+  'טשארדזש נאמען 180 = 💳 געשפארטע קארטל\n' +
   'נ נאמען: טעקסט = נאטיץ\n' +
   'מער = נאך\n' +
   'ביישפיל: ב טענענבוים';
@@ -355,6 +357,46 @@ function shulInfo(q: string, strict = false) {
     n ? n + ' נדבנים' : '', s.paused ? '(אפגעשטעלט)' : '', s.notes ? '📝 ' + s.notes : ''].filter(Boolean).join('\n');
 }
 
+// ---------- 💳 charge a SAVED card by text (owner, v1.99) ----------
+// "טשארדזש name 180" → asks "…? ענטפערט: יא"; "יא" within 10 minutes charges Sola's saved token (event kind card,
+// id = code, written by the app's 💳 Charge with "Save card"). Never a card number by SMS (PCI): a new card is
+// charged from the app on the computer. The pending question is kept per phone as event kind smschg (id = 10 digits).
+// On approval the same events as the "sola" function: chg, hist, task "💳 ענטער אין JLS" (setting chgWho, else the sender).
+let pendNew: any = null;
+const YES_W = /^(יא|יאָ|yes|y|ja|כן|אקעי|ok|okay)$/i;
+function chargeAsk(rest: string): string {
+  const W = rest.split(' '), ai = W.map(w => w.replace(/[$,]/g, '')).findLastIndex(w => /^\d+(\.\d{1,2})?$/.test(w));
+  if (ai < 0) return 'שרייבט: טשארדזש נאמען סכום\nלמשל: טשארדזש פייוויל ברעכער 180';
+  const amt = Math.round(+W[ai].replace(/[$,]/g, '') * 100) / 100, who = W.filter((_, i) => i !== ai).join(' ');
+  if (!(amt > 0) || amt > 25000) return 'דער סכום איז נישט גוט: ' + W[ai];
+  const r = pickOne(who); if (!r.a) return r.msg!;
+  const card = (C.S.card || {})[r.a.c];
+  if (!card || !card.token || card.del) return '💳 ' + nm(r.a) + ' (#' + r.a.c + ') האט נישט קיין געשפארטע קארטל.\nא נייע קארטל טשארדזשט מען פונעם קאמפיוטער (💳 Charge ביים אקאונט).';
+  pendNew = { code: r.a.c, amt, at: new Date().toISOString() };
+  return '💳 טשארדזשן ' + money(amt) + ' אויף ' + (card.type || 'קארטל') + ' ••' + card.last4 + '\nפאר ' + nm(r.a) + ' (#' + r.a.c + ')?\nענטפערט: יא';
+}
+async function chargeDo(pd: any, m: any): Promise<string> {
+  const a = C.IDX.by.get(pd.code), card = (C.S.card || {})[pd.code];
+  if (!a || !card || !card.token || card.del) return '⚠️ די קארטל איז שוין נישט געשפארט.';
+  if (!ENV('SOLA_XKEY')) return '⚠️ SOLA_XKEY איז נישט אריינגעלייגט אין Supabase.';
+  const invoice = 'YG' + pd.code + '-' + Date.now().toString(36).toUpperCase();
+  const r = await fetch('https://x1.cardknox.com/gatewayjson', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+    xKey: ENV('SOLA_XKEY'), xVersion: '5.0.0', xSoftwareName: 'YG Fund', xSoftwareVersion: '1.0', xCommand: 'cc:sale',
+    xAmount: pd.amt.toFixed(2), xToken: card.token, xInvoice: invoice, xCustom01: String(pd.code), xCustom02: String(m.name).slice(0, 40), xDescription: 'YG Fund (SMS)' }) });
+  const d: any = await r.json().catch(() => ({}));
+  const ref = String(d.xRefNum || ''), last4 = String(d.xMaskedCardNumber || '').slice(-4) || card.last4 || '', type = d.xCardType || card.type || '';
+  console.log('sms charge', JSON.stringify({ code: pd.code, amt: pd.amt, by: m.name, result: d.xResult, status: d.xStatus, error: d.xError, ref }));
+  if (d.xResult !== 'A') return '❌ ' + (d.xStatus || 'Declined') + (d.xError ? ': ' + d.xError : '') + '\n' + nm(a) + ' ' + money(pd.amt);
+  const now = new Date().toISOString(), who = Array.isArray(SET().chgWho) && SET().chgWho.length ? SET().chgWho : [m.name];
+  const desc = money(pd.amt) + ' · ' + type + ' ••' + last4 + ' · Ref #' + ref + (d.xAuthCode ? ' · Auth ' + d.xAuthCode : '');
+  await addEvents([
+    { k: 'chg', eid: ref || invoice, p: { code: pd.code, amt: pd.amt, camp: 0, note: '📱 SMS', last4, type, ref, auth: d.xAuthCode || '', invoice, at: now, by: m.name, saved: true } },
+    { k: 'hist', eid: uid(), p: { code: pd.code, text: '💳 טשארדזשט (SMS) ' + desc } },
+    { k: 'task', eid: 'chg-' + (ref || invoice), p: { title: '💳 ענטער אין JLS: ' + nm(a) + ' – ' + desc, code: pd.code, cat: 'proj', pri: 'high', due: now.slice(0, 10), whos: who, who: who[0] || '', who2: who[1] || '', note: '📱 SMS\nInvoice ' + invoice, from: m.name, created: now, chg: ref || invoice, done: false, priv: false } },
+  ], m.name);
+  return '✅ Approved ' + money(pd.amt) + '\n' + nm(a) + ' · ' + type + ' ••' + last4 + '\nRef #' + ref + '\n🗂️ צוגעלייגט: ענטער אין JLS';
+}
+
 async function answer(text: string, member: any): Promise<string> {
   const t = text.trim().replace(/\s+/g, ' ');
   if (!t) return isTuMember(member) ? TUHELP : HELP;
@@ -373,6 +415,7 @@ async function answer(text: string, member: any): Promise<string> {
   const me = member.name, today = todayS();
   if (cmd === 'help') return HELP;
 
+  if (cmd === 'charge') return chargeAsk(rest);
   if (cmd === 'todo') {
     if (!rest) return 'שרייבט: טאדו און וואס צו טון';
     await addEvents([{ k: 'task', eid: uid(), p: { title: rest, due: today, who: me, who2: '', code: '', pri: 'norm', note: '📱 SMS', repeat: '', done: false, priv: false } }], me);
@@ -555,10 +598,22 @@ async function reply(body: string, from: string, m: any): Promise<string> {
   const ph = digits10(from), word = body.trim().replace(/[.,!?]+$/, '');
   const saved = ((C.S.smsmore || {})[ph] || {}).rest || '';
   let text: string;
+  const pd = ((C.S.smschg || {})[ph] || {});
+  if (pd.code && YES_W.test(word)) {
+    await addEvents([{ k: 'smschg', eid: ph, p: { code: 0 } }], m.name); C.S.smschg[ph] = { code: 0 };
+    if (Date.now() - Date.parse(pd.at) > 10 * 60e3) return '⏰ צו שפעט – שיקט נאכאמאל טשארדזש נאמען סכום';
+    return chargeDo(pd, m);
+  }
+  if (YES_W.test(word)) return 'נישטא קיין טשארדזש צו באשטעטיגן.\nשיקט: טשארדזש נאמען סכום';
+  pendNew = null;
   if (MORE_W.test(word)) {
     if (!saved) return 'נישטא מער. שיקט א נייע פראגע.';
     text = saved;
   } else text = await answer(body, m);
+  if (pendNew || pd.code) {   // a new charge question, or any other text cancels the old one
+    const np = pendNew || { code: 0 }; pendNew = null;
+    await addEvents([{ k: 'smschg', eid: ph, p: np }], m.name); C.S.smschg[ph] = np;
+  }
   const [now, rest] = pageSplit(text);
   if (rest || saved) {
     await addEvents([{ k: 'smsmore', eid: ph, p: { rest, at: new Date().toISOString() } }], m.name);
