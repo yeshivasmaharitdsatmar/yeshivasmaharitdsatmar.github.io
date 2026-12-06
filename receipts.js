@@ -364,20 +364,21 @@ const fsCss = () => `<style>@font-face{font-family:'BA Franknatan';src:url(${SIT
 .pg.fs{padding:.5in .7in}.fstop{display:flex;justify-content:space-between;font-size:9.5pt;direction:rtl}
 .pg.fs .row2{margin-top:.08in;align-items:flex-start}.pg.fs .to{font-size:11pt;line-height:1.3}.pg.fs .to .sm{font-size:8.5pt;color:#555}
 .pg.fs .dt .hn{font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:16pt;direction:rtl;text-align:right}.pg.fs .acc{font-size:9pt;font-weight:700;direction:ltr;text-align:right}
-.fsttl{text-align:center;font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:26pt;color:#660033;letter-spacing:.5px;margin-top:.04in;line-height:1.1}.fsmon{text-align:center;font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:15pt;color:#3d2a33}
-.pg.fs table.fsl{margin-top:.08in;font-size:9pt;direction:rtl}.pg.fs .fsl th{text-align:right;padding:4px 6px;font-size:8.5pt}.pg.fs .fsl td{padding:2.5px 6px;border-bottom:1px solid #eee3e8;border-left:1px solid #f1e8ec}
-.pg.fs .fsl tr.old td{background:#faf5f7}.pg.fs .fsl tr.py td{color:#1f5f3a}.pg.fs .fsl tfoot td{font-size:11pt;padding:5px 6px;border-left:none}.pg.fs .fsl tfoot tr.lt td{border-top:none;font-size:9.5pt;color:#555;padding-top:1px}
-.fsbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:.1in;direction:rtl;font-size:8.5pt}.fsbox .cb{flex:1 1 0;min-width:1.05in;border:1px solid #e6d9df;border-radius:5px;padding:3px 6px;text-align:center}
-.fsbox .cb .r{font-family:'Frank Ruhl Libre',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fsbox .cb b{font-size:10.5pt}.fsbox .cb.tot{background:#660033;color:#fff;border-color:#660033}.fsbox .cb.tot b{font-size:12pt}
+.fsttl{text-align:center;font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:26pt;color:#4a3a42;letter-spacing:.5px;margin-top:.04in;line-height:1.1}.fsmon{text-align:center;font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:15pt;color:#b47448}
+.pg.fs table.fsl{margin-top:.08in;font-size:9pt;direction:rtl}.pg.fs .fsl th{text-align:right;padding:4px 6px;font-size:8.5pt}.pg.fs .fsl td{padding:2.5px 6px;border-bottom:1px solid #ece4e0;border-left:1px solid #efe8e4}
+.pg.fs .fsl tr.old td{background:#f8f2ee}.pg.fs .fsl tr.py td{color:#9a6236}.pg.fs .fsl tfoot td{font-size:11pt;padding:5px 6px;border-left:none}.pg.fs .fsl tfoot tr.lt td{border-top:none;font-size:9.5pt;color:#555;padding-top:1px}
+.fsbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:.1in;direction:rtl;font-size:8.5pt}.fsbox .cb{flex:1 1 0;min-width:1.05in;border:1px solid #d9c3b0;border-radius:5px;padding:3px 6px;text-align:center}
+.fsbox .cb .r{font-family:'Frank Ruhl Libre',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fsbox .cb b{font-size:10.5pt}.fsbox .cb.tot{background:#4a3a42;color:#fff;border-color:#4a3a42}.fsbox .cb.tot b{font-size:12pt}
 .fsnote{margin-top:.1in;font-family:'Frank Ruhl Libre',serif;font-size:10pt;line-height:1.45;direction:rtl;text-align:right}
-.fscall{margin:.22in auto 0;max-width:6in;border:2px solid #b8894a;border-radius:10px;background:#fbf6ee;padding:10px 16px;text-align:center;font-family:'Frank Ruhl Libre',serif;font-size:12pt;line-height:1.6;direction:rtl;color:#3d2a33}
-.fscall b.nm{color:#1a0d13;font-weight:700}
+.fscall{margin:.22in auto 0;max-width:6in;border:2px solid #b47448;border-radius:10px;background:#fbf5ef;padding:10px 16px;text-align:center;font-family:'Frank Ruhl Libre',serif;font-size:12pt;line-height:1.6;direction:rtl;color:#4a3a42}
+.fscall b.nm{color:#2e2228;font-weight:700}
 .slip{position:absolute;left:.7in;right:.7in;bottom:.45in;height:2.25in;z-index:1}.slip .cut{border-top:2px dashed #888;text-align:center;font-size:9pt;color:#555;padding-top:2px;direction:rtl;font-family:'Frank Ruhl Libre',serif}.slip .cut span{font-size:12pt}
-.slip .sg{display:grid;grid-template-columns:1fr 1.25fr;gap:14px;direction:rtl;margin-top:6px;border:1.5px solid #660033;border-radius:8px;padding:8px 12px;font-size:9pt}
+.slip .sg{display:grid;grid-template-columns:1fr 1.25fr;gap:14px;direction:rtl;margin-top:6px;border:1.5px solid #4a3a42;border-radius:8px;padding:8px 12px;font-size:9pt}
 .slip .sr{direction:rtl;text-align:right;line-height:1.45}.slip .sr .hn{font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:14pt}.slip .sr .en{direction:ltr;text-align:right}.slip .sr .acc{direction:ltr;text-align:right;font-weight:700}
-.slip .due{margin-top:4px;font-size:11pt}.slip .enc{margin-top:8px}.slip .sl{line-height:1.75;direction:ltr;text-align:left;border-right:1px dashed #d8c6cf;padding-right:4px}.slip .sl .h{font-weight:700;color:#660033;font-family:'Frank Ruhl Libre',serif;direction:rtl}
+.slip .due{margin-top:4px;font-size:11pt}.slip .enc{margin-top:8px}.slip .sl{line-height:1.75;direction:ltr;text-align:left;border-right:1px dashed #d9c3b0;padding-right:4px}.slip .sl .h{font-weight:700;color:#b47448;font-family:'Frank Ruhl Libre',serif;direction:rtl}
 .slip .mail{font-size:8.5pt;line-height:1.3;margin-top:3px}.slip .pay{font-family:'Frank Ruhl Libre',serif;font-size:9pt;line-height:1.35;direction:rtl;text-align:right;margin-top:3px}
-.pg.fs.lh{padding:2.62in .85in .75in}.pg.fs.lh>.slip{position:absolute;left:.85in;right:.85in;bottom:.62in;height:2.15in}.pg.fs.lh .slip .sg{padding:6px 10px}</style>`;
+.pg.fs.lh{padding:2.62in .85in .75in}.pg.fs.lh>.slip{position:absolute;left:.85in;right:.85in;bottom:.62in;height:2.15in}.pg.fs.lh .slip .sg{padding:6px 10px}
+.pg.fs{color:#4a3a42}.pg.fs .fsl th{background:#4a3a42;border-bottom:3px solid #b47448}.pg.fs .fsl tfoot td{border-top:2px solid #b47448}.pg.fs .fsbox .cb.tot{border-bottom:3px solid #b47448}</style>`;
 function stDoc(R, autoPrint, pageFn) {
   return `<!doctype html><html><head><meta charset="utf-8"><title>סטעיטמענטס</title>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700;900&display=swap" rel="stylesheet">
