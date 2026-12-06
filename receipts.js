@@ -306,10 +306,10 @@ function stHead() {
 // Payments shown = the donor's YG payments to the campaigns of these pledges, oldest first, only up to JLS's Paid on
 // those pledges (JLS has no payment→pledge link; extra donations to the campaign are not part of a pledge statement).
 const STMT_SLIP_DEF = 'ביטע אויסשניידן און צוריקשיקן מיט אייער באצאלונג';
-const STMT_PAY_DEF = 'פראגעס? רופט די אפיס: 845-782-1380';
+const STMT_PAY_DEF = 'פראגעס? רופט די אפיס: 845-782-0020 Ext. 6';
 const STMT_MAXROWS = 13;
 // the call box under the totals; the real names/phones live only in setting stmtBox (the repo is public)
-const STMT_BOX_DEF = 'צו אפנעמען אייער נדבה אדער פאר סיי וועלכע פראגע רופט די אפיס 845-782-1380';
+const STMT_BOX_DEF = 'צו אפנעמען אייער נדבה אדער פאר סיי וועלכע פראגע רופט די אפיס 845-782-0020 Ext. 6';
 function stFrom() { return (ui.st && ui.st.from) || HEB.toGreg(curHY(), 'Tishri', 1) || todayS().slice(0, 4) + '-01-01'; }
 function stLedger(r) {
   const st = ui.st || {}, eom = iso(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)), from = stFrom();
@@ -359,7 +359,7 @@ function stPage(r) {
      <div class="sl">${s.stmtCard === false ? '' : `<div class="h">צו באצאלן מיט א קרעדיט קארד · Credit card</div>
       <div>Card #: ______ / ______ / ______ / ______</div><div>Exp: ___ / ___ &nbsp; CVV: _____ &nbsp; Zip: ________</div><div>Signature: ______________________________</div>`}
       <div class="mail">Checks payable to <b>Yeshivas Maharit Satmar</b> · P.O. Box 1367 · Monroe NY 10949</div>
-      <div class="r pay">${esc(s.stmtPay != null ? s.stmtPay : STMT_PAY_DEF).replace(/\n/g, '<br>')}</div></div></div></div>`}</div>`;
+      <div class="r pay">${esc(s.stmtPay != null ? s.stmtPay : STMT_PAY_DEF).replace(/\n/g, '<br>').replace(/(\d{3}-\d{3}-\d{4}(?: Ext\.? ?\d+)?)/gi, '<bdi dir="ltr">$1</bdi>')}</div></div></div></div>`}</div>`;
 }
 const fsCss = () => `<style>@font-face{font-family:'BA Franknatan';src:url(${SITE}fonts/BAFranknatanClassic.ttf) format('truetype')}
 .pg.fs{padding:.5in .7in}.fstop{display:flex;justify-content:space-between;font-size:9.5pt;direction:rtl}
