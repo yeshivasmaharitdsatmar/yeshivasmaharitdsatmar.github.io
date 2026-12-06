@@ -306,7 +306,7 @@ function stHead() {
 // Payments shown = the donor's YG payments to the campaigns of these pledges, oldest first, only up to JLS's Paid on
 // those pledges (JLS has no payment→pledge link; extra donations to the campaign are not part of a pledge statement).
 const STMT_SLIP_DEF = 'ביטע אויסשניידן און צוריקשיקן מיט אייער באצאלונג';
-const STMT_PAY_DEF = 'אדער באצאלט אנליין: secure.cardknox.com/yeshivasmaharitdsatmard\nפראגעס? רופט די אפיס: 845-782-1380';
+const STMT_PAY_DEF = 'פראגעס? רופט די אפיס: 845-782-1380';
 const STMT_MAXROWS = 13;
 function stFrom() { return (ui.st && ui.st.from) || HEB.toGreg(curHY(), 'Tishri', 1) || todayS().slice(0, 4) + '-01-01'; }
 function stLedger(r) {
