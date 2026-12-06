@@ -105,7 +105,7 @@ async function histDel(id) {
   toast('✓ Deleted'); histBack();
 }
 async function emit(k, id, p) {
-  // v2.01 (owner): a new note belongs to the area it was written in, so tuition and fundraising notes stay apart
+  // v2.02 (owner): a new note belongs to the area it was written in, so tuition and fundraising notes stay apart
   if (k === 'hist' && p && p.code && !p.area && !S.hist[String(id)]) p = Object.assign({ area: AREA === 'tu' ? 'tu' : 'fund' }, p);
   const ev = { k, id: String(id), p, by: me, at: new Date().toISOString() };
   applyEvent(ev);
@@ -405,7 +405,7 @@ function whoSel(onch, cur) {
 }
 async function assign(code, v) { await emit('acct', code, asgP(v ? [v, ...acctWhos(S.acct[code]).filter(x => x !== v)] : [])); counts(); toast(v ? '✓ ' + v + ' וועט קאלן ' + acctName(+code) : 'נישט צוגעטיילט'); }
 async function assignTask(id, v) { await emitTask(id, { who: v }); counts(); toast('✓'); }
-// v2.01 (owner): tuition shows nothing from fundraising. Notes carry `area`; old ones without it count as fundraising
+// v2.02 (owner): tuition shows nothing from fundraising. Notes carry `area`; old ones without it count as fundraising
 // when they clearly are (receipts, fund statements, ask results, pledge calls, one-time donor marks), else they show in both.
 const HIST_FUND = /^(✉️ רעסיט|📄 סטעיטמענט געשיקט|פלעדזש קאל|אפגעשטופט אויף|🚫 אנגעצייכנט אלס איינמאליגע)/;
 const histArea = h => h.area || (h.res || HIST_FUND.test(String(h.text || '')) ? 'fund' : '');
@@ -817,7 +817,7 @@ function acctTabGo(k) {
 // one linked person: Hebrew name bold (click = open his account), English small, #code, YG total, phone
 function acctLinkRow(c) {
   const a = IDX.by.get(c); if (!a) return '';
-  // v2.01 (owner): only the name, clickable to his account – no totals, phone or address
+  // v2.02 (owner): only the name, clickable to his account – no totals, phone or address
   return `<div class="lkrow"><a class="name" onclick="openAcct(${c})">${esc(a.h || a.n)}</a> <span class="heb dim">${esc(a.h ? a.n : '')}</span></div>`;
 }
 function acctLinked(code) {
