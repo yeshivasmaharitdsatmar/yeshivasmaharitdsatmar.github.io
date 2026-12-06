@@ -133,7 +133,7 @@ function vTuition() {
     const a = IDX.by.get(f.code) || { ph: [] }, st = S.acct[f.code] || {};
     // v2.01 (owner): the outer list shows only the parent and basic account info (address, father, father-in-law, phones) –
     // no students and no payment info; those are inside the family window.
-    return `<tr><td>${selBox('tu', f.code)}</td><td><a class="name" onclick="tuFamily(${f.code})">${tuFamName(f.code)}</a> <small class="dim">#${f.code}</small>${whoLine(f.code)}${lastNoteHTML(f.code, true)}</td>
+    return `<tr><td>${selBox('tu', f.code)}</td><td><a class="name" onclick="tuFamily(${f.code})">${tuFamName(f.code)}</a> <small class="dim acode">#${f.code}</small>${whoLine(f.code)}${lastNoteHTML(f.code, true)}</td>
      <td style="font-size:13px" class="ltr">${a.ph.slice(0, 3).map(p => callBtn(p[1], f.code) + ' <span class="phn">' + esc(p[1]) + '</span>').join('<br>') || '—'}</td>
      <td><div class="acts">${whoSel(`tuAssign(${f.code},this.value)`, st.tuWho || '')}<button class="btn ghost sm" onclick="noteForm(${f.code})">📝 Note</button></div></td></tr>`;
   }).join('') || '<tr><td colspan="4" class="empty">—</td></tr>'}
@@ -160,7 +160,7 @@ function tuLinkRow(c) {
   const a = IDX.by.get(c); if (!a) return '';
   const ph = (a.ph || [])[0], isFam = tuCalc().L.some(x => x.code === c);
   return `<div class="lkrow">${isFam ? `<a class="name" onclick="tuFamily(${c})">${esc(a.h || a.n)}</a>` : `<b>${esc(a.h || a.n)}</b>`} <span class="heb dim">${esc(a.h ? a.n : '')}</span>
-   <span class="num dim" style="font-size:12px">#${c}</span>${isFam ? ' <span class="tag blue">🎓</span>' : ''}
+   <span class="num dim acode" style="font-size:12px">#${c}</span>${isFam ? ' <span class="tag blue">🎓</span>' : ''}
    <div class="sub" style="margin:2px 0 0">${a.a ? `🏠 <span class="ltr">${esc(a.a)}</span>` : ''}${ph ? ` · <span class="phn">${esc(ph[1])}</span> ${callBtn(ph[1], c)}` : ''}</div></div>`;
 }
 function tuFamily(code) {
@@ -376,7 +376,7 @@ function tuMonth(hy, m) {
   modal(`<div class="row"><h2 style="margin:0">🧾 ${esc(ttl)}</h2><div class="spacer"></div><button class="btn ghost sm" onclick="tuMonthXls()">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">Back</button></div>
    <p class="sub">${R.length} פאמיליעס · געבילט ${money(T.b)} · אריינגעקומען ${money(T.p)} · נאך אפן <b class="bal">${money(T.o)}</b></p>
    <div class="scroll" style="max-height:65vh"><table><thead><tr><th>פאמיליע</th><th class="num">בילס</th><th class="num">געבילט</th><th class="num" title="געלט וואס JLS האט אפלייעט אויף די בילס, אפילו ווען עס איז באצאלט געווארן שפעטער">אפלייעט אויף די בילס</th><th class="num">נאך אפן</th><th class="num" title="באצאלונגען וואס זענען אריינגעקומען אין דעם חודש">אריינגעקומען אין דעם חודש</th></tr></thead><tbody>
-   ${R.map(r => `<tr><td><a class="name" onclick="tuFamily(${r.code})">${tuFamName(r.code)}</a> <small class="dim">#${r.code}</small></td><td class="num">${r.n}</td><td class="num">${money(r.b)}</td><td class="num">${money(r.pd)}</td><td class="num ${r.o > 0.5 ? 'bal' : ''}">${money(r.o)}</td><td class="num">${money(r.p)}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">—</td></tr>'}</tbody></table></div>`);
+   ${R.map(r => `<tr><td><a class="name" onclick="tuFamily(${r.code})">${tuFamName(r.code)}</a> <small class="dim acode">#${r.code}</small></td><td class="num">${r.n}</td><td class="num">${money(r.b)}</td><td class="num">${money(r.pd)}</td><td class="num ${r.o > 0.5 ? 'bal' : ''}">${money(r.o)}</td><td class="num">${money(r.p)}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">—</td></tr>'}</tbody></table></div>`);
 }
 function tuMonthXls() {
   const { hy, m, R } = window._tuM || {}; if (!R) return;
@@ -475,7 +475,7 @@ function vTuStmt() {
     <button class="btn" onclick="tuStPrint()">🖨️ Print (${sel.length})</button><button class="btn gold" onclick="tuStMailAll()">✉️ Send email (${withMail.length})</button><button class="btn ghost" onclick="tuStXls()">⬇ Excel</button></div>
    <table><thead><tr><th><input type="checkbox" ${sel.length === R.length && R.length ? 'checked' : ''} onchange="tuStAll(this.checked)"></th><th>פאמיליע</th><th>אדרעס</th><th>אימעיל</th><th class="num">חוב ישן</th><th class="num">${esc(HEB.MONTHS[M.m])}</th><th class="num">נשאר חוב</th><th>לעצטע מאל געשיקט</th><th></th></tr></thead><tbody>
    ${R.map(r => `<tr><td><input type="checkbox" ${tuStIsSel(r) ? 'checked' : ''} onchange="ui.tuSt.sel[${r.c}]=this.checked;vTuStmt()"></td>
-    <td><a class="name" onclick="tuFamily(${r.c})">${tuFamName(r.c)}</a> <small class="dim">#${r.c}</small>${whoLine(r.c)}</td>
+    <td><a class="name" onclick="tuFamily(${r.c})">${tuFamName(r.c)}</a> <small class="dim acode">#${r.c}</small>${whoLine(r.c)}</td>
     <td style="font-size:13px">${r.a.a ? `<span class="ltr">${esc(r.a.a)}</span>` : '<span class="tag late">⚠️ קיין אדרעס</span>'}</td>
     <td style="font-size:12px" class="ltr">${esc(emailOf(r.c))}</td>
     <td class="num">${money(r.st.old)}</td><td class="num">${money(r.st.L.reduce((s, x) => s + x.ch - x.pay, 0))}</td><td class="num ${r.bal > 0.5 ? 'bal' : ''}"><b>${money(r.bal)}</b></td>
