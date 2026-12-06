@@ -349,7 +349,6 @@ function stPage(r) {
     ${L.later > L.now + 0.005 ? `<tr class="lt"><td colspan="6" class="r">מיט די שפעטערדיגע פלעדזשעס · Including future pledges</td><td>${m$(L.later)}</td></tr>` : ''}</tfoot></table>
    <div class="fsbox">${camps.map(([c, v]) => `<div class="cb"><div class="r">${esc(JD.campaigns[c] || '#' + c)}</div><b>${m$(v)}</b></div>`).join('')}
     <div class="cb tot"><div>Total Balance · סך הכל חוב</div><b>${m$(L.later)}</b></div></div>
-   <div class="fsnote">${esc(s.stmtText || STMT_TEXT_DEF).replace(/\n/g, '<br>')}</div>
    ${s.stmtSlip === false ? `<div class="ft">Please make checks payable to <b>Yeshivas Maharit Satmar</b> · P.O. Box 1367 · Monroe NY 10949 · ID #45-4099550</div>` : `<div class="slip">
     <div class="cut"><span>✂</span> ${esc(s.stmtSlipTop || STMT_SLIP_DEF)} <span>✂</span></div>
     <div class="sg"><div class="sr"><div class="hn">${esc(a.h || a.n)}</div><div class="en">${esc(a.h ? a.n : '')}</div><div class="acc">Account #: ${r.c}</div>
