@@ -135,7 +135,7 @@ function colPlLine(code) {
 
 // ---------- the list ----------
 function colName(code) { const a = IDX.by.get(+code) || {}; return `<b>${esc(a.h || a.n || '#' + code)}</b>${a.h && a.n ? ` <small class="dim">${esc(a.n)}</small>` : ''}`; }
-function colLastNote(code) { let h = null; Object.values(S.hist).forEach(x => { if (+x.code === +code && (!h || (x.at || '') > (h.at || ''))) h = x; }); return h; }
+function colLastNote(code) { let h = null; Object.values(S.hist).forEach(x => { if (+x.code === +code && histOk(x) && (!h || (x.at || '') > (h.at || ''))) h = x; }); return h; }
 function vCol() {
   if (!colReady()) return;
   const tab = ui.colTab || 'today', L = colLists(), t = todayS();
@@ -170,7 +170,7 @@ function colRow(r, i, tab) {
   const col = r.f && r.f.st ? ({ ok: '#2e9d5b', fix: '#e0a400', ign: '#d2452f' })[r.f.st.k] || '#c9c2b2' : (r.amt > 0.5 ? '#d2452f' : '#c9c2b2');
   return `<div class="colrow${r.done ? ' done' : ''}" style="border-right:6px solid ${col}">
    ${selBox('col-' + tab, r.code)}
-   <div class="cr1"><a class="name" onclick="${r.f ? `tuFamily(${r.code})` : `openAcct(${r.code})`}">${colName(r.code)}</a> <small class="dim">#${r.code}</small> <button class="nbtn" title="📝 נאטיץ" onclick="noteForm(${r.code})">📝</button>${tab !== 'all' ? ` <button class="nbtn" title="▶ Calling mode – start with this account" onclick="colStartAt('${tab}',${r.code})">▶</button>` : ''}
+   <div class="cr1"><a class="name" onclick="${r.f || AREA === 'tu' ? `tuOpen(${r.code})` : `openAcct(${r.code})`}">${colName(r.code)}</a> <small class="dim">#${r.code}</small> <button class="nbtn" title="📝 נאטיץ" onclick="noteForm(${r.code})">📝</button>${tab !== 'all' ? ` <button class="nbtn" title="▶ Calling mode – start with this account" onclick="colStartAt('${tab}',${r.code})">▶</button>` : ''}
     ${r.f ? tuStChip(r.f) : ''}${s.hold ? ' <span class="tag purple">⏸ On hold</span>' : ''}${s.ign ? ' <span class="tag gray">🚫 Ignored</span>' : ''}${s.cb ? ` <span class="tag orange">🔁 ${fmtD(s.cb)}</span>` : ''}${colWho(r.code)}${r.done ? ' <span class="tag ok">✓ היינט</span>' : ''}
     ${whoLine(r.code)}
     ${tab === 'pl' || tab === 'today' ? colPlLine(r.code) : ''}<div class="cr2">${h ? `💬 "${esc(h.text.length > 80 ? h.text.slice(0, 80) + '…' : h.text)}" · ${fmtD((h.at || '').slice(0, 10))} · ${userChip(h.by || '')}` : '<span class="dim">נאך קיין נאטיץ</span>'}${o ? ` · <b>${o[1]}</b>` : ''}</div></div>
@@ -239,7 +239,7 @@ function vCalling() {
   const map = new Map(colAll().map(r => [r.code, r])), code = codes[cm.i], r = map.get(code) || cmExtraRow(code);
   const a = IDX.by.get(code) || { ph: [], n: '#' + code, h: '' }, s = colSt(code), t = todayS();
   const doneN = codes.filter(c => (colSt(c).outAt || '').slice(0, 10) === t).length;
-  const hist = Object.entries(S.hist).map(([id, h]) => Object.assign({ _id: id }, h)).filter(x => +x.code === code).sort((x, y) => (y.at || '').localeCompare(x.at || '')).slice(0, 6);
+  const hist = Object.entries(S.hist).map(([id, h]) => Object.assign({ _id: id }, h)).filter(x => +x.code === code && histOk(x)).sort((x, y) => (y.at || '').localeCompare(x.at || '')).slice(0, 6);
   // what to show under the name
   let info = '';
   if (r.f) {
@@ -260,7 +260,7 @@ function vCalling() {
     <div class="cmmain">
      <div class="cmcard">
       <div class="cmtags">${r.f ? tuStChip(r.f, false) : ''}<span class="tag gray">JLS #${code}</span>${s.hold ? '<span class="tag purple">⏸ On hold</span>' : ''}${s.cb ? `<span class="tag orange">🔁 ${fmtD(s.cb)}</span>` : ''}${typeof tagsOf === 'function' ? tagsOf(code).map(x => `<span class="tag custom">${esc(x)}</span>`).join('') : ''}</div>
-      <div class="cmtop"><div><div class="cmname cmlink" title="Open account" onclick="${r.f ? `tuFamily(${code})` : `openAcct(${code})`}">${esc(a.h || a.n)}</div><div class="cmeng">${esc(a.h ? a.n : '')}</div><div class="cmaddr">📍 <span class="ltr">${esc(a.a || '—')}</span></div>
+      <div class="cmtop"><div><div class="cmname cmlink" title="Open account" onclick="${r.f || AREA === 'tu' ? `tuOpen(${code})` : `openAcct(${code})`}">${esc(a.h || a.n)}</div><div class="cmeng">${esc(a.h ? a.n : '')}</div><div class="cmaddr">📍 <span class="ltr">${esc(a.a || '—')}</span></div>
         <div class="cmaddr">לעצטע באצאלונג: ${last ? fmtD(last) : '—'}${r.f && r.f.st && r.f.st.mo != null ? ` (לפני ${r.f.st.mo} חדשים)` : ''}</div></div>
        <div class="cmbal">${isJr && !(r.amt > 0.009) ? `<small>לעצטע נדבה</small><b style="color:#9fe0b4">${money((IDX.yg.get(code) || {}).lastAmt || 0)}</b><small>YG ס"ה ${money((IDX.yg.get(code) || {}).total || 0)}</small>` : `<small>${r.f ? 'שולדיג יעצט' : 'פעליג'}</small><b>${money(r.amt)}</b>`}${r.bal > r.amt + 0.5 ? `<small>${money(r.bal)} באלאנס</small>` : ''}</div></div>
       <div class="cmphones">${a.ph.slice(0, 4).map(p => { const d = callNum(p[1]); return `<a class="cmcall" href="tel:+${d}" data-n="${d}" onclick="return dial(this,${code})">📞 ${esc(p[0] || 'Phone')}<br><b dir="ltr" class="phn">${esc(p[1])}</b></a>`; }).join('') || '<span class="dim">קיין טעלעפאן</span>'}</div>
@@ -438,7 +438,7 @@ function doneItems() {
 }
 function vDone() {
   const L = doneItems(), t = todayS(), nT = L.filter(x => x.kind === 'task').length, nA = L.length - nT;
-  const name = c => { const a = IDX.by.get(+c); return a ? `<a class="name" onclick="${AREA === 'tu' && typeof tuFamily === 'function' ? `tuFamily(${c})` : `openAcct(${c})`}">${esc(a.h || a.n)}</a>` : ''; };
+  const name = c => { const a = IDX.by.get(+c); return a ? `<a class="name" onclick="${AREA === 'tu' ? `tuOpen(${c})` : `openAcct(${c})`}">${esc(a.h || a.n)}</a>` : ''; };
   const day = d => d === t ? 'היינט' : 'נעכטן';
   let cur = '';
   $('#main').innerHTML = `<div class="row"><div><h2>✅ נגמר מלאכתו</h2><p class="sub">וואס מ'האט פארטיג געמאכט היינט און נעכטן: אפיס ארבעט און אקאונטס (רופן, בעטן, סטעיטמענטס, אימעילס).</p></div></div>

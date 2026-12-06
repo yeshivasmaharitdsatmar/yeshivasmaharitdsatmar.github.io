@@ -105,6 +105,8 @@ async function histDel(id) {
   toast('✓ Deleted'); histBack();
 }
 async function emit(k, id, p) {
+  // v1.99 (owner): a new note belongs to the area it was written in, so tuition and fundraising notes stay apart
+  if (k === 'hist' && p && p.code && !p.area && !S.hist[String(id)]) p = Object.assign({ area: AREA === 'tu' ? 'tu' : 'fund' }, p);
   const ev = { k, id: String(id), p, by: me, at: new Date().toISOString() };
   applyEvent(ev);
   try { await q(sb.from('events').insert({ k, eid: String(id), p, by: me })); }
@@ -403,7 +405,12 @@ function whoSel(onch, cur) {
 }
 async function assign(code, v) { await emit('acct', code, asgP(v ? [v, ...acctWhos(S.acct[code]).filter(x => x !== v)] : [])); counts(); toast(v ? '✓ ' + v + ' וועט קאלן ' + acctName(+code) : 'נישט צוגעטיילט'); }
 async function assignTask(id, v) { await emitTask(id, { who: v }); counts(); toast('✓'); }
-function lastNotes() { const m = new Map(); Object.values(S.hist).forEach(h => { const c = +h.code; if (!m.has(c) || (h.at || '') > (m.get(c).at || '')) m.set(c, h); }); return m; }
+// v1.99 (owner): tuition shows nothing from fundraising. Notes carry `area`; old ones without it count as fundraising
+// when they clearly are (receipts, fund statements, ask results, pledge calls, one-time donor marks), else they show in both.
+const HIST_FUND = /^(✉️ רעסיט|📄 סטעיטמענט געשיקט|פלעדזש קאל|אפגעשטופט אויף|🚫 אנגעצייכנט אלס איינמאליגע)/;
+const histArea = h => h.area || (h.res || HIST_FUND.test(String(h.text || '')) ? 'fund' : '');
+const histOk = h => { const a = histArea(h); return AREA === 'tu' ? a !== 'fund' : a !== 'tu'; };
+function lastNotes() { const m = new Map(); Object.values(S.hist).forEach(h => { if (!histOk(h)) return; const c = +h.code; if (!m.has(c) || (h.at || '') > (m.get(c).at || '')) m.set(c, h); }); return m; }
 function lastNoteHTML(code, br) {
   const h = code && window._ln ? window._ln.get(+code) : null; if (!h) return '';
   return `${br ? '<br>' : ''}<span class="lnote" title="${esc(h.text)}">💬 ${esc(h.text.length > 70 ? h.text.slice(0, 70) + '…' : h.text)} <small>– ${esc(h.by || '')}, ${fmtD((h.at || '').slice(0, 10))}</small></span>`;
@@ -641,7 +648,7 @@ async function markOnce(code) {
 async function taskDone(id) {
   const x = S.task[id];
   await emitTask(id, { done: true, doneAt: todayS(), doneBy: me, doneTs: new Date().toISOString() });
-  if (x.code && !x.priv) await emit('hist', uid(), { code: +x.code, text: '✓ ' + x.title });
+  if (x.code && !x.priv) await emit('hist', uid(), { code: +x.code, text: '✓ ' + x.title, area: x.area === 'tu' ? 'tu' : 'fund' });
   if (x.repeat && FREQ[x.repeat]) { const nid = uid(); await emitTask(nid, { title: x.title, due: addFreq(x.due && x.due > todayS() ? x.due : todayS(), x.repeat), whos: taskWhos(x), code: x.code, pri: x.pri, note: x.note, repeat: x.repeat, priv: !!x.priv, owner: x.owner || '' }); }
   render(); toast('✓ Marked');
 }
@@ -826,7 +833,7 @@ function openAcct(code) {
   code = +code;
   const a = IDX.by.get(code); if (!a) return;
   const g = IDX.yg.get(code), p = IDX.pl.get(code), k = ask(code), st = k.st, camp = n => JD.campaigns[n] || (n ? '#' + n : '');
-  const hist = Object.entries(S.hist).filter(([, h]) => h.code === code).map(([id, h]) => ({ id, d: (h.at || '').slice(0, 10), t: h.text, by: h.by, ed: h.edAt, src: 'app' }))
+  const hist = Object.entries(S.hist).filter(([, h]) => h.code === code && histOk(h)).map(([id, h]) => ({ id, d: (h.at || '').slice(0, 10), t: h.text, by: h.by, ed: h.edAt, src: 'app' }))
     .concat(JD.notes.filter(n => n[0] === code).map(n => ({ d: n[1], t: n[2], by: n[3] + (n[4] ? ' · ' + n[4] : ''), src: 'JLS' })))
     .sort((x, y) => (y.d || '').localeCompare(x.d || ''));
   const tasks = Object.entries(S.task).filter(([, x]) => +x.code === code && taskVisible(x)).sort((x, y) => (x[1].done ? 1 : 0) - (y[1].done ? 1 : 0) || (x[1].due || '').localeCompare(y[1].due || ''));
