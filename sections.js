@@ -66,7 +66,7 @@ function todoRow(id, x) {
    <div><div class="t">${x.priv ? '<span class="tag gray">🔒 פריוואט</span> ' : ''}${taskWhos(x).length > 1 ? '<span class="tag custom">👥 ' + taskWhos(x).length + '</span> ' : ''}${esc(x.title)}
     ${a ? `· <a class="name" onclick="${x.area === 'tu' || AREA === 'tu' ? 'tuOpen' : 'openAcct'}(${x.code})">${esc(a.h || a.n)}</a>` : ''} ${x.pri === 'hi' ? '<span class="tag hi">דרינגענד</span>' : ''}
     ${late ? `<span class="tag late">שפעט ${late} טעג</span>` : (x.due === t && !x.done ? '<span class="tag ask">היינט</span>' : '')}</div>
-   <div class="m"><span>📅 ${x.due ? fmtDual(x.due) : 'אן א דאטום'}</span><span>${taskCat(x) === 'call' ? '📞' : '📋'}</span><span>👤 ${taskWhos(x).map(userChip).join(' + ') || 'נישט צוגעטיילט'}</span>${fr ? `<span>פון ${userChip(fr)}</span>` : ''}${x.note ? `<span>📝 ${esc(x.note)}</span>` : ''}${x.repeat && FREQ[x.repeat] ? `<span>🔁 ${FREQ[x.repeat][0]}</span>` : ''}${x.done ? `<span>✓ ${fmtD(x.doneAt)}</span>` : ''}</div>${x.pics && x.pics.length ? `<div class="tpics">${picThumbs(x.pics)}</div>` : ''}</div>
+   <div class="m"><span>📅 ${x.due ? fmtDual(x.due) : 'אן א דאטום'}</span><span>${taskCat(x) === 'call' ? '📞' : '📋'}</span><span>👤 ${taskWhos(x).map(userChip).join(' + ') || 'נישט צוגעטיילט'}</span>${fr ? `<span>פון ${userChip(fr)}</span>` : ''}${x.note ? `<span>📝 ${esc(x.note)}</span>` : ''}${x.repeat && FREQ[x.repeat] ? `<span>🔁 ${FREQ[x.repeat][0]}</span>` : ''}${x.done ? `<span>✓ ${fmtD(x.doneAt)}</span>` : ''}${x.fm ? frTaskLive(x) : ''}</div>${x.pics && x.pics.length ? `<div class="tpics">${picThumbs(x.pics)}</div>` : ''}</div>
    <div class="acts">${x.rc ? `<button class="btn gold sm" onclick="rcOpenTask('${id}')">🖨️ Open receipts</button>` : ''}${x.fm ? `<button class="btn gold sm" onclick="frMailTask('${id}')">✉️ Send to office</button>` : ''}${x.done ? '' : `<button class="btn sm" onclick="taskDone('${id}')">✓ Done</button>`}<button class="btn ghost sm" onclick="taskForm('${id}')">Edit</button></div></div>`;
 }
 function vTodo() {
@@ -194,7 +194,8 @@ function fundCalc() {
   let cumO = 0, cumP = 0;
   periods.forEach(p => {
     p.hy = expYearOf(p.from);
-    const base = p.income - p.ex, ded = Math.min(Math.max(base, 0), left[p.hy] || 0);
+    // v2.01: a settled (sent) period keeps the expenses it had when sent (frmail.exp); new expenses go to open periods
+    const m = S.frmail[p.from] || {}, base = p.income - p.ex, ded = m.sent && m.exp != null ? +m.exp || 0 : Math.max(0, Math.min(Math.max(base, 0), left[p.hy] || 0));
     p.exp = ded; left[p.hy] = (left[p.hy] || 0) - ded;
     const Y = expYears[p.hy] || (expYears[p.hy] = { hy: p.hy, total: expByYear[p.hy] || 0, covered: 0 }); Y.covered += ded;
     p.owed = (base - ded) * pct / 100;
@@ -229,7 +230,15 @@ const frNums = (F, k) => F.income.filter(i => i.src === 'JLS' && i.pk === k).map
 async function frSnapFix() {
   if (!JD) return;
   const F = fundCalc();
-  for (const p of F.periods) { const m = S.frmail[p.from]; if (m && m.sent && !Array.isArray(m.nums)) await emit('frmail', p.from, { nums: frNums(F, p.k) }); }
+  for (const p of F.periods) { const m = S.frmail[p.from]; if (m && m.sent && (!Array.isArray(m.nums) || m.exp == null)) await emit('frmail', p.from, Object.assign(Array.isArray(m.nums) ? {} : { nums: frNums(F, p.k) }, m.exp == null ? { exp: r2(p.exp) } : {})); }
+}
+// v2.01 (owner): the 2-week to-do shows the period's numbers live (new donations / dinner expenses update it) until it is sent
+function frTaskLive(x) {
+  if (!x || !x.fm || !JD) return '';
+  const m = S.frmail[x.fm.from] || {};
+  if (m.sent) return `<span class="tag ok">✉️ געשיקט ${fmtD(m.sent)} · ${money(m.amount)}</span>`;
+  const F = fundCalc(), p = F.periods.find(q => q.from === x.fm.from); if (!p) return '';
+  return `<span title="ווערט דערהיינטיגט אליין ביז עס ווערט געשיקט">⟳ ${money(p.income)} (${p.count})${p.ex ? ' · אן %: −' + money(p.ex) : ''}${p.exp ? ' · 🍽️ −' + money(p.exp) : ''} · ${F.pct}% = <b>${money(p.owed)}</b>${p.late ? ' · +' + money(p.late) + ' שפעט' : ''}</span>${jlsFresh(p) ? '' : '<span class="tag late">JLS נישט דערהיינטיגט</span>'}`;
 }
 // JLS is up to date for a period when it was imported after the period's last day (New York date)
 const jlsDay = () => JD && JD.importedAt ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(JD.importedAt)) : '';
@@ -739,7 +748,7 @@ async function frMailGo(k) {
         { name: 'באצאלונגען', rows: incomeRows(F, L) }]);
     }
     await mailSend(to, $('#fms').value.trim(), mailHtml($('#fmb').value), blob, 'Fundraisers-' + p.from + '-' + p.to + '.xlsx', 'fund-' + p.from, cc);
-    await emit('frmail', p.from, { sent: todayS(), to, cc, amount: r2(p.owed), by: me, nums: frNums(F, k), late: r2(p.late) });
+    await emit('frmail', p.from, { sent: todayS(), to, cc, amount: r2(p.owed), by: me, nums: frNums(F, k), late: r2(p.late), exp: r2(p.exp) });
     if (to !== (SET().frOffice || '') || cc !== (SET().frCc || '')) await emit('settings', 's', { frOffice: to, frCc: cc });
     for (const [id, x] of Object.entries(S.task)) if (x.fm && x.fm.from === p.from && !x.done) await emitTask(id, { done: true, doneAt: todayS() });
     busy(false); closeM(); render(); toast('✓ Sent to the office');
