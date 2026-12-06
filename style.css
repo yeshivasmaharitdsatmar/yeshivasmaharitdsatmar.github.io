@@ -507,3 +507,8 @@ tr.tot td{background:#f4f6fa;border-top:2px solid var(--navy)}
 /* tuition family window (v1.99): year separators in Charges / Payments */
 .acctwin tr.yrsep td{background:#e9eef7 !important;color:var(--navy);font-weight:800;font-size:13px;padding:5px 10px}
 .acctwin .acctabs.tutabs button{padding:8px 8px;font-size:12.5px}
+/* v2.02: click a JLS account number to copy it */
+.acode,.accode{cursor:copy}
+.acode:hover{color:var(--navy);text-decoration:underline dotted}
+.cpypop{position:fixed;z-index:2147483000;transform:translate(-50%,-100%);background:var(--navy);color:#fff;font:700 12px system-ui,sans-serif;padding:3px 9px;border-radius:6px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25);animation:cpyUp 1.1s ease forwards;direction:ltr}
+@keyframes cpyUp{0%{opacity:0;margin-top:4px}15%{opacity:1;margin-top:0}75%{opacity:1}100%{opacity:0;margin-top:-10px}}

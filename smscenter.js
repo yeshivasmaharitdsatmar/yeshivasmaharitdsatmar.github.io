@@ -95,7 +95,7 @@ function smsSummary(R, send, segs, sk) {
 }
 function smsList(R) {
   return `<table><thead><tr><th>נאמען</th><th>סעלפאון</th><th>מעסעדזש</th><th>SMS</th><th></th></tr></thead><tbody>${R.slice(0, 300).map(r => `<tr style="${r.skip ? 'opacity:.55' : ''}">
-    <td><a class="name" onclick="${AREA === 'tu' ? `tuFamily(${r.code})` : `openAcct(${r.code})`}">${esc(r.vals.name)}</a> <small class="dim">#${r.code}</small>${whoLine(r.code)}</td>
+    <td><a class="name" onclick="${AREA === 'tu' ? `tuFamily(${r.code})` : `openAcct(${r.code})`}">${esc(r.vals.name)}</a> <small class="dim acode">#${r.code}</small>${whoLine(r.code)}</td>
     <td class="phn">${r.cell ? esc(smsFmtPh(r.cell)) : '—'}</td><td style="font-size:12.5px;white-space:pre-wrap;max-width:520px">${esc(r.body)}</td><td class="num">${smsSegs(r.body)}</td>
     <td>${r.skip ? `<span class="tag gray">${esc(r.skip)}</span>${r.skip === 'נישט מסכים' ? ` <button class="btn ghost sm" onclick="smsConsentOne(${r.code},true)">✓ Agreed</button>` : ''}` : `<button class="btn ghost sm" title="נישט מער מסכים" onclick="smsConsentOne(${r.code},false)">✕</button>`}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">קיינער</td></tr>'}</tbody></table>${R.length > 300 ? `<p class="sub">ווייזט 300 פון ${R.length.toLocaleString()} (אלע ווערן געשיקט)</p>` : ''}`;
 }

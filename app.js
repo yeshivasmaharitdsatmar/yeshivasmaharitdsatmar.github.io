@@ -14,6 +14,16 @@ const fmtD = s => { if (!s) return '—'; if (calPref() === 'heb' && s >= '1900'
 const validD = s => s && s >= '1990-01-01' && s <= '2100-01-01';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+// 📋 v2.02 (owner): clicking a JLS account number (.acode / .accode) copies it and pops up "copy" for a moment
+function codeCopy(el, ev) {
+  const n = (el.textContent.match(/\d+/) || [''])[0]; if (!n) return;
+  const done = () => { const p = document.createElement('div'); p.className = 'cpypop'; p.textContent = 'copy';
+    const r = el.getBoundingClientRect(); p.style.left = (r.left + r.width / 2) + 'px'; p.style.top = (r.top - 4) + 'px';
+    document.body.appendChild(p); setTimeout(() => p.remove(), 1100); };
+  const fb = () => { const t = document.createElement('textarea'); t.value = n; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) { } t.remove(); done(); };
+  try { navigator.clipboard.writeText(n).then(done, fb); } catch (e) { fb(); }
+}
+document.addEventListener('click', ev => { const el = ev.target.closest && ev.target.closest('.acode, .accode'); if (!el) return; ev.stopPropagation(); ev.preventDefault(); codeCopy(el, ev); }, true);
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 3200); }
 // 📌 table headers stay on screen while scrolling (owner, v1.95): they stick right under the page header, whose height
 // is kept in the CSS variable --hdr
@@ -105,7 +115,7 @@ async function histDel(id) {
   toast('✓ Deleted'); histBack();
 }
 async function emit(k, id, p) {
-  // v2.01 (owner): a new note belongs to the area it was written in, so tuition and fundraising notes stay apart
+  // v1.99 (owner): a new note belongs to the area it was written in, so tuition and fundraising notes stay apart
   if (k === 'hist' && p && p.code && !p.area && !S.hist[String(id)]) p = Object.assign({ area: AREA === 'tu' ? 'tu' : 'fund' }, p);
   const ev = { k, id: String(id), p, by: me, at: new Date().toISOString() };
   applyEvent(ev);
@@ -405,7 +415,7 @@ function whoSel(onch, cur) {
 }
 async function assign(code, v) { await emit('acct', code, asgP(v ? [v, ...acctWhos(S.acct[code]).filter(x => x !== v)] : [])); counts(); toast(v ? '✓ ' + v + ' וועט קאלן ' + acctName(+code) : 'נישט צוגעטיילט'); }
 async function assignTask(id, v) { await emitTask(id, { who: v }); counts(); toast('✓'); }
-// v2.01 (owner): tuition shows nothing from fundraising. Notes carry `area`; old ones without it count as fundraising
+// v1.99 (owner): tuition shows nothing from fundraising. Notes carry `area`; old ones without it count as fundraising
 // when they clearly are (receipts, fund statements, ask results, pledge calls, one-time donor marks), else they show in both.
 const HIST_FUND = /^(✉️ רעסיט|📄 סטעיטמענט געשיקט|פלעדזש קאל|אפגעשטופט אויף|🚫 אנגעצייכנט אלס איינמאליגע)/;
 const histArea = h => h.area || (h.res || HIST_FUND.test(String(h.text || '')) ? 'fund' : '');
@@ -784,7 +794,7 @@ function vAccounts() {
   ${(bulkList('acc', L.map(a => a.c)), bulkBar('acc'))}
   <table class="acclist"><thead><tr><th>${selAllBox('acc')}</th><th>#</th><th>נאמען</th><th>טעלעפאן</th><th>אדרעס</th><th>YG סך הכל</th><th>לעצטע</th><th>באלאנס</th><th>ווייטער בעטן</th><th>שול</th><th>🏷️ Flag type</th></tr></thead><tbody>
   ${L.slice(0, ui.accN).map(a => { const g = IDX.yg.get(a.c), p = IDX.pl.get(a.c), k = ask(a.c), st = S.acct[a.c] || {}; return `<tr><td>${selBox('acc', a.c)}</td>
-   <td class="num" style="color:var(--muted)">${a.c}</td><td><a class="name" onclick="openAcct(${a.c})">${esc(a.h || a.n)}</a> <button class="nbtn" title="📝 נאטיץ" onclick="noteForm(${a.c})">📝</button> ${a.x ? '<span class="tag gray">נישט אקטיוו</span>' : ''}<div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(a.c, 1)}</td>
+   <td class="num acode" style="color:var(--muted)">${a.c}</td><td><a class="name" onclick="openAcct(${a.c})">${esc(a.h || a.n)}</a> <button class="nbtn" title="📝 נאטיץ" onclick="noteForm(${a.c})">📝</button> ${a.x ? '<span class="tag gray">נישט אקטיוו</span>' : ''}<div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(a.c, 1)}</td>
    <td class="num" style="font-size:13px">${a.ph[0] ? callBtn(a.ph[0][1], a.c) + ' ' + esc(a.ph[0][1]) : ''}</td><td style="font-size:13px"><span class="ltr">${esc(a.a)}</span></td>
    <td class="num">${g ? money(g.total) : ''}</td><td class="num" style="font-size:13px">${g && g.last ? fmtD(g.last) : ''}</td>
    <td class="num ${p && p.open > 0.009 ? 'bal' : ''}">${p && p.open > 0.009 ? money(p.open) : ''}</td>
