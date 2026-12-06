@@ -2,6 +2,11 @@
 // Supabase Edge Function "fundmail", Verify JWT OFF, called once a day by pg_cron with header x-cron-key = FUNDMAIL_KEY.
 // It sends only when: setting frAuto is on, the last 2-week period ended at least frAutoDays days ago, the office
 // address (frOffice) is set, and that period was not e-mailed yet (event kind `frmail`). Safe to call many times.
+// v2.00 (owner): it also checks that JLS was imported after the period ended; if not, it does not send and e-mails the
+// admins (once per period, frmail.jlsAsk) to update JLS – this check runs even when frAuto is off.
+// Settled periods (office e-mail sent) never change: a late JLS payment dated inside one counts in the next open period
+// (frPlace, same as sections.js). Sent periods without `nums` get them saved once.
+// Needs no key any more (like remind): it only does what is due, once. Called daily by .github/workflows/fundmail.yml.
 // ?dry=1 (with the key) returns what it would send, without sending.
 import nodemailer from 'npm:nodemailer@6.9.16';
 import { XLSX } from './xlsx.js';   // copy of the app's xlsx.js writer
@@ -39,6 +44,7 @@ async function loadAll() {
   const blob = await (await rest('/storage/v1/object/jls/jls.json.gz')).blob();
   const JD = JSON.parse(await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text());
   const S: any = { task: {}, fr: {}, frin: {}, frex: {}, frexp: {}, frmail: {}, settings: { s: {} } };
+  const team = await (await rest('/rest/v1/team?select=email,name,is_admin')).json();
   let last = 0;
   for (let g = 0; g < 500; g++) {
     const rows = await (await rest('/rest/v1/events?select=id,k,eid,p&k=in.(task,fr,frin,frex,frexp,frmail,settings)&id=gt.' + last + '&order=id.asc&limit=1000')).json();
@@ -46,19 +52,33 @@ async function loadAll() {
     if (rows.length) last = rows[rows.length - 1].id;
     if (rows.length < 1000) break;
   }
-  return { JD, S };
+  return { JD, S, team };
 }
+function frPlace(income: any[], periods: any[], start: string, frmail: any) {   // same as frPlace() in sections.js
+  const sentK = new Set<number>(), snapK = new Set<number>(), inSnap = new Map<number, number>();
+  periods.forEach(p => { const m = frmail[p.from]; if (m && m.sent) { sentK.add(p.k); if (Array.isArray(m.nums)) { snapK.add(p.k); m.nums.forEach((n: any) => inSnap.set(+n, p.k)); } } });
+  const nextOpen = (k: number) => { for (let j = k + 1; j < periods.length; j++) if (!sentK.has(j)) return j; return periods.length - 1; };
+  income.forEach(i => {
+    const k = Math.floor(daysBetween(start, i.d) / 14); i.pk = k; i.late = false;
+    if (i.src !== 'JLS') return;
+    if (inSnap.has(+i.num)) { i.pk = inSnap.get(+i.num); i.late = i.pk !== k; return; }
+    if (snapK.has(k)) { i.pk = nextOpen(k); i.late = i.pk !== k; }
+  });
+}
+const frNums = (F: any, k: number) => F.income.filter((i: any) => i.src === 'JLS' && i.pk === k).map((i: any) => i.num);
+const nyDay = (t: string) => t ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t)) : '';
 function fundCalc(JD: any, S: any) {   // same rules as fundCalc() in sections.js
   const s = S.settings.s || {}, pct = s.frPct != null ? +s.frPct : 40, start = s.frStart || '2026-09-12', t = todayS();
   const income: any[] = [];
-  JD.payments.forEach((p: any) => { if (validD(p[2]) && p[2] >= start && p[2] <= t && !p[9]) income.push({ d: p[2], amt: p[3], code: p[1], src: 'JLS' }); });
+  JD.payments.forEach((p: any) => { if (validD(p[2]) && p[2] >= start && p[2] <= t && !p[9]) income.push({ d: p[2], amt: p[3], code: p[1], num: p[0], src: 'JLS' }); });
   Object.values(S.frin).forEach((x: any) => { if (!x.del && x.date >= start) income.push({ d: x.date, amt: +x.amt || 0, note: x.note, src: 'app' }); });
   const exempt = Object.values(S.frex).filter((x: any) => !x.del && x.date >= start) as any[];
   const expenses = Object.values(S.frexp).filter((x: any) => !x.del && validD(x.date)) as any[];   // dinner expenses, by Jewish year
   const paid = Object.values(S.fr).filter((x: any) => !x.del) as any[];
   const periods: any[] = [];
-  if (t >= start) { const n = Math.floor(daysBetween(start, t) / 14); for (let k = 0; k <= n; k++) periods.push({ k, from: addDays(start, 14 * k), to: addDays(start, 14 * k + 13), income: 0, count: 0, ex: 0, exp: 0, owed: 0, paid: 0 }); }
-  income.forEach(i => { const p = periods[Math.floor(daysBetween(start, i.d) / 14)]; if (p) { p.income += i.amt; p.count++; } });
+  if (t >= start) { const n = Math.floor(daysBetween(start, t) / 14); for (let k = 0; k <= n; k++) periods.push({ k, from: addDays(start, 14 * k), to: addDays(start, 14 * k + 13), income: 0, count: 0, ex: 0, exp: 0, owed: 0, paid: 0, late: 0, lateN: 0 }); }
+  frPlace(income, periods, start, S.frmail);
+  income.forEach(i => { const p = periods[i.pk]; if (p) { p.income += i.amt; p.count++; if (i.late) { p.late += i.amt; p.lateN++; } } });
   exempt.forEach(e => { const p = periods[Math.floor(daysBetween(start, e.date) / 14)]; if (p) p.ex += +e.amt || 0; });
   // the year's income first covers that year's dinner expenses (same as fundCalc in sections.js)
   const left: Record<number, number> = {};
@@ -68,27 +88,27 @@ function fundCalc(JD: any, S: any) {   // same rules as fundCalc() in sections.j
   return { pct, start, income, periods, balance: periods.reduce((a, p) => a + p.owed, 0) - totPaid };
 }
 const SUBJ_DEF = 'טשעקס פאר די פאנדרעיזערס – {from} ביז {to}: {amount}';
-const BODY_DEF = 'שלום,\n\nביטע מאכט טשעקס פאר די פאנדרעיזערס פאר די 2 וואכן {from} ביז {to}:\n\nאריינגעקומען: {income} ({count} באצאלונגען)\nאן פראצענט: {exempt}\nדינער עקספענסעס: {expenses}\n{pct}% פאר די פאנדרעיזערס: {amount}\n\nשוין באצאלט פאר די 2 וואכן: {paid}\nסך הכל נאך שולדיג ביז היינט: {balance}\n\nבייגעלייגט איז אן Excel מיט די נדבנים און זייערע נדבות פון די 2 וואכן.\n\nא דאנק,\nYG Fund';
-const fill = (t: string, F: any, p: any) => { const v: any = { from: frDay(p.from), to: frDay(p.to), count: p.count, income: money(p.income), exempt: money(p.ex), expenses: money(p.exp || 0), pct: F.pct, amount: money(p.owed), paid: money(p.paid), balance: money(F.balance) }; return t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m); };
+const BODY_DEF = 'שלום,\n\nביטע מאכט טשעקס פאר די פאנדרעיזערס פאר די 2 וואכן {from} ביז {to}:\n\nאריינגעקומען: {income} ({count} באצאלונגען){late}\nאן פראצענט: {exempt}\nדינער עקספענסעס: {expenses}\n{pct}% פאר די פאנדרעיזערס: {amount}\n\nשוין באצאלט פאר די 2 וואכן: {paid}\nסך הכל נאך שולדיג ביז היינט: {balance}\n\nבייגעלייגט איז אן Excel מיט די נדבנים און זייערע נדבות פון די 2 וואכן.\n\nא דאנק,\nYG Fund';
+const fill = (t: string, F: any, p: any) => { const v: any = { from: frDay(p.from), to: frDay(p.to), count: p.count, income: money(p.income), exempt: money(p.ex), expenses: money(p.exp || 0), pct: F.pct, amount: money(p.owed), paid: money(p.paid), balance: money(F.balance), late: p.late ? '\nדערינען ' + money(p.late) + ' (' + p.lateN + ' באצאלונגען) מיט א דאטום פון פריער, וואס זענען ערשט שפעטער אריין אין JLS' : '' }; return t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m); };
 const esc = (s: string) => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' } as any)[c]);
 function b64(u: Uint8Array) { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); }
 
-async function send(to: string, cc: string, subject: string, html: string, att: { filename: string, content: string }) {
+async function send(to: string, cc: string, subject: string, html: string, att: { filename: string, content: string } | null) {
   const toList = to.split(/[,;\s]+/).filter(Boolean), ccList = cc.split(/[,;\s]+/).filter(Boolean);
   const gUser = ENV('GMAIL_USER'), gPass = ENV('GMAIL_APP_PASSWORD').replace(/\s+/g, '');
   const from = ENV('EMAIL_FROM') || 'Yeshivas Maharit Satmar <' + gUser + '>';
   if (gUser && gPass) {
     const tr = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: gUser, pass: gPass }, connectionTimeout: 12000, greetingTimeout: 8000, socketTimeout: 15000 });
-    await tr.sendMail({ from, to: toList.join(', '), ...(ccList.length ? { cc: ccList.join(', ') } : {}), subject, html, attachments: [{ filename: att.filename, content: att.content, encoding: 'base64', contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }] });
+    await tr.sendMail({ from, to: toList.join(', '), ...(ccList.length ? { cc: ccList.join(', ') } : {}), subject, html, ...(att ? { attachments: [{ filename: att.filename, content: att.content, encoding: 'base64', contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }] } : {}) });
     return;
   }
   if (ENV('BREVO_API_KEY')) {
     const m = from.match(/^\s*(.*?)\s*<([^>]+)>\s*$/), sender = m ? { name: m[1], email: m[2] } : { email: from };
-    const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': ENV('BREVO_API_KEY'), 'Content-Type': 'application/json' }, body: JSON.stringify({ sender, to: toList.map(email => ({ email })), ...(ccList.length ? { cc: ccList.map(email => ({ email })) } : {}), subject, htmlContent: html, attachment: [{ name: att.filename, content: att.content }] }) });
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': ENV('BREVO_API_KEY'), 'Content-Type': 'application/json' }, body: JSON.stringify({ sender, to: toList.map(email => ({ email })), ...(ccList.length ? { cc: ccList.map(email => ({ email })) } : {}), subject, htmlContent: html, ...(att ? { attachment: [{ name: att.filename, content: att.content }] } : {}) }) });
     if (!r.ok) throw new Error('brevo ' + r.status + ' ' + (await r.text()).slice(0, 200)); return;
   }
   if (ENV('RESEND_API_KEY')) {
-    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + ENV('RESEND_API_KEY'), 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: toList, ...(ccList.length ? { cc: ccList } : {}), subject, html, attachments: [{ filename: att.filename, content: att.content }] }) });
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + ENV('RESEND_API_KEY'), 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: toList, ...(ccList.length ? { cc: ccList } : {}), subject, html, ...(att ? { attachments: [{ filename: att.filename, content: att.content }] } : {}) }) });
     if (!r.ok) throw new Error('resend ' + r.status + ' ' + (await r.text()).slice(0, 200)); return;
   }
   throw new Error('no e-mail provider is set');
@@ -96,22 +116,41 @@ async function send(to: string, cc: string, subject: string, html: string, att: 
 
 async function handle(req: Request): Promise<Response> {
   const url = new URL(req.url), key = ENV('FUNDMAIL_KEY');
-  if (!key || (req.headers.get('x-cron-key') || url.searchParams.get('key')) !== key) return json({ error: 'forbidden' }, 403);
   const dry = url.searchParams.get('dry') === '1';
+  if (dry && (!key || (req.headers.get('x-cron-key') || url.searchParams.get('key')) !== key)) return json({ error: 'forbidden' }, 403);
   try {
-    const { JD, S } = await loadAll(), s = S.settings.s || {}, F = fundCalc(JD, S), n = F.periods.length, t = todayS();
+    const { JD, S, team } = await loadAll(), s = S.settings.s || {}, t = todayS();
+    const post = (ev: any[]) => rest('/rest/v1/events', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(ev) });
+    let F = fundCalc(JD, S);
+    // sent periods from before v2.00: save the payments they hold now, once
+    const fix = F.periods.filter((p: any) => (S.frmail[p.from] || {}).sent && !Array.isArray(S.frmail[p.from].nums)).map((p: any) => ({ k: 'frmail', eid: p.from, p: { nums: frNums(F, p.k) }, by: '⏰ אויטאמאטיש' }));
+    if (fix.length && !dry) { await post(fix); fix.forEach(e => Object.assign(S.frmail[e.eid], e.p)); F = fundCalc(JD, S); }
+    const n = F.periods.length;
     if (n < 2) return json({ skipped: 'no finished 2-week period yet' });
-    const p = F.periods[n - 2], days = s.frAutoDays != null ? +s.frAutoDays : 2;
-    const info = { period: p.from + '..' + p.to, amount: r2(p.owed), count: p.count, sendFrom: addDays(p.to, days), auto: !!s.frAuto, office: s.frOffice || '', cc: s.frCc || '' };
-    if (!s.frAuto && !dry) return json({ skipped: 'automatic sending is off', ...info });
+    const p = F.periods[n - 2], days = s.frAutoDays != null ? +s.frAutoDays : 2, jlsD = nyDay(JD.importedAt || '');
+    const info = { period: p.from + '..' + p.to, amount: r2(p.owed), count: p.count, late: r2(p.late), sendFrom: addDays(p.to, days), auto: !!s.frAuto, office: s.frOffice || '', cc: s.frCc || '', jls: jlsD, fixed: fix.length };
     if ((S.frmail[p.from] || {}).sent) return json({ skipped: 'already sent ' + S.frmail[p.from].sent, ...info });
+    // JLS must be imported after the period's last day; else ask the admins (once per period) to update it
+    if (!(jlsD > p.to)) {
+      if (t < addDays(p.to, 1)) return json({ skipped: 'period just ended', ...info });
+      if ((S.frmail[p.from] || {}).jlsAsk) return json({ skipped: 'JLS not updated – already asked ' + S.frmail[p.from].jlsAsk, ...info });
+      const to = (s.frJlsTo || team.filter((m: any) => m.is_admin).map((m: any) => m.email).join(',')).trim();
+      const subj = '⚠️ ביטע דערהיינטיגט JLS – פאנדרעיזינג חשבון ' + frDay(p.from) + ' ביז ' + frDay(p.to);
+      const body = 'שלום,\n\nדי 2 וואכן ' + frDay(p.from) + ' ביז ' + frDay(p.to) + ' זענען פארטיג, און דער פייל פאר די אפיס מיט די פאנדרעיזינג חשבונות דארף גיין.\n\nאבער JLS איז לעצט דערהיינטיגט געווארן ' + (JD.importedAt ? frDay(jlsD) : '—') + ', פאר די 2 וואכן האבן זיך געענדיגט – באצאלונגען פון די לעצטע טעג קענען פעלן.\n\nביטע עפנט די אפליקאציע און דריקט "⟳ דערהיינטיג פון JLS" (מיט Tuition.mdb).' + (s.frAuto ? ' דערנאך ווערט דער אימעיל צום אפיס געשיקט אליין.' : ' דערנאך שיקט דעם אימעיל צום אפיס פון "פאנדרעיזינג חשבונות".') + '\n\nYG Fund';
+      if (dry) return json({ dry: true, jlsAsk: { to, subject: subj, body }, ...info });
+      if (!to) return json({ skipped: 'JLS not updated, no admin e-mail', ...info });
+      await send(to, '', subj, '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222">' + esc(body).replace(/\n/g, '<br>') + '</div>', null);
+      await post([{ k: 'frmail', eid: p.from, p: { jlsAsk: t, jlsAskTo: to }, by: '⏰ אויטאמאטיש' }]);
+      return json({ jlsAsked: to, ...info });
+    }
+    if (!s.frAuto && !dry) return json({ skipped: 'automatic sending is off', ...info });
     if (t < addDays(p.to, days) && !dry) return json({ skipped: 'too early', ...info });
     if (!s.frOffice) return json({ skipped: 'no office e-mail', ...info });
     const subject = fill(s.frMailSubject || SUBJ_DEF, F, p), body = fill(s.frMailBody || BODY_DEF, F, p);
     if (dry) return json({ dry: true, subject, body, ...info });
     const by = new Map(JD.accounts.map((a: any) => [a.c, a]));
-    const L = F.income.filter((i: any) => i.d >= p.from && i.d <= p.to).sort((a: any, b: any) => a.d.localeCompare(b.d));
-    const rows = [['טאג', 'טאג (אידיש)', '#', 'נאמען', 'English', 'סכום', F.pct + '%', 'פון']].concat(L.map((i: any) => { const a: any = i.code ? by.get(i.code) : null; return [i.d, hebD(i.d), i.code || '', a ? (a.h || a.n) : (i.note || ''), a ? a.n : '', r2(i.amt), r2(i.amt * F.pct / 100), i.src === 'JLS' ? 'JLS' : 'מאנועל']; }));
+    const L = F.income.filter((i: any) => i.pk === p.k).sort((a: any, b: any) => a.d.localeCompare(b.d));
+    const rows = [['טאג', 'טאג (אידיש)', '#', 'נאמען', 'English', 'סכום', F.pct + '%', 'פון']].concat(L.map((i: any) => { const a: any = i.code ? by.get(i.code) : null; return [i.d, hebD(i.d), i.code || '', a ? (a.h || a.n) : (i.note || ''), a ? a.n : '', r2(i.amt), r2(i.amt * F.pct / 100), i.src === 'JLS' ? (i.late ? 'JLS – שפעט אריין (פון א פארעכנטע תקופה)' : 'JLS') : 'מאנועל']; }));
     const dm = new Map<any, any>();
     L.forEach((i: any) => { const k = i.code || ('~' + (i.note || '')); const o = dm.get(k) || { code: i.code, note: i.note, n: 0, t: 0, dates: [] }; o.n++; o.t += i.amt; o.dates.push(i.d); dm.set(k, o); });
     const drows = [['#', 'נאמען', 'English', 'טעלעפאן', 'וויפיל נדבות', 'סך הכל', F.pct + '%', 'טעג']].concat([...dm.values()].sort((a: any, b: any) => b.t - a.t).map((o: any) => { const a: any = o.code ? by.get(o.code) : null; return [o.code || '', a ? (a.h || a.n) : (o.note || 'אריינקומען'), a ? a.n : '', a && a.ph && a.ph[0] ? a.ph[0][1] : '', o.n, r2(o.t), r2(o.t * F.pct / 100), o.dates.sort().join(', ')]; }));
@@ -121,9 +160,9 @@ async function handle(req: Request): Promise<Response> {
       { name: 'באצאלונגען', rows }]);
     const html = '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222">' + esc(body).replace(/\n/g, '<br>') + '</div>';
     await send(s.frOffice, s.frCc || '', subject, html, { filename: 'Fundraisers-' + p.from + '-' + p.to + '.xlsx', content: b64(new Uint8Array(await blob.arrayBuffer())) });
-    const ev = [{ k: 'frmail', eid: p.from, p: { sent: t, to: s.frOffice, cc: s.frCc || '', amount: r2(p.owed), by: '⏰ אויטאמאטיש', auto: true }, by: '⏰ אויטאמאטיש' }];
+    const ev = [{ k: 'frmail', eid: p.from, p: { sent: t, to: s.frOffice, cc: s.frCc || '', amount: r2(p.owed), by: '⏰ אויטאמאטיש', auto: true, nums: frNums(F, p.k), late: r2(p.late) }, by: '⏰ אויטאמאטיש' }];
     if (S.task['frmail-' + p.from] && !S.task['frmail-' + p.from].done) ev.push({ k: 'task', eid: 'frmail-' + p.from, p: { done: true, doneAt: t } as any, by: '⏰ אויטאמאטיש' });
-    await rest('/rest/v1/events', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(ev) });
+    await post(ev);
     return json({ sent: true, ...info });
   } catch (e) {
     console.error(e);
