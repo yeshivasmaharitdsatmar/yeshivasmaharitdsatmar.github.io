@@ -119,7 +119,7 @@ function vTuition() {
   R.sort(srt === 'abc' ? (a, b) => ((IDX.by.get(a.code) || {}).lh || '').localeCompare((IDX.by.get(b.code) || {}).lh || '', 'he') : srt === 'bal' ? (a, b) => b.bal - a.bal : (a, b) => b.due - a.due || b.bal - a.bal);
   window._ln = lastNotes(); window._tuR = R;
   const chip = (k, v, t) => `<button class="chip ${ui[k] === v ? 'on' : ''}" onclick="ui.${k}='${v}';ui.tuN=100;vTuition()">${t}</button>`;
-    $('#main').innerHTML = `<div class="row"><div><h2>👨‍👦 עלטערן און תלמידים</h2><p class="sub">JLS קאמפעני ${TU.co}${TU.name ? ' – ' + esc(TU.name) : ''} · דערהיינטיגט ${fmtD((TU.importedAt || '').slice(0, 10))}</p></div><div class="spacer"></div>
+    $('#main').innerHTML = `<div class="row"><div><h2>👨‍👦 עלטערן</h2><p class="sub">JLS קאמפעני ${TU.co}${TU.name ? ' – ' + esc(TU.name) : ''} · דערהיינטיגט ${fmtD((TU.importedAt || '').slice(0, 10))}</p></div><div class="spacer"></div>
      <button class="btn ghost" onclick="tuXls()">⬇ Excel</button></div>
    <div class="row" style="margin:10px 0;flex-wrap:wrap;gap:6px">
     <input id="tuq" placeholder="🔍 Search: name, student, phone, #code" value="${esc(ui.tuQ || '')}" style="max-width:260px" oninput="ui.tuQ=this.value;clearTimeout(window._tuT);window._tuT=setTimeout(()=>{vTuition();const e=$('#tuq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},300)">
@@ -128,17 +128,15 @@ function vTuition() {
     <select class="mini" onchange="ui.tuSort=this.value;vTuition()"><option value="due">סארטיר: שולדיג יעצט</option><option value="bal" ${srt === 'bal' ? 'selected' : ''}>סארטיר: באלאנס</option><option value="abc" ${srt === 'abc' ? 'selected' : ''}>סארטיר: א-ב</option></select>
     <span class="dim">${R.length.toLocaleString()} פאמיליעס</span></div>
    ${(bulkList('tu', R.map(f => f.code)), bulkBar('tu'))}
-   <table><thead><tr><th>${selAllBox('tu')}</th><th>פאמיליע</th><th>תלמידים</th><th>טעלעפאן</th><th class="num">שולדיג יעצט</th><th class="num">באלאנס</th><th>לעצטע באצאלונג</th><th></th></tr></thead><tbody>
+   <table><thead><tr><th>${selAllBox('tu')}</th><th>עלטערן</th><th>טעלעפאן</th><th></th></tr></thead><tbody>
    ${R.slice(0, ui.tuN).map(f => {
     const a = IDX.by.get(f.code) || { ph: [] }, st = S.acct[f.code] || {};
-    const kids = f.kids.slice().sort((x, y) => (!!x[8] - !!y[8]) || (y[7] || '').localeCompare(x[7] || ''));   // learning now first, then those who learned before
-    return `<tr><td>${selBox('tu', f.code)}</td><td><a class="name" onclick="tuFamily(${f.code})">${tuFamName(f.code)}</a> <small class="dim">#${f.code}</small>${whoLine(f.code) || "<br>"}${tuStChip(f)}${lastNoteHTML(f.code, true)}</td>
-     <td style="font-size:13px">${kids.slice(0, 6).map(k => `<span style="${k[8] ? 'opacity:.55' : ''}">${esc(k[4] || k[2])}${k[6] ? ` <small class="dim">${esc(k[6])}</small>` : ''}${k[8] ? ` <small class="dim">(געלערנט ביז ${HEB.gem(tuHY(k[8]))})</small>` : ''}</span>`).join('<br>') + (kids.length > 6 ? '<br>…' : '') || '—'}</td>
-     <td style="font-size:13px" class="ltr">${a.ph.slice(0, 2).map(p => callBtn(p[1], f.code) + ' ' + esc(p[1])).join('<br>')}</td>
-     <td class="num">${tuBal(f.due, true)}</td><td class="num">${tuBal(f.bal)}</td>
-     <td style="font-size:13px">${f.last ? fmtD(f.last) : '—'}</td>
+    // v2.01 (owner): the outer list shows only the parent and basic account info (address, father, father-in-law, phones) –
+    // no students and no payment info; those are inside the family window.
+    return `<tr><td>${selBox('tu', f.code)}</td><td><a class="name" onclick="tuFamily(${f.code})">${tuFamName(f.code)}</a> <small class="dim">#${f.code}</small>${whoLine(f.code)}${lastNoteHTML(f.code, true)}</td>
+     <td style="font-size:13px" class="ltr">${a.ph.slice(0, 3).map(p => callBtn(p[1], f.code) + ' <span class="phn">' + esc(p[1]) + '</span>').join('<br>') || '—'}</td>
      <td><div class="acts">${whoSel(`tuAssign(${f.code},this.value)`, st.tuWho || '')}<button class="btn ghost sm" onclick="noteForm(${f.code})">📝 Note</button></div></td></tr>`;
-  }).join('') || '<tr><td colspan="8" class="empty">—</td></tr>'}
+  }).join('') || '<tr><td colspan="4" class="empty">—</td></tr>'}
    </tbody></table>
    ${R.length > ui.tuN ? `<div style="text-align:center;margin:12px"><button class="btn ghost" onclick="ui.tuN+=200;vTuition()">Show more (${(R.length - ui.tuN).toLocaleString()})</button></div>` : ''}`;
 }
