@@ -301,20 +301,86 @@ function stHead() {
   return stLH() ? `<img class="lhbg" src="${SITE}letterhead.jpg" alt="">`
     : `<div class="hd"><img src="${SITE}logo.png"><div><div class="yn">ישיבה גדולה ומתיבתא תו"י מהרי"ט דסאטמאר</div><div class="ya">Yeshivas Maharit Satmar · P.O. Box 1367 · Monroe NY 10949 · Tel 845.782.1380</div></div></div>`;
 }
-function stPage(r) {
-  const a = r.a, s = SET(), suf = a.sf || (s.rcptSuffix != null ? s.rcptSuffix : 'הי"ו'), ad = rcAddr(a), t = todayS();
-  const camp = n => JD.campaigns[n] || '';
-  return `<div class="pg${stLH() ? ' lh' : ''}">
-   ${stHead()}
-   <div class="row2"><div class="to"><div class="hn">${esc(a.h ? a.h + (suf ? ' ' + suf : '') : '')}</div><div class="en">${esc(a.n)}</div><div class="en">${esc(ad[0])}</div><div class="en">${esc(ad[1])}</div></div>
-    <div class="dt"><b>STATEMENT · חשבון</b><br>${rcDate(t)}<br>${HEB.fmtHeb(t)}<br>Account #${r.c}</div></div>
-   <div class="ttl">${esc(s.stmtTitle || 'לכבוד ידידינו החשוב')} ${esc(a.h || a.n)} ${esc(suf)}</div>
-   <div class="txt">${esc(s.stmtText || STMT_TEXT_DEF).replace(/\n/g, '<br>')}</div>
-   <table><thead><tr><th>Date · טאג</th><th>Campaign · קאמפעין</th><th>Pledge · פלעדזש</th><th>Paid · באצאלט</th><th>Balance · באלאנס</th></tr></thead><tbody>
-   ${r.L.map(x => `<tr><td>${x[2] ? rcDate(x[2]) : ''}</td><td class="r">${esc(camp(x[6]) || x[7] || '')}</td><td>$${rcMoney(x[3])}</td><td>$${rcMoney(x[4])}</td><td><b>$${rcMoney(x[5])}</b></td></tr>`).join('')}
-   </tbody><tfoot><tr><td colspan="4" class="r">סך הכל צו באצאלן · Total due</td><td><b>$${rcMoney(r.bal)}</b></td></tr></tfoot></table>
-   <div class="ft">Please make checks payable to <b>Yeshivas Maharit Satmar</b> · P.O. Box 1367 · Monroe NY 10949<br>All contributions are tax deductible · ID #45-4099550</div></div>`;
+// v2.04 (owner, ideas from a JLS "Statements" report): a ledger like JLS – old balance, the pledges, the payments,
+// a running balance –, open balance per campaign, a note, and a tear-off payment slip at the bottom.
+// Payments shown = the donor's YG payments to the campaigns of these pledges, oldest first, only up to JLS's Paid on
+// those pledges (JLS has no payment→pledge link; extra donations to the campaign are not part of a pledge statement).
+const STMT_SLIP_DEF = 'ביטע אויסשניידן און צוריקשיקן מיט אייער באצאלונג';
+const STMT_PAY_DEF = 'פראגעס? רופט די אפיס: 845-782-0020 Ext. 6';
+const STMT_MAXROWS = 6;
+// the call box under the totals; the real names/phones live only in setting stmtBox (the repo is public)
+const STMT_BOX_DEF = 'צו אפנעמען אייער נדבה אדער פאר סיי וועלכע פראגע רופט די אפיס 845-782-0020 Ext. 6';
+function stFrom() { return (ui.st && ui.st.from) || HEB.toGreg(curHY(), 'Tishri', 1) || todayS().slice(0, 4) + '-01-01'; }
+function stLedger(r) {
+  const st = ui.st || {}, eom = iso(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)), from = stFrom();
+  const all = ((IDX.pl.get(r.c) || {}).list || []).filter(c => !c[9] && (!st.camp || +c[6] === +st.camp));
+  const P = all.filter(c => st.due !== 'now' || !c[2] || c[2] <= eom);
+  const E = [], camps = {};
+  P.forEach(c => { E.push({ d: c[2] || c[11] || '', ref: '', desc: JD.campaigns[c[6]] || c[7] || 'פלעדזש', ch: c[3], pay: 0 }); camps[c[6]] = (camps[c[6]] || 0) + (c[4] || 0); });
+  const pays = ((IDX.yg.get(r.c) || {}).list || []).filter(p => !p[9] && camps[p[6]] !== undefined).slice().sort((x, y) => (x[2] || '').localeCompare(y[2] || ''));
+  const left = Object.assign({}, camps);
+  pays.forEach(p => { const v = Math.min(p[3], left[p[6]]); if (v < 0.005) return; left[p[6]] -= v;
+    E.push({ d: p[2], ref: /check/i.test(p[4]) && p[5] ? 'Check #' + p[5] : (p[4] || ''), desc: JD.campaigns[p[6]] || '', ch: 0, pay: v }); });
+  const rest = Object.values(left).reduce((s, v) => s + v, 0);
+  if (rest > 0.005) E.push({ d: todayS(), ref: '', desc: 'אנדערע באצאלונגען', ch: 0, pay: rest });
+  E.sort((x, y) => (x.d || '').localeCompare(y.d || '') || (y.ch - x.ch));
+  let old = 0, rows = E.filter(e => { if (e.d && e.d < from) { old += e.ch - e.pay; return false; } return true; });
+  while (rows.length > STMT_MAXROWS) { const e = rows.shift(); old += e.ch - e.pay; }   // too many lines: the oldest go into the old balance
+  let run = old; rows.forEach(e => { run += e.ch - e.pay; e.bal = run; });
+  const firstD = rows.length ? rows[0].d : from;
+  const byCamp = {}; P.forEach(c => { if (c[5] > 0.009) byCamp[c[6]] = (byCamp[c[6]] || 0) + c[5]; });
+  const later = all.reduce((s, c) => s + (c[5] > 0.009 ? c[5] : 0), 0);
+  return { old, oldD: addDays(firstD < from ? firstD : from, -1), rows, now: run, later, byCamp };
 }
+function stPage(r) {
+  const a = r.a, s = SET(), suf = a.sf || (s.rcptSuffix != null ? s.rcptSuffix : 'הי"ו'), ad = rcAddr(a), t = todayS(), L = stLedger(r);
+  const m$ = v => (v < -0.005 ? '-' : '') + '$' + rcMoney(Math.abs(v)), hp = HEB.parts(t) || {};
+  const hn = (s.stmtTitle != null ? s.stmtTitle : 'לכבוד') + ' ' + (a.h || a.n) + (a.h && suf ? ' ' + suf : '');
+  const phs = a.ph || [], cellP = phs.find(p => /cell|cel|mob/i.test(p[0])), homeP = phs.find(p => /home|house/i.test(p[0]) && p !== cellP) || phs.find(p => p !== cellP && !/fax/i.test(p[0]));
+  const cell = (cellP || [])[1] || '', home = (homeP || [])[1] || '';
+  const camps = Object.entries(L.byCamp).sort((x, y) => y[1] - x[1]).slice(0, 5);
+  return `<div class="pg fs${stLH() ? ' lh' : ''}">
+   ${stHead()}
+   <div class="fstop"><span>בס"ד</span><span>${rcDate(t)} · ${HEB.fmtHeb(t)}</span></div>
+   <div class="row2"><div class="to"><div class="en"><b>${esc(a.n)}</b></div><div class="en">${esc(ad[0])}</div><div class="en">${esc(ad[1])}</div></div>
+    <div class="dt"><div class="hn">${esc(hn)}</div><div class="acc">Account #: ${r.c}</div>${cell || home ? `<div class="phs">${cell ? `<span>Cell ${esc(cell)}</span>` : ''}${home ? `<span>Home ${esc(home)}</span>` : ''}</div>` : ''}</div></div>
+   <div class="fsttl">סטעיטמענט</div><div class="fsmon"><i></i><span>חודש ${esc(HEB.MONTHS[hp.m] || '')} ${hp.y ? HEB.gem(hp.y) : ''}</span><i></i></div>
+   <table class="fsl"><thead><tr><th>יום</th><th>Date</th><th>Ref</th><th>באשרייבונג · Note</th><th>Debit · חוב</th><th>Credit · באצאלט</th><th>Balance</th></tr></thead><tbody>
+    ${Math.abs(L.old) > 0.005 ? `<tr class="old"><td class="r">${HEB.fmtHeb(L.oldD)}</td><td>${engD(L.oldD)}</td><td></td><td class="r"><b>חוב ישן - Previous Balance</b></td><td>${m$(L.old)}</td><td></td><td>${m$(L.old)}</td></tr>` : ''}
+    ${L.rows.map(e => `<tr${e.pay ? ' class="py"' : ''}><td class="r">${e.d ? HEB.fmtHeb(e.d) : ''}</td><td>${e.d ? engD(e.d) : ''}</td><td>${esc(e.ref)}</td><td class="r">${esc(e.desc)}</td><td>${e.ch ? m$(e.ch) : ''}</td><td>${e.pay ? m$(e.pay) : ''}</td><td>${m$(e.bal)}</td></tr>`).join('')}
+   </tbody><tfoot><tr><td colspan="6" class="r">ביז יעצט · Balance due now</td><td><b>${m$(L.now)}</b></td></tr></tfoot></table>
+   <div class="fsbox">${camps.map(([c, v]) => `<div class="cb"><div class="r">${esc(JD.campaigns[c] || '#' + c)}</div><b>${m$(v)}</b></div>`).join('')}
+    <div class="cb tot"><div>Total Balance · סך הכל חוב</div><b>${m$(L.now)}</b></div></div>
+   ${(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF) ? `<div class="fscall"><span class="ic">☎</span>${esc(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF).replace(/\n/g, '<br>').replace(/(\d{3}-\d{3}-\d{4})/g, '<bdi dir="ltr" class="ph">$1</bdi>').replace(/\*\*(.+?)\*\*/g, '<b class="nm">$1</b>').replace(/\s*\|\|\s*/g, '<i class="sep"></i>')}</div>` : ''}
+   ${s.stmtSlip === false ? `<div class="ft">Please make checks payable to <b>Yeshivas Maharit Satmar</b> · P.O. Box 1367 · Monroe NY 10949 · ID #45-4099550</div>` : `<div class="slip">
+    <div class="cut"><span>✂</span> ${esc(s.stmtSlipTop || STMT_SLIP_DEF)} <span>✂</span></div>
+    <div class="sg"><div class="sr"><div class="hn">${esc(a.h || a.n)}</div><div class="en">${esc(a.h ? a.n : '')}</div><div class="acc">Account #: ${r.c}</div>
+      <div class="due"><span>באלאנס · Balance</span><b>${m$(L.now)}</b></div><div class="enc"><span>סכום בייגעלייגט · Amount enclosed</span><b>$</b></div></div>
+     <div class="sl">${s.stmtCard === false ? '' : `<div class="h">צו באצאלן מיט א קרעדיט קארד · Credit card</div>
+      <div>Card #: ______ / ______ / ______ / ______</div><div>Exp: ___ / ___ &nbsp; CVV: _____ &nbsp; Zip: ________</div><div>Signature: ______________________________</div>`}
+      <div class="mail">Checks payable to <b>Yeshivas Maharit Satmar</b> · P.O. Box 1367 · Monroe NY 10949</div>
+      <div class="r pay">${esc(s.stmtPay != null ? s.stmtPay : STMT_PAY_DEF).replace(/\n/g, '<br>').replace(/(\d{3}-\d{3}-\d{4}(?: Ext\.? ?\d+)?)/gi, '<bdi dir="ltr">$1</bdi>')}</div></div></div></div>`}</div>`;
+}
+const fsCss = () => `<style>@font-face{font-family:'BA Franknatan';src:url(${SITE}fonts/BAFranknatanClassic.ttf) format('truetype')}
+.pg.fs{padding:.5in .7in}.fstop{display:flex;justify-content:space-between;font-size:9.5pt;direction:rtl}
+.pg.fs .row2{margin-top:.08in;align-items:flex-start;padding-bottom:.08in;border-bottom:1px solid #d9c3b0}.pg.fs .to{font-size:11pt;line-height:1.3}.pg.fs .to .sm{font-size:8.5pt;color:#555}
+.pg.fs .dt .hn{font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:16pt;direction:rtl;text-align:right}.pg.fs .acc{font-size:9pt;font-weight:700;direction:ltr;text-align:right}
+.fsttl{text-align:center;font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:26pt;color:#4a3a42;letter-spacing:.5px;margin-top:.04in;line-height:1.1}.fsmon{display:flex;align-items:center;justify-content:center;gap:12px;font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:15pt;color:#b47448}.pg.fs .phs{direction:ltr;text-align:right;font-size:9pt;color:#555;margin-top:2px}.pg.fs .phs span{margin-left:12px}.fsmon i{display:block;width:1.1in;height:1.5px;background:linear-gradient(90deg,transparent,#b47448)}.fsmon i:last-child{background:linear-gradient(90deg,#b47448,transparent)}.fsmon i:before{content:'';display:block;width:7px;height:7px;background:#b47448;transform:rotate(45deg);margin:-3px 0 0 auto}.fsmon i:last-child:before{margin:-3px auto 0 0}
+.pg.fs table.fsl{margin-top:.08in;font-size:9pt;direction:rtl}.pg.fs .fsl th{text-align:right;padding:4px 6px;font-size:8.5pt}.pg.fs .fsl td{padding:2px 6px;border-bottom:1px solid #ece4e0;border-left:1px solid #efe8e4}
+.pg.fs .fsl tbody tr:nth-child(even) td{background:#fcf9f6}.pg.fs .fsl tr.old td{background:#f6eee7}.pg.fs .fsl tr.py td{color:#9a6236}.pg.fs .fsl tfoot td{font-size:11pt;padding:5px 6px;border-left:none}.pg.fs .fsl tfoot tr.lt td{border-top:none;font-size:9.5pt;color:#555;padding-top:1px}
+.fsbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:.1in;direction:rtl;font-size:8.5pt}.fsbox .cb{flex:1 1 0;min-width:1.05in;border:1px solid #d9c3b0;border-radius:5px;padding:3px 6px;text-align:center}
+.fsbox .cb .r{font-family:'Frank Ruhl Libre',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fsbox .cb b{font-size:10.5pt}.fsbox .cb.tot{background:#4a3a42;color:#fff;border-color:#4a3a42}.fsbox .cb.tot b{font-size:12pt}
+.fsnote{margin-top:.1in;font-family:'Frank Ruhl Libre',serif;font-size:10pt;line-height:1.45;direction:rtl;text-align:right}
+.fscall,.pg.fs.lh>.fscall{position:absolute;z-index:1;left:50%;transform:translateX(-50%);bottom:2.98in;width:5.6in;margin:0;border:3px double #b47448;border-radius:12px;background:linear-gradient(180deg,#fdfaf6,#f5ece3);padding:10px 14px 3px;text-align:center;font-family:'Frank Ruhl Libre',serif;font-size:10pt;line-height:1.7;direction:rtl;color:#4a3a42;box-shadow:0 0 0 1px #4a3a42 inset}.fscall .ic{position:absolute;top:-12px;left:50%;transform:translateX(-50%);width:22px;height:22px;line-height:20px;border-radius:50%;background:#4a3a42;color:#e7c08f;border:2px solid #b47448;font-size:11pt}.fscall .ph{color:#9a5f33;font-weight:700;font-size:10.5pt;margin:0 3px;letter-spacing:.3px;white-space:nowrap}
+.fscall .sep{display:inline-block;width:1.5px;height:22px;background:linear-gradient(180deg,transparent,#b47448 25%,#b47448 75%,transparent);margin:0 12px;vertical-align:middle;position:relative}.fscall .sep:before{content:'';position:absolute;left:-2.5px;top:8px;width:5px;height:5px;background:#b47448;transform:rotate(45deg)}
+.fscall b.nm{font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-weight:normal;font-size:11.5pt;color:#2e2228}
+.slip{position:absolute;left:.7in;right:.7in;bottom:.45in;height:2.25in;z-index:1}.slip .cut{border-top:2px dashed #b47448;text-align:center;font-size:9pt;color:#555;padding-top:2px;direction:rtl;font-family:'Frank Ruhl Libre',serif}.slip .cut span{font-size:12pt}
+.slip .sg{display:grid;grid-template-columns:1fr 1.25fr;gap:14px;direction:rtl;margin-top:6px;border:1.5px solid #4a3a42;border-radius:8px;padding:8px 12px;font-size:9pt}
+.slip .sr{direction:rtl;text-align:right;line-height:1.45}.slip .sr .hn{font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:14pt}.slip .sr .en{direction:ltr;text-align:right}.slip .sr .acc{direction:ltr;text-align:right;font-weight:700}
+.slip .due,.slip .enc{display:flex;justify-content:space-between;align-items:center;border:1.5px solid #b47448;border-radius:6px;padding:3px 8px;margin-top:6px;font-size:9pt}.slip .due b{font-size:13pt}.slip .enc{border-style:dashed;height:.36in}.slip .due span,.slip .enc span{white-space:nowrap}.slip .enc b{direction:ltr;min-width:1.1in;text-align:left;font-size:12pt;color:#b47448}.slip .sl{line-height:1.75;direction:ltr;text-align:left;border-right:1px dashed #d9c3b0;padding-right:4px}.slip .sl .h{font-weight:700;color:#b47448;font-family:'Frank Ruhl Libre',serif;direction:rtl}
+.slip .mail{font-size:8.5pt;line-height:1.3;margin-top:3px}.slip .pay{font-family:'Frank Ruhl Libre',serif;font-size:9pt;line-height:1.35;direction:rtl;text-align:right;margin-top:3px}
+.pg.fs.lh{padding:2.62in .85in .75in}.pg.fs.lh>.slip{position:absolute;left:.85in;right:.85in;bottom:.62in;height:2.15in}.pg.fs.lh .slip .sg{padding:6px 10px}
+.pg.fs{color:#4a3a42}.pg.fs .fsl th{background:#4a3a42;border-bottom:3px solid #b47448}.pg.fs .fsl tfoot td{border-top:2px solid #b47448}.pg.fs .fsbox .cb.tot{border-bottom:3px solid #b47448}.pg.fs .fsbox .cb:not(.tot){border-top:3px solid #b47448;background:#fcf9f6}.pg.fs .fsl tfoot td{background:#f6eee7}.pg.fs .fsl tfoot td b{font-size:13pt}.pg.fs .fsl th{font-family:'Frank Ruhl Libre',serif;font-weight:700;letter-spacing:.2px}</style>`;
 function stDoc(R, autoPrint, pageFn) {
   return `<!doctype html><html><head><meta charset="utf-8"><title>סטעיטמענטס</title>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700;900&display=swap" rel="stylesheet">
@@ -343,7 +409,7 @@ ${autoPrint ? `<script>window.onload=function(){(document.fonts?document.fonts.r
 function stOpen(R, autoPrint) {
   const w = window.open('', '_blank');
   if (!w) { toast('⚠️ דער בראוזער האט בלאקירט דאס נייע פענצטער – ערלויבט Pop-ups פאר דעם וועבסייט'); return false; }
-  w.document.open(); w.document.write(stDoc(R, autoPrint)); w.document.close(); return true;
+  w.document.open(); w.document.write(stDoc(R, autoPrint).replace('</head>', fsCss() + '</head>')); w.document.close(); return true;
 }
 function stPreview(i) { const r = window._stR[i]; if (r) stOpen([r], false); }
 function stPrint() {
@@ -373,10 +439,11 @@ function stSettings() {
   modal(`<div dir="ltr" style="text-align:left"><h2>⚙️ Statement text</h2>
    <label class="f">Top line (before the name)<input id="stt" dir="rtl" value="${esc(s.stmtTitle || 'לכבוד ידידינו החשוב')}"></label>
    <label class="f" style="margin-top:10px">The letter<textarea id="stx" dir="rtl" rows="6">${esc(s.stmtText || STMT_TEXT_DEF)}</textarea></label>
+   <label class="f" style="margin-top:10px">Call box on the statement (empty = none; **name** = dark; || = a small line between names)<textarea id="stbx" dir="rtl" rows="3">${esc(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF)}</textarea></label>
    <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px"><input type="checkbox" id="stlh" ${stLH() ? 'checked' : ''}> Print on the letterhead (also tuition statements)</label>
    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="stSaveSet()">Save</button></div></div>`, 'narrow');
 }
-async function stSaveSet() { await emit('settings', 's', { stmtTitle: $('#stt').value.trim(), stmtText: $('#stx').value.trim(), stmtLH: $('#stlh').checked }); closeM(); render(); toast('✓ Saved'); }
+async function stSaveSet() { await emit('settings', 's', { stmtTitle: $('#stt').value.trim(), stmtText: $('#stx').value.trim(), stmtLH: $('#stlh').checked, stmtBox: $('#stbx').value.trim() }); closeM(); render(); toast('✓ Saved'); }
 
 // ---------- ✉️ e-mail receipts (PDF attachment, sent by the Supabase function "email") ----------
 const MAIL_SUBJ_DEF = 'קבלה – Yeshivas Maharit Satmar – {amount}';
