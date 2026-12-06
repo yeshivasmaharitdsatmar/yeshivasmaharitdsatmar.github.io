@@ -173,7 +173,7 @@ const RH5787 = '2026-09-12';
 function fundCalc() {
   const s = SET(), pct = s.frPct != null ? +s.frPct : 40, start = s.frStart || RH5787, t = todayS();
   const income = [];
-  if (JD) JD.payments.forEach(p => { if (validD(p[2]) && p[2] >= start && p[2] <= t && !p[9]) income.push({ d: p[2], amt: p[3], code: p[1], src: 'JLS' }); });
+  if (JD) JD.payments.forEach(p => { if (validD(p[2]) && p[2] >= start && p[2] <= t && !p[9]) income.push({ d: p[2], amt: p[3], code: p[1], num: p[0], src: 'JLS' }); });
   Object.entries(S.frin).forEach(([id, x]) => { if (!x.del && x.date >= start) income.push({ d: x.date, amt: +x.amt || 0, note: x.note, id, src: 'app' }); });
   const exempt = Object.entries(S.frex || {}).filter(([, x]) => !x.del && x.date >= start).map(([id, x]) => Object.assign({ id }, x, { amt: +x.amt || 0 })).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   // Dinner expenses: subtracted from the income before the fundraisers' % (in the 2 weeks of their date)
@@ -182,9 +182,10 @@ function fundCalc() {
   const periods = [];
   if (t >= start) {
     const n = Math.floor(daysBetween(start, t) / 14);
-    for (let k = 0; k <= n; k++) periods.push({ k, from: addDays(start, 14 * k), to: addDays(start, 14 * k + 13), income: 0, count: 0, ex: 0, exp: 0, owed: 0, paid: 0, bal: 0 });
+    for (let k = 0; k <= n; k++) periods.push({ k, from: addDays(start, 14 * k), to: addDays(start, 14 * k + 13), income: 0, count: 0, ex: 0, exp: 0, owed: 0, paid: 0, bal: 0, late: 0, lateN: 0 });
   }
-  income.forEach(i => { const p = periods[Math.floor(daysBetween(start, i.d) / 14)]; if (p) { p.income += i.amt; p.count++; } });
+  frPlace(income, periods, start, S.frmail);
+  income.forEach(i => { const p = periods[i.pk]; if (p) { p.income += i.amt; p.count++; if (i.late) { p.late += i.amt; p.lateN++; } } });
   exempt.forEach(e => { const p = periods[Math.floor(daysBetween(start, e.date) / 14)]; if (p) p.ex += e.amt; });
   // Dinner expenses go by Jewish year: the year's income first covers that year's expenses,
   // and only what comes in after them earns the fundraisers' % (2-week periods belong to the year they start in).
@@ -207,6 +208,32 @@ function fundCalc() {
   const totOwed = periods.reduce((s, p) => s + p.owed, 0);
   return { pct, start, income, paid, exempt, expenses, expYears, totExp, periods, totIn, totEx, totOwed, totPaid, balance: totOwed - totPaid, cur: periods[periods.length - 1] };
 }
+// v2.00 (owner): a 2-week period whose office e-mail was sent (`frmail[from].sent`) is SETTLED and never changes:
+// its `nums` = the JLS PaymentNums it held when it was sent. A JLS payment that shows up later with a date inside a
+// settled period (entered late in JLS) counts in the first not-yet-settled period after it (`i.late`), so the
+// fundraisers still get their %. Sets i.pk = the index of the period the item counts in. Same code in the fundmail function.
+function frPlace(income, periods, start, frmail) {
+  const kOf = {}, sentK = new Set(), snapK = new Set(), inSnap = new Map();
+  periods.forEach(p => { kOf[p.from] = p.k; const m = frmail[p.from]; if (m && m.sent) { sentK.add(p.k); if (Array.isArray(m.nums)) { snapK.add(p.k); m.nums.forEach(n => inSnap.set(+n, p.k)); } } });
+  const nextOpen = k => { for (let j = k + 1; j < periods.length; j++) if (!sentK.has(j)) return j; return periods.length - 1; };
+  income.forEach(i => {
+    const k = Math.floor(daysBetween(start, i.d) / 14); i.pk = k; i.late = false;
+    if (i.src !== 'JLS') return;
+    if (inSnap.has(+i.num)) { i.pk = inSnap.get(+i.num); i.late = i.pk !== k; return; }
+    if (snapK.has(k)) { i.pk = nextOpen(k); i.late = i.pk !== k; }
+  });
+}
+// The JLS PaymentNums counted in period k (saved with the office e-mail, see frPlace)
+const frNums = (F, k) => F.income.filter(i => i.src === 'JLS' && i.pk === k).map(i => i.num);
+// Sent periods from before v2.00 have no `nums` yet: save what they hold now, once (the best we know)
+async function frSnapFix() {
+  if (!JD) return;
+  const F = fundCalc();
+  for (const p of F.periods) { const m = S.frmail[p.from]; if (m && m.sent && !Array.isArray(m.nums)) await emit('frmail', p.from, { nums: frNums(F, p.k) }); }
+}
+// JLS is up to date for a period when it was imported after the period's last day (New York date)
+const jlsDay = () => JD && JD.importedAt ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(JD.importedAt)) : '';
+const jlsFresh = p => jlsDay() > p.to;
 function vFund() {
   const F = fundCalc();
   $('#main').innerHTML = `<div class="row"><div><h2>פאנדרעיזינג חשבונות</h2><p class="sub">פון יעדן דאלער וואס קומט אריין זינט ${fmtDual(F.start)} באקומען די פאנדרעיזערס <b>${F.pct}%</b>. עס ווערט אויסגערעכנט יעדע 2 וואכן. די באצאלונגען צו זיי ווערן אראפגערעכנט.</p></div><div class="spacer"></div>
@@ -221,7 +248,7 @@ function vFund() {
   <p class="sub">💡 די JLS באצאלונגען זענען ביז דער לעצטער דערהיינטיגונג (${engD(calIso(new Date(JD.importedAt)))}). דערהיינטיגט פון JLS כדי עס זאל זיין גענוי.</p>
   <div class="cols"><div><h3>יעדע 2 וואכן</h3>
    <table><thead><tr><th>תקופה</th><th>באצאל.</th><th>אריינגעקומען</th>${F.totEx ? '<th>אן %</th>' : ''}${F.totExp ? '<th>🍽️ עקספענסעס</th>' : ''}<th>${F.pct}%</th><th>באצאלט</th><th>באלאנס</th><th></th></tr></thead><tbody>
-   ${F.periods.slice().reverse().map(p => `<tr><td style="font-size:13px;white-space:nowrap">${fmtD(p.from)} –<br>${fmtD(p.to)}${p === F.cur ? ' <span class="tag ask">יעצט</span>' : ''}</td><td class="num">${p.count}</td><td class="num">${money(p.income)}</td>${F.totEx ? `<td class="num">${p.ex ? '−' + money(p.ex) : ''}</td>` : ''}${F.totExp ? `<td class="num">${p.exp ? '−' + money(p.exp) : ''}</td>` : ''}<td class="num"><b>${money(p.owed)}</b></td><td class="num">${p.paid ? money(p.paid) : ''}</td><td class="num ${p.bal > 0.009 ? 'bal' : 'zero'}">${money(p.bal)}</td><td><button class="btn ghost sm" onclick="frPeriod(${p.k})">Show</button> <button class="btn ghost sm" title="שיק אימעיל צום אפיס" onclick="frMailForm(${p.k})">✉️</button>${(S.frmail[p.from] || {}).sent ? `<br><span class="tag ok">✉️ ${fmtD(S.frmail[p.from].sent)}</span>` : ''}</td></tr>`).join('') || `<tr><td colspan="9" class="empty">הייבט זיך אן ${fmtD(F.start)}</td></tr>`}
+   ${F.periods.slice().reverse().map(p => `<tr><td style="font-size:13px;white-space:nowrap">${fmtD(p.from)} –<br>${fmtD(p.to)}${p === F.cur ? ' <span class="tag ask">יעצט</span>' : ''}</td><td class="num">${p.count}</td><td class="num">${money(p.income)}${p.late ? `<br><span class="tag ask" title="${p.lateN} באצאלונגען מיט א דאטום פון א פריערדיגע (שוין פארעכנטע) תקופה, שפעטער אריין אין JLS">+${money(p.late)} שפעט</span>` : ''}</td>${F.totEx ? `<td class="num">${p.ex ? '−' + money(p.ex) : ''}</td>` : ''}${F.totExp ? `<td class="num">${p.exp ? '−' + money(p.exp) : ''}</td>` : ''}<td class="num"><b>${money(p.owed)}</b></td><td class="num">${p.paid ? money(p.paid) : ''}</td><td class="num ${p.bal > 0.009 ? 'bal' : 'zero'}">${money(p.bal)}</td><td><button class="btn ghost sm" onclick="frPeriod(${p.k})">Show</button> <button class="btn ghost sm" title="שיק אימעיל צום אפיס" onclick="frMailForm(${p.k})">✉️</button>${(S.frmail[p.from] || {}).sent ? `<br><span class="tag ok">✉️ ${fmtD(S.frmail[p.from].sent)}</span>` : ''}</td></tr>`).join('') || `<tr><td colspan="9" class="empty">הייבט זיך אן ${fmtD(F.start)}</td></tr>`}
    </tbody></table></div>
   <div><h3>באצאלונגען צו די פאנדרעיזערס</h3>
    <table><thead><tr><th>טאג</th><th>סכום</th><th>צו וועמען</th><th>נאטיץ</th><th></th></tr></thead><tbody>
@@ -235,12 +262,12 @@ function vFund() {
 }
 function frPeriod(k) {
   const F = fundCalc(), p = F.periods[k]; if (!p) return;
-  const L = F.income.filter(i => i.d >= p.from && i.d <= p.to).sort((a, b) => a.d.localeCompare(b.d));
+  const L = F.income.filter(i => i.pk === p.k).sort((a, b) => a.d.localeCompare(b.d));
   modal(`<div class="row"><h2 style="margin:0">${fmtD(p.from)} – ${fmtD(p.to)}</h2><div class="spacer"></div><button class="btn ghost sm" onclick="closeM()">✕</button></div>
    <div class="row"><button class="btn ghost sm" onclick="xlsPeriod(${k})">⬇ Excel</button></div>
    <p class="sub">${p.count} באצאלונגען · ${money(p.income)}${p.ex ? ' · אן פראצענט: −' + money(p.ex) : ''}${p.exp ? ' · 🍽️ עקספענסעס: −' + money(p.exp) : ''} · ${F.pct}% = <b>${money(p.owed)}</b></p>
    <div class="scroll" style="max-height:60vh"><table><thead><tr><th>טאג</th><th>נאמען</th><th>סכום</th><th>${F.pct}%</th></tr></thead><tbody>
-   ${L.map(i => `<tr><td class="num">${fmtD(i.d)}</td><td>${i.code ? `<a class="name" onclick="closeM();openAcct(${i.code})">${esc(acctName(i.code))}</a>` : esc(i.note || 'אריינקומען')}</td><td class="num">${money(i.amt)}</td><td class="num">${money(i.amt * F.pct / 100)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">גארנישט</td></tr>'}
+   ${L.map(i => `<tr><td class="num">${fmtD(i.d)}${i.late ? ' <span class="tag ask" title="פון א פריערדיגע תקופה וואס איז שוין פארעכנט">שפעט</span>' : ''}</td><td>${i.code ? `<a class="name" onclick="closeM();openAcct(${i.code})">${esc(acctName(i.code))}</a>` : esc(i.note || 'אריינקומען')}</td><td class="num">${money(i.amt)}</td><td class="num">${money(i.amt * F.pct / 100)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">גארנישט</td></tr>'}
    </tbody></table></div>`);
 }
 function frForm(id) {
@@ -294,7 +321,7 @@ function donorRows(F, list) {
   return [['#', 'נאמען', 'English', 'טעלעפאן', 'וויפיל נדבות', 'סך הכל', F.pct + '%', 'טעג']].concat([...m.values()].sort((a, b) => b.t - a.t).map(o => { const a = o.code ? IDX.by.get(o.code) : null; return [o.code || '', a ? (a.h || a.n) : (o.note || 'אריינקומען'), a ? a.n : '', a && a.ph[0] ? a.ph[0][1] : '', o.n, r2(o.t), r2(o.t * F.pct / 100), o.dates.sort().join(', ')]; }));
 }
 function incomeRows(F, list) {
-  return [['טאג', 'טאג (אידיש)', '#', 'נאמען', 'English', 'סכום', F.pct + '%', 'פון']].concat(list.map(i => { const a = i.code ? IDX.by.get(i.code) : null; return [i.d, hebD(i.d), i.code || '', a ? (a.h || a.n) : (i.note || ''), a ? a.n : '', r2(i.amt), r2(i.amt * F.pct / 100), i.src === 'JLS' ? 'JLS' : 'מאנועל']; }));
+  return [['טאג', 'טאג (אידיש)', '#', 'נאמען', 'English', 'סכום', F.pct + '%', 'פון']].concat(list.map(i => { const a = i.code ? IDX.by.get(i.code) : null; return [i.d, hebD(i.d), i.code || '', a ? (a.h || a.n) : (i.note || ''), a ? a.n : '', r2(i.amt), r2(i.amt * F.pct / 100), i.src === 'JLS' ? (i.late ? 'JLS – שפעט אריין (פון א פארעכנטע תקופה)' : 'JLS') : 'מאנועל']; }));
 }
 function xlsFund() {
   const F = fundCalc();
@@ -309,7 +336,7 @@ function xlsFund() {
 }
 function xlsPeriod(k) {
   const F = fundCalc(), p = F.periods[k]; if (!p) return;
-  xlsx([{ name: p.from + ' - ' + p.to, rows: incomeRows(F, F.income.filter(i => i.d >= p.from && i.d <= p.to).sort((a, b) => a.d.localeCompare(b.d))) }], 'fundraising-' + p.from + '.xlsx');
+  xlsx([{ name: p.from + ' - ' + p.to, rows: incomeRows(F, F.income.filter(i => i.pk === p.k).sort((a, b) => a.d.localeCompare(b.d))) }], 'fundraising-' + p.from + '.xlsx');
 }
 function xlsShul(id) {
   const s = S.shul[id], L = Object.entries(S.acct).filter(([, st]) => st.shul === id).map(([c]) => +c).filter(c => IDX.by.has(c));
@@ -672,11 +699,11 @@ async function callSave() {
 
 // ---------- ✉️ e-mail to the office: checks for the fundraisers' percentage, per 2-week period ----------
 const FR_SUBJ_DEF = 'טשעקס פאר די פאנדרעיזערס – {from} ביז {to}: {amount}';
-const FR_BODY_DEF = 'שלום,\n\nביטע מאכט טשעקס פאר די פאנדרעיזערס פאר די 2 וואכן {from} ביז {to}:\n\nאריינגעקומען: {income} ({count} באצאלונגען)\nאן פראצענט: {exempt}\nדינער עקספענסעס: {expenses}\n{pct}% פאר די פאנדרעיזערס: {amount}\n\nשוין באצאלט פאר די 2 וואכן: {paid}\nסך הכל נאך שולדיג ביז היינט: {balance}\n\nבייגעלייגט איז אן Excel מיט די נדבנים און זייערע נדבות פון די 2 וואכן.\n\nא דאנק,\nYG Fund';
+const FR_BODY_DEF = 'שלום,\n\nביטע מאכט טשעקס פאר די פאנדרעיזערס פאר די 2 וואכן {from} ביז {to}:\n\nאריינגעקומען: {income} ({count} באצאלונגען){late}\nאן פראצענט: {exempt}\nדינער עקספענסעס: {expenses}\n{pct}% פאר די פאנדרעיזערס: {amount}\n\nשוין באצאלט פאר די 2 וואכן: {paid}\nסך הכל נאך שולדיג ביז היינט: {balance}\n\nבייגעלייגט איז אן Excel מיט די נדבנים און זייערע נדבות פון די 2 וואכן.\n\nא דאנק,\nYG Fund';
 const frMailWho = () => SET().frMailWho || ((TEAM.find(t => t.is_admin) || TEAM[0] || {}).name) || me;
 const frDay = s => HEB.fmtHeb(s) + ' (' + engD(s) + ')';
 function frFill(t, F, p) {
-  const v = { from: frDay(p.from), to: frDay(p.to), count: p.count, income: money(p.income), exempt: money(p.ex), expenses: money(p.exp || 0), pct: F.pct, amount: money(p.owed), paid: money(p.paid), balance: money(F.balance) };
+  const v = { from: frDay(p.from), to: frDay(p.to), count: p.count, income: money(p.income), exempt: money(p.ex), expenses: money(p.exp || 0), pct: F.pct, amount: money(p.owed), paid: money(p.paid), balance: money(F.balance), late: p.late ? '\nדערינען ' + money(p.late) + ' (' + p.lateN + ' באצאלונגען) מיט א דאטום פון פריער, וואס זענען ערשט שפעטער אריין אין JLS' : '' };
   return t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
 }
 function frMailForm(k) {
@@ -686,6 +713,7 @@ function frMailForm(k) {
   const s = SET(), sent = S.frmail[p.from];
   modal(`<h2>✉️ אימעיל צום אפיס – טשעקס פאר די פאנדרעיזערס</h2>
    <p class="sub">${fmtD(p.from)} – ${fmtD(p.to)} · אריינגעקומען ${money(p.income)} · ${F.pct}% = <b>${money(p.owed)}</b>${sent && sent.sent ? ` · <span class="tag ok">✉️ שוין געשיקט ${fmtD(sent.sent)}</span>` : ''}</p>
+   ${jlsFresh(p) ? '' : `<div class="box" style="background:#fdecea;border-color:#e57373">⚠️ JLS איז נאך נישט דערהיינטיגט נאך די 2 וואכן (לעצטע דערהיינטיגונג: ${JD && JD.importedAt ? engDT(JD.importedAt) : '—'}). דערהיינטיגט ערשט פון JLS, כדי אלע באצאלונגען זאלן זיין דערין.</div>`}
    <div class="grid2"><label class="f" style="grid-column:1/-1">צו (אפיס) – עטליכע מיט קאמעס<input id="fmt" style="direction:ltr" value="${esc(s.frOffice || '')}" placeholder="office@example.com"></label>
    <label class="f" style="grid-column:1/-1">CC – נאך אימעילס (אפציאנאל), עטליכע מיט קאמעס<input id="fmc" style="direction:ltr" value="${esc(s.frCc || '')}" placeholder="name@example.com, other@example.com"></label>
    <label class="f" style="grid-column:1/-1">סאבדזשעקט<input id="fms" value="${esc(frFill(s.frMailSubject || FR_SUBJ_DEF, F, p))}"></label>
@@ -698,19 +726,20 @@ async function frMailGo(k) {
   const okList = v => v.split(/[,;\s]+/).filter(Boolean).every(x => /^\S+@\S+\.\S+$/.test(x));
   if (!to || !okList(to)) { toast('⚠️ שרייבט דעם אימעיל פון אפיס'); return; }
   if (cc && !okList(cc)) { toast('⚠️ א CC אימעיל איז נישט ריכטיג'); return; }
+  if (!jlsFresh(p) && !confirm('JLS איז נאך נישט דערהיינטיגט נאך די 2 וואכן. פונדעסטוועגן שיקן?')) return;
   $('#fmgo').disabled = true;
   try {
     busy('שיקט...');
     let blob = null;
     if ($('#fmx').checked) {
-      const L = F.income.filter(i => i.d >= p.from && i.d <= p.to).sort((a, b) => a.d.localeCompare(b.d));
+      const L = F.income.filter(i => i.pk === p.k).sort((a, b) => a.d.localeCompare(b.d));
       blob = XLSX.make([
         { name: 'סך הכל', rows: [['', 'סכום'], ['פון', p.from], ['ביז', p.to], ['באצאלונגען', p.count], ['אריינגעקומען', r2(p.income)], ['אן פראצענט', r2(p.ex)], ['דינער עקספענסעס (אראפגערעכנט)', r2(p.exp || 0)], [F.pct + '% פאר די פאנדרעיזערס', r2(p.owed)], ['שוין באצאלט פאר די 2 וואכן', r2(p.paid)], ['נאך שולדיג ביז היינט', r2(F.balance)]], widths: [32, 18] },
         { name: 'נדבנים', rows: donorRows(F, L) },
         { name: 'באצאלונגען', rows: incomeRows(F, L) }]);
     }
     await mailSend(to, $('#fms').value.trim(), mailHtml($('#fmb').value), blob, 'Fundraisers-' + p.from + '-' + p.to + '.xlsx', 'fund-' + p.from, cc);
-    await emit('frmail', p.from, { sent: todayS(), to, cc, amount: r2(p.owed), by: me });
+    await emit('frmail', p.from, { sent: todayS(), to, cc, amount: r2(p.owed), by: me, nums: frNums(F, k), late: r2(p.late) });
     if (to !== (SET().frOffice || '') || cc !== (SET().frCc || '')) await emit('settings', 's', { frOffice: to, frCc: cc });
     for (const [id, x] of Object.entries(S.task)) if (x.fm && x.fm.from === p.from && !x.done) await emitTask(id, { done: true, doneAt: todayS() });
     busy(false); closeM(); render(); toast('✓ Sent to the office');
@@ -719,6 +748,7 @@ async function frMailGo(k) {
 // Every 2 weeks a to-do to send the office the e-mail for the 2 weeks that just ended (fixed id per period)
 async function ensureFundMailTask() {
   if (!JD) return;
+  await frSnapFix();
   const F = fundCalc(), n = F.periods.length; if (n < 2) return;
   const prev = F.periods[n - 2], id = 'frmail-' + prev.from;
   if (S.task[id] || (S.frmail[prev.from] || {}).sent || SET().frAuto) return;   // with automatic sending no reminder is needed

@@ -105,7 +105,7 @@ async function histDel(id) {
   toast('✓ Deleted'); histBack();
 }
 async function emit(k, id, p) {
-  // v1.99 (owner): a new note belongs to the area it was written in, so tuition and fundraising notes stay apart
+  // v2.00 (owner): a new note belongs to the area it was written in, so tuition and fundraising notes stay apart
   if (k === 'hist' && p && p.code && !p.area && !S.hist[String(id)]) p = Object.assign({ area: AREA === 'tu' ? 'tu' : 'fund' }, p);
   const ev = { k, id: String(id), p, by: me, at: new Date().toISOString() };
   applyEvent(ev);
@@ -405,7 +405,7 @@ function whoSel(onch, cur) {
 }
 async function assign(code, v) { await emit('acct', code, asgP(v ? [v, ...acctWhos(S.acct[code]).filter(x => x !== v)] : [])); counts(); toast(v ? '✓ ' + v + ' וועט קאלן ' + acctName(+code) : 'נישט צוגעטיילט'); }
 async function assignTask(id, v) { await emitTask(id, { who: v }); counts(); toast('✓'); }
-// v1.99 (owner): tuition shows nothing from fundraising. Notes carry `area`; old ones without it count as fundraising
+// v2.00 (owner): tuition shows nothing from fundraising. Notes carry `area`; old ones without it count as fundraising
 // when they clearly are (receipts, fund statements, ask results, pledge calls, one-time donor marks), else they show in both.
 const HIST_FUND = /^(✉️ רעסיט|📄 סטעיטמענט געשיקט|פלעדזש קאל|אפגעשטופט אויף|🚫 אנגעצייכנט אלס איינמאליגע)/;
 const histArea = h => h.area || (h.res || HIST_FUND.test(String(h.text || '')) ? 'fund' : '');
