@@ -328,7 +328,7 @@ function stLedger(r) {
   while (rows.length > STMT_MAXROWS) { const e = rows.shift(); old += e.ch - e.pay; }   // too many lines: the oldest go into the old balance
   let run = old; rows.forEach(e => { run += e.ch - e.pay; e.bal = run; });
   const firstD = rows.length ? rows[0].d : from;
-  const byCamp = {}; all.forEach(c => { if (c[5] > 0.009) byCamp[c[6]] = (byCamp[c[6]] || 0) + c[5]; });
+  const byCamp = {}; P.forEach(c => { if (c[5] > 0.009) byCamp[c[6]] = (byCamp[c[6]] || 0) + c[5]; });
   const later = all.reduce((s, c) => s + (c[5] > 0.009 ? c[5] : 0), 0);
   return { old, oldD: addDays(firstD < from ? firstD : from, -1), rows, now: run, later, byCamp };
 }
@@ -349,7 +349,7 @@ function stPage(r) {
     ${L.rows.map(e => `<tr${e.pay ? ' class="py"' : ''}><td class="r">${e.d ? HEB.fmtHeb(e.d) : ''}</td><td>${e.d ? engD(e.d) : ''}</td><td>${esc(e.ref)}</td><td class="r">${esc(e.desc)}</td><td>${e.ch ? m$(e.ch) : ''}</td><td>${e.pay ? m$(e.pay) : ''}</td><td>${m$(e.bal)}</td></tr>`).join('')}
    </tbody><tfoot><tr><td colspan="6" class="r">ביז יעצט · Balance due now</td><td><b>${m$(L.now)}</b></td></tr></tfoot></table>
    <div class="fsbox">${camps.map(([c, v]) => `<div class="cb"><div class="r">${esc(JD.campaigns[c] || '#' + c)}</div><b>${m$(v)}</b></div>`).join('')}
-    <div class="cb tot"><div>Total Balance · סך הכל חוב</div><b>${m$(L.later)}</b></div></div>
+    <div class="cb tot"><div>Total Balance · סך הכל חוב</div><b>${m$(L.now)}</b></div></div>
    ${(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF) ? `<div class="fscall">📞 ${esc(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF).replace(/\n/g, '<br>').replace(/(\d{3}-\d{3}-\d{4})/g, '<bdi dir="ltr"><b>$1</b></bdi>').replace(/\*\*(.+?)\*\*/g, '<b class="nm">$1</b>')}</div>` : ''}
    ${s.stmtSlip === false ? `<div class="ft">Please make checks payable to <b>Yeshivas Maharit Satmar</b> · P.O. Box 1367 · Monroe NY 10949 · ID #45-4099550</div>` : `<div class="slip">
     <div class="cut"><span>✂</span> ${esc(s.stmtSlipTop || STMT_SLIP_DEF)} <span>✂</span></div>
