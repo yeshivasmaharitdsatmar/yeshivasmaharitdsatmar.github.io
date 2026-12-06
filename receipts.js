@@ -308,6 +308,8 @@ function stHead() {
 const STMT_SLIP_DEF = 'ביטע אויסשניידן און צוריקשיקן מיט אייער באצאלונג';
 const STMT_PAY_DEF = 'פראגעס? רופט די אפיס: 845-782-1380';
 const STMT_MAXROWS = 13;
+// the call box under the totals; the real names/phones live only in setting stmtBox (the repo is public)
+const STMT_BOX_DEF = 'צו אפנעמען אייער נדבה אדער פאר סיי וועלכע פראגע רופט די אפיס 845-782-1380';
 function stFrom() { return (ui.st && ui.st.from) || HEB.toGreg(curHY(), 'Tishri', 1) || todayS().slice(0, 4) + '-01-01'; }
 function stLedger(r) {
   const st = ui.st || {}, eom = iso(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)), from = stFrom();
@@ -349,6 +351,7 @@ function stPage(r) {
     ${L.later > L.now + 0.005 ? `<tr class="lt"><td colspan="6" class="r">מיט די שפעטערדיגע פלעדזשעס · Including future pledges</td><td>${m$(L.later)}</td></tr>` : ''}</tfoot></table>
    <div class="fsbox">${camps.map(([c, v]) => `<div class="cb"><div class="r">${esc(JD.campaigns[c] || '#' + c)}</div><b>${m$(v)}</b></div>`).join('')}
     <div class="cb tot"><div>Total Balance · סך הכל חוב</div><b>${m$(L.later)}</b></div></div>
+   ${(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF) ? `<div class="fscall">📞 ${esc(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF).replace(/\n/g, '<br>').replace(/(\d{3}-\d{3}-\d{4})/g, '<bdi dir="ltr"><b>$1</b></bdi>')}</div>` : ''}
    ${s.stmtSlip === false ? `<div class="ft">Please make checks payable to <b>Yeshivas Maharit Satmar</b> · P.O. Box 1367 · Monroe NY 10949 · ID #45-4099550</div>` : `<div class="slip">
     <div class="cut"><span>✂</span> ${esc(s.stmtSlipTop || STMT_SLIP_DEF)} <span>✂</span></div>
     <div class="sg"><div class="sr"><div class="hn">${esc(a.h || a.n)}</div><div class="en">${esc(a.h ? a.n : '')}</div><div class="acc">Account #: ${r.c}</div>
@@ -368,6 +371,7 @@ const fsCss = () => `<style>@font-face{font-family:'BA Franknatan';src:url(${SIT
 .fsbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:.1in;direction:rtl;font-size:8.5pt}.fsbox .cb{flex:1 1 0;min-width:1.05in;border:1px solid #e6d9df;border-radius:5px;padding:3px 6px;text-align:center}
 .fsbox .cb .r{font-family:'Frank Ruhl Libre',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fsbox .cb b{font-size:10.5pt}.fsbox .cb.tot{background:#660033;color:#fff;border-color:#660033}.fsbox .cb.tot b{font-size:12pt}
 .fsnote{margin-top:.1in;font-family:'Frank Ruhl Libre',serif;font-size:10pt;line-height:1.45;direction:rtl;text-align:right}
+.fscall{margin:.22in auto 0;max-width:6in;border:2px solid #b8894a;border-radius:10px;background:#fbf6ee;padding:10px 16px;text-align:center;font-family:'Frank Ruhl Libre',serif;font-size:12pt;line-height:1.6;direction:rtl;color:#3d2a33}
 .slip{position:absolute;left:.7in;right:.7in;bottom:.45in;height:2.25in;z-index:1}.slip .cut{border-top:2px dashed #888;text-align:center;font-size:9pt;color:#555;padding-top:2px;direction:rtl;font-family:'Frank Ruhl Libre',serif}.slip .cut span{font-size:12pt}
 .slip .sg{display:grid;grid-template-columns:1fr 1.25fr;gap:14px;direction:rtl;margin-top:6px;border:1.5px solid #660033;border-radius:8px;padding:8px 12px;font-size:9pt}
 .slip .sr{direction:rtl;text-align:right;line-height:1.45}.slip .sr .hn{font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:14pt}.slip .sr .en{direction:ltr;text-align:right}.slip .sr .acc{direction:ltr;text-align:right;font-weight:700}
@@ -432,10 +436,11 @@ function stSettings() {
   modal(`<div dir="ltr" style="text-align:left"><h2>⚙️ Statement text</h2>
    <label class="f">Top line (before the name)<input id="stt" dir="rtl" value="${esc(s.stmtTitle || 'לכבוד ידידינו החשוב')}"></label>
    <label class="f" style="margin-top:10px">The letter<textarea id="stx" dir="rtl" rows="6">${esc(s.stmtText || STMT_TEXT_DEF)}</textarea></label>
+   <label class="f" style="margin-top:10px">Call box on the statement (empty = none)<textarea id="stbx" dir="rtl" rows="3">${esc(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF)}</textarea></label>
    <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px"><input type="checkbox" id="stlh" ${stLH() ? 'checked' : ''}> Print on the letterhead (also tuition statements)</label>
    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="stSaveSet()">Save</button></div></div>`, 'narrow');
 }
-async function stSaveSet() { await emit('settings', 's', { stmtTitle: $('#stt').value.trim(), stmtText: $('#stx').value.trim(), stmtLH: $('#stlh').checked }); closeM(); render(); toast('✓ Saved'); }
+async function stSaveSet() { await emit('settings', 's', { stmtTitle: $('#stt').value.trim(), stmtText: $('#stx').value.trim(), stmtLH: $('#stlh').checked, stmtBox: $('#stbx').value.trim() }); closeM(); render(); toast('✓ Saved'); }
 
 // ---------- ✉️ e-mail receipts (PDF attachment, sent by the Supabase function "email") ----------
 const MAIL_SUBJ_DEF = 'קבלה – Yeshivas Maharit Satmar – {amount}';
