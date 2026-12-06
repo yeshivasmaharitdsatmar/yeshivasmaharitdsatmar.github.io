@@ -14,6 +14,7 @@ const fmtD = s => { if (!s) return '—'; if (calPref() === 'heb' && s >= '1900'
 const validD = s => s && s >= '1990-01-01' && s <= '2100-01-01';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+// 🧾 v2.04 (owner): fund statements rebuilt like a JLS statement – ledger with running balance, campaign boxes, call box, tear-off slip
 // 📋 v2.03 (owner): clicking a JLS account number (.acode / .accode) copies it and pops up "copy" for a moment
 function codeCopy(el, ev) {
   const n = (el.textContent.match(/\d+/) || [''])[0]; if (!n) return;
