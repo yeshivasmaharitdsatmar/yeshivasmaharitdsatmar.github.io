@@ -347,8 +347,7 @@ function stPage(r) {
    <table class="fsl"><thead><tr><th>יום</th><th>Date</th><th>Ref</th><th>באשרייבונג · Note</th><th>Debit · חוב</th><th>Credit · באצאלט</th><th>Balance</th></tr></thead><tbody>
     ${Math.abs(L.old) > 0.005 ? `<tr class="old"><td class="r">${HEB.fmtHeb(L.oldD)}</td><td>${engD(L.oldD)}</td><td></td><td class="r"><b>חוב ישן - Previous Balance</b></td><td>${m$(L.old)}</td><td></td><td>${m$(L.old)}</td></tr>` : ''}
     ${L.rows.map(e => `<tr${e.pay ? ' class="py"' : ''}><td class="r">${e.d ? HEB.fmtHeb(e.d) : ''}</td><td>${e.d ? engD(e.d) : ''}</td><td>${esc(e.ref)}</td><td class="r">${esc(e.desc)}</td><td>${e.ch ? m$(e.ch) : ''}</td><td>${e.pay ? m$(e.pay) : ''}</td><td>${m$(e.bal)}</td></tr>`).join('')}
-   </tbody><tfoot><tr><td colspan="6" class="r">ביז יעצט · Balance due now</td><td><b>${m$(L.now)}</b></td></tr>
-    ${L.later > L.now + 0.005 ? `<tr class="lt"><td colspan="6" class="r">מיט די שפעטערדיגע פלעדזשעס · Including future pledges</td><td>${m$(L.later)}</td></tr>` : ''}</tfoot></table>
+   </tbody><tfoot><tr><td colspan="6" class="r">ביז יעצט · Balance due now</td><td><b>${m$(L.now)}</b></td></tr></tfoot></table>
    <div class="fsbox">${camps.map(([c, v]) => `<div class="cb"><div class="r">${esc(JD.campaigns[c] || '#' + c)}</div><b>${m$(v)}</b></div>`).join('')}
     <div class="cb tot"><div>Total Balance · סך הכל חוב</div><b>${m$(L.later)}</b></div></div>
    ${(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF) ? `<div class="fscall">📞 ${esc(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF).replace(/\n/g, '<br>').replace(/(\d{3}-\d{3}-\d{4})/g, '<bdi dir="ltr"><b>$1</b></bdi>').replace(/\*\*(.+?)\*\*/g, '<b class="nm">$1</b>')}</div>` : ''}
