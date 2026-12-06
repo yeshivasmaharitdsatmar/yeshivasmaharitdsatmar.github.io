@@ -351,7 +351,7 @@ function stPage(r) {
    </tbody><tfoot><tr><td colspan="6" class="r">ביז יעצט · Balance due now</td><td><b>${m$(L.now)}</b></td></tr></tfoot></table>
    <div class="fsbox">${camps.map(([c, v]) => `<div class="cb"><div class="r">${esc(JD.campaigns[c] || '#' + c)}</div><b>${m$(v)}</b></div>`).join('')}
     <div class="cb tot"><div>Total Balance · סך הכל חוב</div><b>${m$(L.now)}</b></div></div>
-   ${(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF) ? `<div class="fscall"><span class="ic">☎</span>${esc(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF).replace(/\n/g, '<br>').replace(/(\d{3}-\d{3}-\d{4})/g, '<bdi dir="ltr" class="ph">$1</bdi>').replace(/\*\*(.+?)\*\*/g, '<b class="nm">$1</b>')}</div>` : ''}
+   ${(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF) ? `<div class="fscall"><span class="ic">☎</span>${esc(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF).replace(/\n/g, '<br>').replace(/(\d{3}-\d{3}-\d{4})/g, '<bdi dir="ltr" class="ph">$1</bdi>').replace(/\*\*(.+?)\*\*/g, '<b class="nm">$1</b>').replace(/\s*\|\|\s*/g, '<i class="sep"></i>')}</div>` : ''}
    ${s.stmtSlip === false ? `<div class="ft">Please make checks payable to <b>Yeshivas Maharit Satmar</b> · P.O. Box 1367 · Monroe NY 10949 · ID #45-4099550</div>` : `<div class="slip">
     <div class="cut"><span>✂</span> ${esc(s.stmtSlipTop || STMT_SLIP_DEF)} <span>✂</span></div>
     <div class="sg"><div class="sr"><div class="hn">${esc(a.h || a.n)}</div><div class="en">${esc(a.h ? a.n : '')}</div><div class="acc">Account #: ${r.c}</div>
@@ -372,6 +372,7 @@ const fsCss = () => `<style>@font-face{font-family:'BA Franknatan';src:url(${SIT
 .fsbox .cb .r{font-family:'Frank Ruhl Libre',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fsbox .cb b{font-size:10.5pt}.fsbox .cb.tot{background:#4a3a42;color:#fff;border-color:#4a3a42}.fsbox .cb.tot b{font-size:12pt}
 .fsnote{margin-top:.1in;font-family:'Frank Ruhl Libre',serif;font-size:10pt;line-height:1.45;direction:rtl;text-align:right}
 .fscall{position:relative;margin:.2in auto 0;max-width:6.5in;border:3px double #b47448;border-radius:12px;background:linear-gradient(180deg,#fdfaf6,#f5ece3);padding:13px 18px 6px;text-align:center;font-family:'Frank Ruhl Libre',serif;font-size:11.5pt;line-height:1.9;direction:rtl;color:#4a3a42;box-shadow:0 0 0 1px #4a3a42 inset}.fscall .ic{position:absolute;top:-15px;left:50%;transform:translateX(-50%);width:28px;height:28px;line-height:26px;border-radius:50%;background:#4a3a42;color:#e7c08f;border:2px solid #b47448;font-size:14pt}.fscall .ph{color:#9a5f33;font-weight:700;font-size:11.5pt;margin:0 3px;letter-spacing:.3px;white-space:nowrap}
+.fscall .sep{display:inline-block;width:1.5px;height:28px;background:linear-gradient(180deg,transparent,#b47448 25%,#b47448 75%,transparent);margin:0 18px;vertical-align:middle;position:relative}.fscall .sep:before{content:'';position:absolute;left:-3px;top:10.5px;width:6px;height:6px;background:#b47448;transform:rotate(45deg)}
 .fscall b.nm{font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-weight:normal;font-size:13pt;color:#2e2228}
 .slip{position:absolute;left:.7in;right:.7in;bottom:.45in;height:2.25in;z-index:1}.slip .cut{border-top:2px dashed #b47448;text-align:center;font-size:9pt;color:#555;padding-top:2px;direction:rtl;font-family:'Frank Ruhl Libre',serif}.slip .cut span{font-size:12pt}
 .slip .sg{display:grid;grid-template-columns:1fr 1.25fr;gap:14px;direction:rtl;margin-top:6px;border:1.5px solid #4a3a42;border-radius:8px;padding:8px 12px;font-size:9pt}
@@ -438,7 +439,7 @@ function stSettings() {
   modal(`<div dir="ltr" style="text-align:left"><h2>⚙️ Statement text</h2>
    <label class="f">Top line (before the name)<input id="stt" dir="rtl" value="${esc(s.stmtTitle || 'לכבוד ידידינו החשוב')}"></label>
    <label class="f" style="margin-top:10px">The letter<textarea id="stx" dir="rtl" rows="6">${esc(s.stmtText || STMT_TEXT_DEF)}</textarea></label>
-   <label class="f" style="margin-top:10px">Call box on the statement (empty = none; **name** = dark)<textarea id="stbx" dir="rtl" rows="3">${esc(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF)}</textarea></label>
+   <label class="f" style="margin-top:10px">Call box on the statement (empty = none; **name** = dark; || = a small line between names)<textarea id="stbx" dir="rtl" rows="3">${esc(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF)}</textarea></label>
    <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px"><input type="checkbox" id="stlh" ${stLH() ? 'checked' : ''}> Print on the letterhead (also tuition statements)</label>
    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="stSaveSet()">Save</button></div></div>`, 'narrow');
 }
