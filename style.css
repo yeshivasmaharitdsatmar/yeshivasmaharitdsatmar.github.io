@@ -522,3 +522,4 @@ tr.tot td{background:#f4f6fa;border-top:2px solid var(--navy)}
 .fltwhere{background:#fff6e0;border:1px solid #e8c77a;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:13.5px}
 .fltwhere label{display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:700}
 .cmwide{display:inline-flex;gap:6px;align-items:center;background:#fff6e0;border:1px solid #e8c77a;border-radius:8px;padding:2px 8px;font-size:12.5px}
+.cmkin{font-size:13px;margin-top:3px}   /* v2.11: father / father-in-law under the name in Calling mode */
