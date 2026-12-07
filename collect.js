@@ -216,6 +216,17 @@ function colCm(tab) {
   const codes = cmSort(L.map(r => r.code)), dn = new Set(L.filter(r => r.done).map(r => r.code));
   return { tab, codes, i: Math.max(0, codes.findIndex(c => !dn.has(c))) };
 }
+// v2.10 (owner): a UDF / campaign filter on a call list (not "אלע אקאונטס" or a report) only narrows that list –
+// people with the JLS flag who are not on it were missing. Warn and offer the same filter on every account.
+function cmWideHint(tab) {
+  if (colArea() !== 'fund' || tab === 'every' || tab === 'sel' || String(tab).startsWith('jr:')) return '';
+  const f = fltOf(cmFltKey(tab)); if (!(f.udf || f.notCamp || f.gaveCamp)) return '';
+  return `<span class="cmwide">⚠️ נאר פון "${esc(colSrcName(tab))}" <button class="btn gold sm" onclick="cmToEvery('${tab}')">🌐 Search all accounts</button></span>`;
+}
+function cmToEvery(tab) {
+  const f = Object.assign({}, fltOf(cmFltKey(tab)));
+  ui.flt['cm-every'] = f; fltPersist('cm-every', f); colStart('every');
+}
 const cmTabKey = () => 'yg_cmtab_' + colArea();
 function colStart(tab, i) {
   const cm = colCm(tab);
@@ -243,7 +254,7 @@ function vCalling() {
   }
   const cm = ui.cm, codes = cm.codes;
   if (!codes.length) {   // nobody (maybe because of the filter): keep the bar, so the list or the filter can be changed
-    $('#main').innerHTML = `<div class="cmbar"><b>📞 Calling mode</b>${colSrcSel(cm.tab)}${cm.tab !== 'sel' ? fltBar(cmFltKey(cm.tab), `colStart('${cm.tab}')`) : ''}${cmSearchBox()}</div><div class="empty">🎉 גארנישט צו קאלן${cm.tab !== 'sel' && fltActive(cmFltKey(cm.tab)) ? ' – דער 🔎 פילטער לאזט נישט קיינעם' : ''}</div>`;
+    $('#main').innerHTML = `<div class="cmbar"><b>📞 Calling mode</b>${colSrcSel(cm.tab)}${cm.tab !== 'sel' ? fltBar(cmFltKey(cm.tab), `colStart('${cm.tab}')`) : ''}${cmWideHint(cm.tab)}${cmSearchBox()}</div><div class="empty">🎉 גארנישט צו קאלן${cm.tab !== 'sel' && fltActive(cmFltKey(cm.tab)) ? ' – דער 🔎 פילטער לאזט נישט קיינעם' : ''}</div>`;
     cmSearchInit();
     return;
   }
@@ -265,7 +276,7 @@ function vCalling() {
   }
   const last = r.last || (r.f ? r.f.last : '');
   const isJr = String(cm.tab).startsWith('jr:');
-  $('#main').innerHTML = `<div class="cmbar"><b>📞 Calling mode</b>${colArea() === 'tu' && cm.tab !== 'sel' ? tuScopeChips(`colStart('${cm.tab}')`) : ''} ${colSrcSel(cm.tab)}${cm.tab !== 'sel' ? fltBar(cmFltKey(cm.tab), `colStart('${cm.tab}')`) : ''}${cmSearchBox()}<span><b>${doneN}</b> פון ${codes.length} געטון</span>
+  $('#main').innerHTML = `<div class="cmbar"><b>📞 Calling mode</b>${colArea() === 'tu' && cm.tab !== 'sel' ? tuScopeChips(`colStart('${cm.tab}')`) : ''} ${colSrcSel(cm.tab)}${cm.tab !== 'sel' ? fltBar(cmFltKey(cm.tab), `colStart('${cm.tab}')`) : ''}${cmWideHint(cm.tab)}${cmSearchBox()}<span><b>${doneN}</b> פון ${codes.length} געטון</span>
      <div class="cmprog"><i style="width:${doneN / codes.length * 100}%"></i></div>
      <button class="btn ghost sm" onclick="ui.cm.i--;vCalling()" ${cm.i ? '' : 'disabled'}>› Previous</button><span>${cm.i + 1} פון ${codes.length}</span><button class="btn ghost sm" onclick="ui.cm.i++;vCalling()" ${cm.i < codes.length - 1 ? '' : 'disabled'}>Next ‹</button></div>
    <div class="cmgrid">
