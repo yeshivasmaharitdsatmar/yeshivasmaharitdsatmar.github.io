@@ -304,10 +304,10 @@ function cmSearchList(q) {
   q = q.trim().toLowerCase(); if (!q) return [];
   const V = qVars(q), num = /^#?\d+$/.test(q) ? +q.replace('#', '') : 0;
   const inList = new Set(ui.cm ? ui.cm.codes : []);
-  let pool = JD.accounts;
-  if (colArea() === 'tu' && TU && !TU.missing) { const fam = new Set(tuCalc().L.map(f => f.code)); pool = pool.filter(a => fam.has(a.c)); }
+  // owner (v2.08): only the people of the list / 🔎 filter now open in Calling mode, not every account
+  const pool = [...inList].map(c => IDX.by.get(c)).filter(Boolean);
   const L = pool.filter(a => (num && a.c === num) || qHit(V, a._s));
-  L.sort((x, y) => (y.c === num) - (x.c === num) || inList.has(y.c) - inList.has(x.c) || (x._k || '').localeCompare(y._k || '', 'he'));
+  L.sort((x, y) => (y.c === num) - (x.c === num) || (x._k || '').localeCompare(y._k || '', 'he'));
   return L.slice(0, 12).map(a => ({ c: a.c, a, on: inList.has(a.c) }));
 }
 function cmSearchInit() {
@@ -315,7 +315,7 @@ function cmSearchInit() {
   let tm;
   const show = () => {
     const L = cmSearchList(qi.value);
-    box.innerHTML = !qi.value.trim() ? '' : L.length ? L.map(x => `<div class="cmqi" onmousedown="cmPick(${x.c})"><b>${esc(x.a.h || x.a.n)}</b> <small>${esc(x.a.h ? x.a.n : '')} · <span class="acode">#${x.c}</span>${x.a.ph && x.a.ph[0] ? ' · <span dir="ltr" class="phn">' + esc(x.a.ph[0][1]) + '</span>' : ''}</small>${x.on ? ' <span class="tag custom">אין דער ליסטע</span>' : ''}${whoLine(x.c)}</div>`).join('') : '<div class="cmqi dim">גארנישט געטראפן</div>';
+    box.innerHTML = !qi.value.trim() ? '' : L.length ? L.map(x => `<div class="cmqi" onmousedown="cmPick(${x.c})"><b>${esc(x.a.h || x.a.n)}</b> <small>${esc(x.a.h ? x.a.n : '')} · <span class="acode">#${x.c}</span>${x.a.ph && x.a.ph[0] ? ' · <span dir="ltr" class="phn">' + esc(x.a.ph[0][1]) + '</span>' : ''}</small>${whoLine(x.c)}</div>`).join('') : '<div class="cmqi dim">גארנישט געטראפן אין דער ליסטע</div>';
     box.classList.toggle('on', !!qi.value.trim());
   };
   qi.oninput = () => { clearTimeout(tm); tm = setTimeout(show, 200); };
