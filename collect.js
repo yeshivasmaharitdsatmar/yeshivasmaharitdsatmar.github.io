@@ -193,16 +193,28 @@ function colSrcSel(cur) {
 // Calling mode has its OWN 🔎 filter per list ('cm-<list>'), separate from the list pages ('col-<tab>', 'jr') –
 // owner (v1.31): a filter made (and kept) in Calling mode must not change "קאלן היינט" itself, and the other way round.
 const cmFltKey = tab => 'cm-' + tab;
+// Calling mode list in A-B order by last name, then first name (owner, v2.07). Titles (words with ' or ", like
+// ר' / הרה"ח / הרב) are skipped so the first name decides; English-only names come after the Hebrew ones.
+function cmKey(c) {
+  const a = IDX.by.get(+c); if (!a) return '2';
+  const lh = a.lh || (a.h ? a.h.trim().split(/\s+/).pop() : '');
+  if (!lh) return '1' + (a.ln || a.n || '').toLowerCase() + ' ' + (a.n || '').toLowerCase();
+  const w = String(a.h || '').trim().split(/\s+/).filter(x => x && !/['"׳״]/.test(x) && !/^(הרב|הרה|הר|ר|מו|מוה)$/.test(x));
+  const i = w.lastIndexOf(lh); if (i >= 0) w.splice(i, 1);
+  return '0' + lh + '\u0001' + w.join(' ');
+}
+const cmSort = C => { const K = new Map(C.map(c => [c, cmKey(c)])); return C.slice().sort((x, y) => K.get(x).localeCompare(K.get(y), 'he') || x - y); };
 function colCm(tab) {
   const t = todayS();
   if (String(tab).startsWith('jr:')) {   // a report: everybody on it, those reached today at the end
     const d = jrDefs().find(x => 'jr:' + x.id === tab); if (!d) return null;
-    const C = fltCodes(cmFltKey(tab), jrRun(d).map(a => a.c)).filter(c => !colSt(c).ign), done = c => (colSt(c).outAt || '').slice(0, 10) === t;
+    const C = cmSort(fltCodes(cmFltKey(tab), jrRun(d).map(a => a.c)).filter(c => !colSt(c).ign)), done = c => (colSt(c).outAt || '').slice(0, 10) === t;
     return { tab, codes: C.filter(c => !done(c)).concat(C.filter(done)), i: 0 };
   }
   if (tab === 'every' && !fltActive(cmFltKey(tab))) { toast('🔎 שטעלט ערשט א פילטער – עס זענען ' + JD.accounts.length.toLocaleString() + ' אקאונטס'); return { tab, codes: [], i: 0 }; }
   const L = fltRows(cmFltKey(tab), colTabRows(tab), r => r.code).filter(r => tab === 'ign' || !(r.s || colSt(r.code)).ign);
-  return { tab, codes: L.map(r => r.code), i: Math.max(0, L.findIndex(r => !r.done)) };
+  const codes = cmSort(L.map(r => r.code)), dn = new Set(L.filter(r => r.done).map(r => r.code));
+  return { tab, codes, i: Math.max(0, codes.findIndex(c => !dn.has(c))) };
 }
 const cmTabKey = () => 'yg_cmtab_' + colArea();
 function colStart(tab, i) {
@@ -414,7 +426,7 @@ function bulkNote(k) {
 }
 function bulkCall(k) {
   const C = selCodes(k).filter(c => IDX.by.has(c)); if (!C.length) return;
-  ui.cm = { tab: 'sel', codes: C, i: 0 }; view = 'calling'; render();
+  ui.cm = { tab: 'sel', codes: cmSort(C), i: 0 }; view = 'calling'; render();
 }
 
 // ---------- ✅ "נגמר מלאכתו" (v1.24): everything finished in the last 2 days, in this area ----------
