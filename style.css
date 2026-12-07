@@ -491,8 +491,8 @@ tr.tot td{background:#f4f6fa;border-top:2px solid var(--navy)}
 .acstats .s-red{border-right-color:var(--red);background:#fff7f6}.acstats .s-red b{color:var(--red)}
 .acstats .s-ok{border-right-color:#9bb7a5}
 .acstats .s-gold{border-right-color:var(--gold)}
-.acctwin .acctabs{border-bottom:2px solid var(--navy);gap:3px;margin:16px 22px 14px}
-.acctwin .acctabs button{background:#fff;border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;color:var(--navy2);font-size:13px;padding:8px 10px}
+.acctwin .acctabs{border-bottom:2px solid var(--navy);gap:2px;margin:16px 22px 14px}
+.acctwin .acctabs button{background:#fff;border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;color:var(--navy2);font-size:12.5px;padding:8px 7px}
 .acctwin .acctabs button:hover{background:#eef2f9}
 .acctwin .acctabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .acctwin .box{background:#fff;border:none;border-radius:12px;box-shadow:0 2px 10px rgba(20,40,75,.07);border-top:4px solid var(--line)}
