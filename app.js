@@ -14,7 +14,7 @@ const fmtD = s => { if (!s) return '—'; if (calPref() === 'heb' && s >= '1900'
 const validD = s => s && s >= '1990-01-01' && s <= '2100-01-01';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
-// 🧾 v2.09 (owner): fund statements rebuilt like a JLS statement – ledger with running balance, campaign boxes, call box, tear-off slip
+// 🧾 v2.10 (owner): fund statements rebuilt like a JLS statement – ledger with running balance, campaign boxes, call box, tear-off slip
 // 📋 v2.03 (owner): clicking a JLS account number (.acode / .accode) copies it and pops up "copy" for a moment
 function codeCopy(el, ev) {
   const n = (el.textContent.match(/\d+/) || [''])[0]; if (!n) return;
@@ -200,7 +200,7 @@ function buildIndex() {
   });
   pl.forEach(g => g.list.sort((a, b) => (b[2] || '').localeCompare(a[2] || '')));
   // 🔗 linked accounts (v1.95, JLS MKurivLink): f = his father, fl = his father-in-law, k = sons, sl = sons-in-law
-  // v2.09: o = other links of this account [code, JLS word], ro = accounts that link to this one with another word
+  // v2.10: o = other links of this account [code, JLS word], ro = accounts that link to this one with another word
   const lk = new Map(), L = c => lk.get(c) || lk.set(c, { f: [], fl: [], k: [], sl: [], o: [], ro: [] }).get(c);
   (JD.links || []).forEach(([c, r, t, w]) => { if (t === 1) { L(c).f.push(r); L(r).k.push(c); } else if (t === 2) { L(c).fl.push(r); L(r).sl.push(c); } else if (t === 3) { L(c).o.push([r, w || '']); L(r).ro.push([c, w || '']); } });
   IDX = { by, yg, pl, lk };
@@ -829,11 +829,11 @@ function acctTabGo(k) {
 // one linked person: Hebrew name bold (click = open his account), English small, #code, YG total, phone
 function acctLinkRow(c, w) {
   const a = IDX.by.get(c); if (!a) return '';
-  // v2.01 (owner): only the name, clickable to his account – no totals, phone or address; w = JLS's word for the link (v2.09)
+  // v2.01 (owner): only the name, clickable to his account – no totals, phone or address; w = JLS's word for the link (v2.10)
   return `<div class="lkrow">${w ? `<span class="tag gray">${esc(w)}</span> ` : ''}<a class="name" onclick="openAcct(${c})">${esc(a.h || a.n)}</a> <span class="heb dim">${esc(a.h ? a.n : '')}</span></div>`;
 }
 const LK0 = { f: [], fl: [], k: [], sl: [], o: [], ro: [] };
-// brothers (v2.09) = other sons of the same father in JLS
+// brothers (v2.10) = other sons of the same father in JLS
 function acctBros(code) {
   const L = (IDX.lk && IDX.lk.get(code)) || LK0, S2 = new Set();
   L.f.forEach(f => ((IDX.lk.get(f) || LK0).k).forEach(c => { if (c !== code) S2.add(c); }));
@@ -858,7 +858,7 @@ function openAcct(code) {
     .sort((x, y) => (y.d || '').localeCompare(x.d || ''));
   const tasks = Object.entries(S.task).filter(([, x]) => +x.code === code && taskVisible(x)).sort((x, y) => (x[1].done ? 1 : 0) - (y[1].done ? 1 : 0) || (x[1].due || '').localeCompare(y[1].due || ''));
   const L = (IDX.lk && IDX.lk.get(code)) || LK0, nLk = L.f.length + L.fl.length + L.k.length + L.sl.length + acctBros(code).length + (L.o || []).length + (L.ro || []).filter(([c]) => !(L.o || []).some(o => o[0] === c)).length;
-  // v2.09: UDF values (JLS MAInfo, Add. Info) and campaigns of other companies (JD.camphits, last ~4 years)
+  // v2.10: UDF values (JLS MAInfo, Add. Info) and campaigns of other companies (JD.camphits, last ~4 years)
   const udf = (JD.udf || []).filter(u => u[0] === code);
   const coNm = n => (JD.coNames || {})[n] || (+n === +JD.company ? JD.companyName : n ? 'קאמפאני #' + n : '—');
   const oc = (JD.camphits || []).filter(h => h[1] === code && !(JD.campCo && +JD.campCo[h[0]] === +JD.company) && !((g ? g.list : []).some(x => +x[6] === h[0]) || (p ? p.list : []).some(x => +x[6] === h[0])))
@@ -881,7 +881,7 @@ function openAcct(code) {
     ['add', '➕ Additional Info' + (udf.length ? ' (' + udf.length + ')' : '')],
     ['tasks', '✅ Tasks (' + tasks.filter(t => !t[1].done).length + ')']];
   if (!tabs.some(t => t[0] === acctTab)) acctTab = 'gen';
-  // All Info (v2.09, like JLS): every pledge and payment by date, newest first; pledges on hold are dimmed
+  // All Info (v2.10, like JLS): every pledge and payment by date, newest first; pledges on hold are dimmed
   const led = (p ? p.list : []).map(x => ({ d: (x[2] || x[11] || '').slice(0, 10), k: 'c', x })).concat((g ? g.list : []).map(x => ({ d: (x[2] || '').slice(0, 10), k: 'p', x })))
     .sort((x, y) => y.d.localeCompare(x.d) || (x.k === y.k ? 0 : x.k === 'p' ? -1 : 1));
   const tabBody = {
@@ -1073,7 +1073,7 @@ function hebYears() {
   });
   return Object.values(Y).filter(y => y.y <= curHY()).sort((a, b) => b.y - a.y);
 }
-// Compare a month (or the whole year, m = '') with the same time a year before (owner, v2.09):
+// Compare a month (or the whole year, m = '') with the same time a year before (owner, v2.10):
 // red when less came in, green when more. The current month / year counts only up to today's Hebrew day.
 // Adar of a plain year = Adar II of a leap year; Adar I has no match. Future months: null.
 const MORD = { Tishri: 0, Heshvan: 1, Kislev: 2, Tevet: 3, Shevat: 4, 'Adar I': 5, Adar: 6, 'Adar II': 6, Nisan: 7, Iyar: 8, Sivan: 9, Tamuz: 10, Av: 11, Elul: 12 };
