@@ -14,7 +14,7 @@ const fmtD = s => { if (!s) return '—'; if (calPref() === 'heb' && s >= '1900'
 const validD = s => s && s >= '1990-01-01' && s <= '2100-01-01';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
-// 🧾 v2.06 (owner): fund statements rebuilt like a JLS statement – ledger with running balance, campaign boxes, call box, tear-off slip
+// 🧾 v2.07 (owner): fund statements rebuilt like a JLS statement – ledger with running balance, campaign boxes, call box, tear-off slip
 // 📋 v2.03 (owner): clicking a JLS account number (.acode / .accode) copies it and pops up "copy" for a moment
 function codeCopy(el, ev) {
   const n = (el.textContent.match(/\d+/) || [''])[0]; if (!n) return;
@@ -1037,7 +1037,7 @@ function hebYears() {
   });
   return Object.values(Y).filter(y => y.y <= curHY()).sort((a, b) => b.y - a.y);
 }
-// Compare a month (or the whole year, m = '') with the same time a year before (owner, v2.06):
+// Compare a month (or the whole year, m = '') with the same time a year before (owner, v2.07):
 // red when less came in, green when more. The current month / year counts only up to today's Hebrew day.
 // Adar of a plain year = Adar II of a leap year; Adar I has no match. Future months: null.
 const MORD = { Tishri: 0, Heshvan: 1, Kislev: 2, Tevet: 3, Shevat: 4, 'Adar I': 5, Adar: 6, 'Adar II': 6, Nisan: 7, Iyar: 8, Sivan: 9, Tamuz: 10, Av: 11, Elul: 12 };
