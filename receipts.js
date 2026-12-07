@@ -259,11 +259,18 @@ function stLines(code) {   // open pledge lines of one donor, by the current fil
   return p.list.filter(c => !c[9] && c[5] > 0.009 && (!st.camp || +c[6] === +st.camp) && (st.due !== 'now' || !c[2] || c[2] <= eom))
     .sort((a, b) => (a[2] || '').localeCompare(b[2] || ''));
 }
+// v2.05 (owner): "only who has an open pledge of campaign X" (ui.st.need, e.g. the dinner) – a filter on WHO gets a
+// statement; the statement itself still shows every open pledge (ui.st.camp), so older years' balances stay on it.
+function stNeedOk(c) {
+  const st = ui.st; if (!st.need) return true;
+  const eom = iso(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0));
+  return ((IDX.pl.get(c) || {}).list || []).some(x => !x[9] && x[5] > 0.009 && +x[6] === +st.need && (st.due !== 'now' || !x[2] || x[2] <= eom));
+}
 function stRows() {
-  if (!ui.st) ui.st = { camp: '', due: 'now', min: 0, hide: false, sel: {} };
+  if (!ui.st) ui.st = { camp: '', need: '', due: 'now', min: 0, hide: false, sel: {} };
   const out = [];
   IDX.pl.forEach((g, c) => {
-    if (!IDX.by.has(c)) return;
+    if (!IDX.by.has(c) || !stNeedOk(c)) return;
     const L = stLines(c), bal = L.reduce((s, x) => s + x[5], 0);
     if (bal > 0.009 && bal >= (+ui.st.min || 0) && (!ui.st.hide || !stSent(c))) out.push({ c, a: IDX.by.get(c), L, bal });
   });
@@ -277,7 +284,8 @@ function vStmt() {
   $('#main').innerHTML = rcTabs() + `<div class="row"><div><p class="sub">נדבנים מיט אן אפענער פלעדזש וואס איז נאך נישט באצאלט. קלייבט אויס, דרוקט, און מערקט אן אלס געשיקט. יעדער סטעיטמענט איז א בלאט מיט אלע זיינע אפענע פלעדזשעס.</p></div><div class="spacer"></div>
    <button class="btn ghost" onclick="stSettings()">⚙️ Settings</button><button class="btn ghost" onclick="stExcel()">⬇ Excel</button></div>
   <div class="box" style="margin-bottom:14px"><div class="row" style="margin:0;align-items:flex-end">
-   <label class="f">קאמפעין<select onchange="ui.st.camp=this.value;ui.st.sel={};vStmt()"><option value="">אלע קאמפעינס</option>${camps.map(([n, name]) => `<option value="${n}" ${+st.camp === n ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>
+   <label class="f">🎯 נאר ווער עס האט אן אפענע פלעדזש פון<select onchange="ui.st.need=this.value;ui.st.sel={};vStmt()" style="${st.need ? 'border:2px solid var(--gold,#b47448)' : ''}"><option value="">(יעדער מיט א באלאנס)</option>${camps.map(([n, name]) => `<option value="${n}" ${+st.need === n ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>
+   <label class="f">וואס צו ווייזן אויפן סטעיטמענט<select onchange="ui.st.camp=this.value;ui.st.sel={};vStmt()"><option value="">אלע קאמפעינס (אויך פון יארן פריער)</option>${camps.map(([n, name]) => `<option value="${n}" ${+st.camp === n ? 'selected' : ''}>נאר ${esc(name)}</option>`).join('')}</select></label>
    <label class="f">וועלכע<select onchange="ui.st.due=this.value;ui.st.sel={};vStmt()"><option value="now" ${st.due === 'now' ? 'selected' : ''}>וואס איז שוין פעליג (ביז סוף חודש)</option><option value="all" ${st.due === 'all' ? 'selected' : ''}>אלע אפענע, אויך שפעטערדיגע</option></select></label>
    <label class="f">מינימום באלאנס $<input type="number" value="${esc(st.min || '')}" style="width:110px" onchange="ui.st.min=+this.value||0;ui.st.sel={};vStmt()"></label>
    <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${st.hide ? 'checked' : ''} onchange="ui.st.hide=this.checked;vStmt()"> באהאלט וואס איז שוין געשיקט</label></div></div>
