@@ -185,6 +185,12 @@ a.callb:hover{background:#d3eedd;border-color:var(--green)}
 .bar i.expbar{background:repeating-linear-gradient(45deg,#7cc39a,#7cc39a 4px,#a9dcbc 4px,#a9dcbc 8px)}
 .mbox.exp{background:#f0faf3;border:1px dashed #7cc39a}
 .mbox.exp b{color:var(--green)}
+.mbox small.vs{font-weight:700;font-size:12px}
+.mbox small.vsp{font-size:10.5px;white-space:nowrap}
+.mbox.ydown{background:#fdeeee;border-color:#e3a3a3}.mbox.ydown b,.mbox.ydown small.vs{color:#c0392b}
+.mbox.yup{background:#ecf8f0;border-color:#8fcca6}.mbox.yup b,.mbox.yup small.vs{color:var(--green)}
+.mbox.cur.ydown,.mbox.cur.yup{border-color:var(--gold);border-width:2px}
+.mbox.tot.ydown,.mbox.tot.yup{background:var(--navy)}.mbox.tot.ydown b,.mbox.tot.ydown small.vs{color:#ff9b8f}.mbox.tot.yup b,.mbox.tot.yup small.vs{color:#7fe0a3}.mbox.tot small.vsp{color:var(--gold2)}
 .mbox small.expl{color:var(--green);font-weight:600}
 .tile.t6{background:#e8f6f8;border-top-color:#2f8fa3}
 .tile.t7{background:#fff1e6;border-top-color:#d27a2c}
