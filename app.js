@@ -14,7 +14,7 @@ const fmtD = s => { if (!s) return '—'; if (calPref() === 'heb' && s >= '1900'
 const validD = s => s && s >= '1990-01-01' && s <= '2100-01-01';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
-// 🧾 v2.05 (owner): fund statements rebuilt like a JLS statement – ledger with running balance, campaign boxes, call box, tear-off slip
+// 🧾 v2.06 (owner): fund statements rebuilt like a JLS statement – ledger with running balance, campaign boxes, call box, tear-off slip
 // 📋 v2.03 (owner): clicking a JLS account number (.acode / .accode) copies it and pops up "copy" for a moment
 function codeCopy(el, ev) {
   const n = (el.textContent.match(/\d+/) || [''])[0]; if (!n) return;
@@ -1032,10 +1032,32 @@ function hebYears() {
     if (!validD(p[2]) || p[9]) return;
     const h = HEB.parts(p[2]); if (!h) return;
     const y = Y[h.y] || (Y[h.y] = { y: h.y, t: 0, n: 0, m: {} });
-    const m = y.m[h.m] || (y.m[h.m] = { t: 0, n: 0 });
-    y.t += p[3]; y.n++; m.t += p[3]; m.n++;
+    const m = y.m[h.m] || (y.m[h.m] = { t: 0, n: 0, d: {} });
+    y.t += p[3]; y.n++; m.t += p[3]; m.n++; m.d[h.d] = (m.d[h.d] || 0) + p[3];
   });
   return Object.values(Y).filter(y => y.y <= curHY()).sort((a, b) => b.y - a.y);
+}
+// Compare a month (or the whole year, m = '') with the same time a year before (owner, v2.06):
+// red when less came in, green when more. The current month / year counts only up to today's Hebrew day.
+// Adar of a plain year = Adar II of a leap year; Adar I has no match. Future months: null.
+const MORD = { Tishri: 0, Heshvan: 1, Kislev: 2, Tevet: 3, Shevat: 4, 'Adar I': 5, Adar: 6, 'Adar II': 6, Nisan: 7, Iyar: 8, Sivan: 9, Tamuz: 10, Av: 11, Elul: 12 };
+function prevMonthKey(y, m) { if (m === 'Adar I') return null; if (m === 'Adar' || m === 'Adar II') return HEB.isLeap(y - 1) ? 'Adar II' : 'Adar'; return m; }
+function yoy(Y, y, m) {
+  const P = Y.find(a => a.y === y.y - 1); if (!P) return null;
+  const now = HEB.parts(todayS()), isCur = now && now.y === y.y, cur = isCur ? MORD[now.m] : 99;
+  const sumM = (mo, upto) => !mo ? 0 : upto ? Object.entries(mo.d || {}).reduce((s, [d, t]) => s + (+d <= upto ? t : 0), 0) : mo.t;
+  let a, b;
+  if (m) {
+    const pk = prevMonthKey(y.y, m); if (!pk || MORD[m] > cur) return null;
+    const part = MORD[m] === cur && now.m === m;
+    a = (y.m[m] || {}).t || 0; b = sumM(P.m[pk], part ? now.d : 0);
+  } else {
+    a = y.t;
+    b = isCur ? Object.entries(P.m).reduce((s, [k, mo]) => s + (MORD[k] < cur ? mo.t : MORD[k] === cur && k !== 'Adar I' ? sumM(mo, now.d) : 0), 0) : P.t;
+  }
+  if (!a && !b) return null;
+  const d = a - b, pct = b ? Math.round(d / b * 100) : null;
+  return { a, b, d, up: d >= 0, cls: d > 0.009 ? 'yup' : d < -0.009 ? 'ydown' : '', html: `<small class="vs">${d >= 0 ? '▲' : '▼'} ${pct == null ? money(d) : Math.abs(pct) + '%'}</small><small class="vsp">${HEB.gem(y.y - 1).replace(/^תש/, '')}: ${money(b)}</small>` };
 }
 // Credit-card plans from JLS (MCCInfo schedule columns): [code, freq, start, end, amount, campaign]
 // ChargeFreq is free text in JLS; unknown values are counted as monthly and listed on the reports page.
@@ -1102,8 +1124,8 @@ function vReports() {
    <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${useExp ? 'checked' : ''} onchange="ui.repExp=this.checked;vReports()"> רעכן אויך וואס איז שוין אנגעשטעלט אויף די קומענדיגע חדשים (קרעדיט קארד / פלעדזשעס אין JLS)${expAll ? ' – <b class="num" style="color:var(--green)">' + money(expAll) + '</b>' : ''}</label></div>
   ${useExp ? (JD.ccplans ? (() => { const F = ccFreqs(), n = JD.ccplans.length, odd = Object.keys(F).filter(k => (ccStep(k) || {}).guess); return `<p class="sub">💳 ${n} קרעדיט קארד פלאנען פון JLS (${Object.entries(F).map(([k, v]) => esc(k) + ': ' + v).join(' · ')}), גערעכנט ${CC_HORIZON} חדשים פאראויס.${odd.length ? ' ⚠️ נישט באקאנט ווי אפט (גערעכנט ווי יעדן חודש): ' + odd.map(esc).join(', ') : ''}</p>`; })() : '<p class="sub">💳 צו זען די קרעדיט קארדס: דריקט <b>"⟳ דערהיינטיג פון JLS"</b> איינמאל.</p>') : ''}
   ${shown.map(y => { const e = ex(y); return `<div class="yrcard"><div class="row" style="margin:0 0 8px"><b class="yr">${HEB.gem(y.y)}</b><div class="bar" style="flex:1;height:12px;margin:0;display:flex"><i style="width:${y.t / max * 100}%"></i><i class="expbar" style="width:${e.t / max * 100}%"></i></div><b class="num">${money(y.t)}</b>${e.t ? `<b class="num" style="color:var(--green)">+${money(e.t)}</b>` : ''}<span class="sub" style="margin:0">${y.n.toLocaleString()} נדבות</span></div>
-   <div class="mgrid" style="--n:${HEB.monthsOf(y.y).length + 1}">${HEB.monthsOf(y.y).map(m => { const v = y.m[m], w = e.m[m]; const cur = now && now.y === y.y && now.m === m; return `<div class="mbox${v || w ? ' click' : ' empty0'}${!v && w ? ' exp' : ''}${cur ? ' cur' : ''}"${v || w ? ` onclick="monthDonors(${y.y},'${m}')" title="ווייז די נדבנים"` : ''}><span>${HEB.MONTHS[m]}</span><b>${v ? money(v.t) : w ? money(w.t) : '—'}</b><small>${v ? v.n + ' נדבות' : w ? w.n + ' אנגעשטעלט' : ''}</small>${v && w ? `<small class="expl">+${money(w.t)} אנגעשטעלט</small>` : ''}</div>`; }).join('')}
-    <div class="mbox tot click" onclick="monthDonors(${y.y},'')" title="ווייז די נדבנים פון גאנצן יאר"><span>ס"ה ${HEB.gem(y.y)}</span><b>${money(y.t + e.t)}</b><small>${e.t ? money(y.t) + ' + ' + money(e.t) + ' אנגעשטעלט' : y.n + ' נדבות'}</small></div></div></div>`; }).join('') || '<div class="empty">קיין באצאלונגען</div>'}
+   <div class="mgrid" style="--n:${HEB.monthsOf(y.y).length + 1}">${HEB.monthsOf(y.y).map(m => { const v = y.m[m], w = e.m[m]; const cur = now && now.y === y.y && now.m === m; const c = yoy(HY, y, m), vs = c ? c.html : ''; return `<div class="mbox${v || w ? ' click' : ' empty0'}${!v && w ? ' exp' : ''}${cur ? ' cur' : ''}${c && c.cls ? ' ' + c.cls : ''}"${v || w ? ` onclick="monthDonors(${y.y},'${m}')" title="ווייז די נדבנים${c ? ' · ' + HEB.MONTHS[m] + ' ' + HEB.gem(y.y - 1) + (cur ? ' ביז היינטיגן טאג' : '') + ': ' + money(c.b) : ''}"` : ''}><span>${HEB.MONTHS[m]}</span><b>${v ? money(v.t) : w ? money(w.t) : '—'}</b><small>${v ? v.n + ' נדבות' : w ? w.n + ' אנגעשטעלט' : ''}</small>${v && w ? `<small class="expl">+${money(w.t)} אנגעשטעלט</small>` : ''}${vs}</div>`; }).join('')}
+    ${(() => { const c = yoy(HY, y, ''), isC = now && now.y === y.y; return `<div class="mbox tot click${c && c.cls ? ' ' + c.cls : ''}" onclick="monthDonors(${y.y},'')" title="ווייז די נדבנים פון גאנצן יאר${c ? ' · ' + HEB.gem(y.y - 1) + (isC ? ' ביז היינטיגן טאג' : '') + ': ' + money(c.b) : ''}"><span>ס"ה ${HEB.gem(y.y)}</span><b>${money(y.t + e.t)}</b><small>${e.t ? money(y.t) + ' + ' + money(e.t) + ' אנגעשטעלט' : y.n + ' נדבות'}</small>${c ? c.html : ''}</div>`; })()}</div></div>`; }).join('') || '<div class="empty">קיין באצאלונגען</div>'}
   ${HY.length > shown.length ? `<div class="more"><button class="btn ghost" onclick="ui.repN=(ui.repN||6)+6;vReports()">Show more years (${HY.length - shown.length})</button></div>` : ''}
   <div class="cols"><div>
   <h3>קאמפעינס (לעצטע)</h3><table><thead><tr><th>קאמפעין</th><th>באצאלונגען</th><th>סך הכל</th></tr></thead><tbody>${camps.map(([k, v]) => `<tr><td>${esc(+k ? (JD.campaigns[k] || '#' + k) : 'אן קאמפעין')}</td><td class="num">${v.n}</td><td class="num">${money(v.t)}</td></tr>`).join('')}</tbody></table>
