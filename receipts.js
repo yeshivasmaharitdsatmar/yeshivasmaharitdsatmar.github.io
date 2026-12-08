@@ -271,12 +271,15 @@ function stRows() {
   if (!ui.st) ui.st = { camp: '', need: '', due: 'now', min: 0, hide: false, sel: {} };
   const out = [];
   IDX.pl.forEach((g, c) => {
-    if (!IDX.by.has(c) || !stNeedOk(c)) return;
+    if (!IDX.by.has(c) || !stNeedOk(c) || (!ui.st.cov && stPayM(c))) return;
     const L = stLines(c), bal = L.reduce((s, x) => s + x[5], 0);
     if (bal > 0.009 && bal >= (+ui.st.min || 0) && (!ui.st.hide || !stSent(c))) out.push({ c, a: IDX.by.get(c), L, bal });
   });
   return out.sort((x, y) => x.a._k.localeCompare(y.a._k, 'he'));
 }
+// v2.20 (owner): statements only for people with no payment method – not for an active credit-card plan or a
+// post-dated (held) check in JLS (plCovered), nor a card saved in the app (Sola, chgCard). Checkbox ui.st.cov shows them.
+const stPayM = c => plCovered().has(+c) || (typeof chgCard === 'function' && !!chgCard(c));
 const stIsSel = r => { const v = ui.st.sel[r.c]; return v === undefined ? !!r.a.a : v; };
 function vStmt() {
   const R = stRows(), st = ui.st, sel = R.filter(stIsSel), tot = sel.reduce((s, r) => s + r.bal, 0);
@@ -289,7 +292,8 @@ function vStmt() {
    <label class="f">וואס צו ווייזן אויפן סטעיטמענט<select onchange="ui.st.camp=this.value;ui.st.sel={};vStmt()"><option value="">אלע קאמפעינס (אויך פון יארן פריער)</option>${camps.map(([n, name]) => `<option value="${n}" ${+st.camp === n ? 'selected' : ''}>נאר ${esc(name)}</option>`).join('')}</select></label>
    <label class="f">וועלכע<select onchange="ui.st.due=this.value;ui.st.sel={};vStmt()"><option value="now" ${st.due === 'now' ? 'selected' : ''}>וואס איז שוין פעליג (ביז סוף חודש)</option><option value="all" ${st.due === 'all' ? 'selected' : ''}>אלע אפענע, אויך שפעטערדיגע</option></select></label>
    <label class="f">מינימום באלאנס $<input type="number" value="${esc(st.min || '')}" style="width:110px" onchange="ui.st.min=+this.value||0;ui.st.sel={};vStmt()"></label>
-   <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${st.hide ? 'checked' : ''} onchange="ui.st.hide=this.checked;vStmt()"> באהאלט וואס איז שוין געשיקט</label></div></div>
+   <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${st.hide ? 'checked' : ''} onchange="ui.st.hide=this.checked;vStmt()"> באהאלט וואס איז שוין געשיקט</label>
+   <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${st.cov ? 'checked' : ''} onchange="ui.st.cov=this.checked;ui.st.sel={};vStmt()"> 💳 אויך מיט Credit card / Held checks</label></div></div>
   <div class="row"><b>${sel.length} סטעיטמענטס אויסגעקליבן · ${money(tot)}</b><div class="spacer"></div>
    <button class="btn ghost sm" onclick="stAll(true)">Select all</button><button class="btn ghost sm" onclick="stAll(false)">None</button>
    <button class="btn gold" ${sel.length ? '' : 'disabled'} onclick="stPrint()">🖨️ Print ${sel.length} statements</button></div>
