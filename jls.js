@@ -260,14 +260,11 @@
     // columns are decoded; the card number, name, expiry, Last4, track data, address, zip, notes and
     // comments are never read (the reader decodes only the columns listed here).
     step('קרעדיט קארד פלאנען...');
-    out.ccplans = []; out.ccfile = [];   // ccfile (v2.26, owner): every account with ANY card row of this company (also TempOnly / $0 / ended) = "card on file"
+    out.ccplans = [];
     try {
-      const cf = new Set();
       for (const r of db.rows(db.table('MCCInfo'), ['Code', 'ChargeFreq', 'StartDate', 'EndDate', 'Amount', 'CampaignNum', 'TempOnly'], { col: 'CompanyNum', test: isCo })) {
-        if (r.Code != null) cf.add(r.Code);
         if (r.Code != null && !r.TempOnly && (r.Amount || 0) > 0) out.ccplans.push([r.Code, clean(r.ChargeFreq), r.StartDate || '', r.EndDate || '', r.Amount || 0, r.CampaignNum || 0]);
       }
-      out.ccfile = [...cf];
     } catch (e) { /* optional */ }
 
     step('קאמפעינס...');

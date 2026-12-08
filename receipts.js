@@ -278,10 +278,9 @@ function stRows() {
   return out.sort((x, y) => x.a._k.localeCompare(y.a._k, 'he'));
 }
 // v2.20 (owner): statements only for people with no payment method – not for an active credit-card plan or a
-// post-dated (held) check in JLS (plCovered), nor a card saved in the app (Sola, chgCard). Checkbox ui.st.cov shows them.
-let _ccFile = null;
-const stPayM = c => { if (!_ccFile || _ccFile.jd !== JD) _ccFile = { jd: JD, s: new Set((JD.ccfile || []).map(Number)) };
-  return plCovered().has(+c) || _ccFile.s.has(+c) || (typeof chgCard === 'function' && !!chgCard(c)); };
+// post-dated (held) check in JLS (plCovered). Checkbox ui.st.cov shows them.
+// v2.27 (owner): only a card that is really charging (JLS plan, or monthly card payments seen) or held checks – a card merely on file still gets a statement
+const stPayM = c => plCovered().has(+c);
 const stIsSel = r => { const v = ui.st.sel[r.c]; return v === undefined ? !!r.a.a : v; };
 function vStmt() {
   const R = stRows(), st = ui.st, sel = R.filter(stIsSel), tot = sel.reduce((s, r) => s + r.bal, 0);
