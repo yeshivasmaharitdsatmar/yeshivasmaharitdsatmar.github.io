@@ -179,10 +179,16 @@ function vCol() {
     <div class="tile t4" onclick="ui.colTab='hold';go('col')"><i>⏸</i><h3>ON HOLD</h3><b>${T.hold.length}</b><span>${narrowed ? '🔎' : '&nbsp;'}</span></div>
     <div class="tile t2" onclick="ui.colTab='con';go('col')"><i>✅</i><h3>היינט געקאנטאקט</h3><b>${conToday(conWho()).length}</b><span>${esc(conWho())}</span></div>
    </div>
-   <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:8px">${tab === 'con' ? conWhoSel() : ''}${colArea() === 'tu' ? tuScopeChips('ui.cm=null;render()') : ''}${fltBar('col-' + tab, 'vCol()')}${tab === 'pl' ? colPlChips() : ''}<input id="colq" placeholder="🔍 Search: name, phone, #code" value="${esc(ui.colQ || '')}" style="max-width:280px" oninput="ui.colQ=this.value;clearTimeout(window._colT);window._colT=setTimeout(()=>{vCol();const e=$('#colq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},300)"></div>
+   <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:8px">${tab === 'con' ? conWhoSel() + conRangeBar() : ''}${colArea() === 'tu' ? tuScopeChips('ui.cm=null;render()') : ''}${fltBar('col-' + tab, 'vCol()')}${tab === 'pl' ? colPlChips() : ''}<input id="colq" placeholder="🔍 Search: name, phone, #code" value="${esc(ui.colQ || '')}" style="max-width:280px" oninput="ui.colQ=this.value;clearTimeout(window._colT);window._colT=setTimeout(()=>{vCol();const e=$('#colq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},300)"></div>
    ${(bulkList('col-' + tab, R.map(r => r.code)), bulkBar('col-' + tab))}
-   <div class="collist">${R.slice(0, ui.colN).map((r, i) => colRow(r, i, tab)).join('') || (needFlt ? `<div class="empty">👥 דא זענען אלע ${JD.accounts.length.toLocaleString()} אקאונטס פון JLS (אויך די וואס האבן קיינמאל נישט געגעבן צו YG).<br>דריקט <b>🔎 פילטער</b> אויבן, למשל UDF4 = 1,2,3 און נאך נישט געגעבן צו דעם דינער.</div>` : (tab === 'con' ? '<div class="empty">היינט נאך קיינעם נישט געקאנטאקט</div>' : '<div class="empty">🎉 גארנישט דא</div>'))}</div>
+   <div class="collist">${R.slice(0, ui.colN).map((r, i) => colRow(r, i, tab)).join('') || (needFlt ? `<div class="empty">👥 דא זענען אלע ${JD.accounts.length.toLocaleString()} אקאונטס פון JLS (אויך די וואס האבן קיינמאל נישט געגעבן צו YG).<br>דריקט <b>🔎 פילטער</b> אויבן, למשל UDF4 = 1,2,3 און נאך נישט געגעבן צו דעם דינער.</div>` : (tab === 'con' ? `<div class="empty">${conRange()[1] === todayS() && conRange()[0] === todayS() ? 'היינט נאך קיינעם נישט געקאנטאקט' : 'קיינעם נישט געקאנטאקט אין די טעג'}</div>` : '<div class="empty">🎉 גארנישט דא</div>'))}</div>
    ${R.length > ui.colN ? `<div class="more"><button class="btn ghost" onclick="ui.colN+=300;vCol()">Show more (${(R.length - ui.colN).toLocaleString()})</button></div>` : ''}`;
+  if (tab === 'con') {   // v2.19: the from / to date boxes
+    initDateFields($('#main'));
+    const fi = $('#conf'), ti = $('#cont');
+    if (fi) fi.onchange = () => { const v = fi.value || todayS(); conSet(v, ui.conT && ui.conT >= v ? ui.conT : v); };
+    if (ti) ti.onchange = () => { const v = ti.value || todayS(); conSet(ui.conF && ui.conF <= v ? ui.conF : v, v); };
+  }
 }
 const colWho = c => { const st = S.acct[c] || {}, w = colArea() === 'tu' ? [st.tuWho].filter(Boolean) : acctWhos(st); return w.length ? ' ' + w.map(userChip).join(' ') : ''; };
 function colRow(r, i, tab) {
@@ -204,29 +210,43 @@ function colRow(r, i, tab) {
 const CON_SKIP = /^(⏰ רימיינדער|אפגעשטופט אויף|🚫 אנגעצייכנט)/;
 const conDay = at => at ? iso(new Date(at)) : '';
 const conWho = () => (isAdmin() && ui.conWho) || me;
-function conToday(who) {
+// v2.19 (owner): look back too – ui.conF … ui.conT (yyyy-mm-dd, local days); default = today
+const conRange = () => { const t = todayS(); let f = ui.conF || t, e = ui.conT || f; if (e < f) [f, e] = [e, f]; if (e > t) e = t; return [f, e]; };
+function conToday(who, from, to) {
   who = who || me;
-  const t = todayS(), area = colArea(), M = new Map();
+  const t = todayS(), f0 = from || t, t0 = to || f0, area = colArea(), M = new Map();
+  const inR = at => { const d = conDay(at); return d && d >= f0 && d <= t0; };
   const add = (code, at, what) => { code = +code; if (!code) return; let r = M.get(code); if (!r) M.set(code, r = { code, at: at || '', list: [] }); if ((at || '') > r.at) r.at = at; r.list.push({ at: at || '', what }); };
-  Object.values(S.hist).forEach(h => { if (!h || !h.code || h.del || h.by !== who || conDay(h.at) !== t || CON_SKIP.test(String(h.text || '')) || (histArea(h) || 'fund') !== area) return; add(h.code, h.at, h.text || ''); });
-  Object.values(S.dial || {}).forEach(d => { if (d && d.who === who && conDay(d.at) === t && (d.area || 'fund') === area) add(d.code, d.at, '📞 געקאלט פון דער אפ'); });
+  Object.values(S.hist).forEach(h => { if (!h || !h.code || h.del || h.by !== who || !inR(h.at) || CON_SKIP.test(String(h.text || '')) || (histArea(h) || 'fund') !== area) return; add(h.code, h.at, h.text || ''); });
+  Object.values(S.dial || {}).forEach(d => { if (d && d.who === who && inR(d.at) && (d.area || 'fund') === area) add(d.code, d.at, '📞 געקאלט פון דער אפ'); });
   return [...M.values()].sort((a, b) => b.at.localeCompare(a.at));
 }
+function conSet(f, t) { ui.conF = f; ui.conT = t || f; vCol(); }
+function conRangeBar() {
+  const t = todayS(), [f, e] = conRange(), one = f === e;
+  const chip = (lab, a, b) => `<button class="chip ${f === a && e === b ? 'on' : ''}" onclick="conSet('${a}','${b}')">${lab}</button>`;
+  return `<span class="scope">${chip('היינט', t, t)}${chip('נעכטן', addDays(t, -1), addDays(t, -1))}${chip('לעצטע וואך', addDays(t, -6), t)}${chip('לעצטע חודש', addDays(t, -29), t)}</span>
+   ${one ? `<button class="btn ghost sm" title="א טאג צוריק" onclick="conSet('${addDays(f, -1)}')">◀</button>` : ''}
+   <span style="font-size:13px">פון</span> ${dateField('conf', f)} <span style="font-size:13px">ביז</span> ${dateField('cont', e)}
+   ${one && f < t ? `<button class="btn ghost sm" title="א טאג פאראויס" onclick="conSet('${addDays(f, 1)}')">▶</button>` : ''}`;
+}
 function conRows() {
-  return conToday(conWho()).map(c => {
+  const [f, e] = conRange();
+  return conToday(conWho(), f, e).map(c => {
     const p = colArea() === 'fund' ? IDX.pl.get(c.code) || {} : {}, f = colArea() === 'tu' && TU && !TU.missing ? (tuCalc().L.find(x => x.code === c.code) || null) : null;
     return { code: c.code, amt: f ? f.due : p.dueNow || 0, bal: f ? f.bal : p.open || 0, f, s: colSt(c.code), done: false, con: c };
   });
 }
 const conTime = at => { try { return new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
 function conLine(c) {
-  const L = c.list.slice().sort((a, b) => a.at.localeCompare(b.at));
-  return `<div class="cr2">✅ ${L.map(x => `<span class="dim">${conTime(x.at)}</span> ${esc(x.what.length > 60 ? x.what.slice(0, 60) + '…' : x.what)}`).join(' &nbsp;|&nbsp; ')}</div>`;
+  const L = c.list.slice().sort((a, b) => a.at.localeCompare(b.at)), [f, e] = conRange(), many = f !== e;
+  return `<div class="cr2">✅ ${L.map(x => `<span class="dim">${many ? fmtD(conDay(x.at)) + ' ' : ''}${conTime(x.at)}</span> ${esc(x.what.length > 60 ? x.what.slice(0, 60) + '…' : x.what)}`).join(' &nbsp;|&nbsp; ')}</div>`;
 }
 function conWhoSel() {
-  if (!isAdmin()) return `<span class="sub">✅ ${esc(me)} – ${conToday(me).length} היינט</span>`;
+  const [f, e] = conRange();
+  if (!isAdmin()) return `<span class="sub">✅ ${esc(me)} – ${conToday(me, f, e).length}</span>`;
   const names = [...new Set([me, ...TEAM.map(t => t.name).filter(Boolean)])];
-  return `<select class="mini" onchange="ui.conWho=this.value;vCol();colNav()">${names.map(n => `<option value="${esc(n)}" ${n === conWho() ? 'selected' : ''}>✅ ${esc(n)} (${conToday(n).length})</option>`).join('')}</select>`;
+  return `<select class="mini" onchange="ui.conWho=this.value;vCol();colNav()">${names.map(n => `<option value="${esc(n)}" ${n === conWho() ? 'selected' : ''}>✅ ${esc(n)} (${conToday(n, f, e).length})</option>`).join('')}</select>`;
 }
 
 // ---------- ▶ Calling mode ----------
