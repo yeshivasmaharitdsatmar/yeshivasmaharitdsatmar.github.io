@@ -9,7 +9,7 @@ const COL_OUT_ALL = [['noans', '📵 קיין ענטפער'], ['msg', '💬 מע
 // owner (v1.62): "שעק דעיטעד" and "וויל א פלאן" are no longer offered; old marks still show their label
 // owner (v2.14): "✔️ מסודר" = the call-back is settled – it clears the call-back date, so the account leaves "היינט צוריק קאלן"
 const COL_OUT = COL_OUT_ALL.filter(x => x[0] !== 'check' && x[0] !== 'plan');
-const COL_TABS = [['today', '📞 קאלן היינט'], ['ask', '📋 היינט צו בעטן'], ['pl', '💳 פלעדזשעס'], ['cb', '🔁 היינט צוריק קאלן'], ['hold', '⏸ ON HOLD'], ['all', '📚 אלע אקאונטס'], ['every', '👥 אלע אקאונטס'], ['ign', '🚫 Ignored']];
+const COL_TABS = [['today', '📞 קאלן היינט'], ['ask', '📋 היינט צו בעטן'], ['pl', '💳 פלעדזשעס'], ['cb', '🔁 היינט צוריק קאלן'], ['hold', '⏸ ON HOLD'], ['all', '📚 אלע אקאונטס'], ['every', '👥 אלע אקאונטס'], ['ign', '🚫 Ignored'], ['con', '✅ היינט געקאנטאקט']];
 // v1.30: "every" (fund) = every JLS account, so a 🔎 filter can find people who never gave to YG (the other fund lists hold
 // only YG donors and pledges); "ign" = accounts put on 🚫 Ignore (col.ign): never in a call list or Calling mode, but still
 // in the "all" lists.
@@ -45,7 +45,7 @@ function colEvery() {
   rows.sort((a, b) => ((IDX.yg.get(b.code) || {}).total || 0) - ((IDX.yg.get(a.code) || {}).total || 0) || ((IDX.by.get(a.code) || {})._k || '').localeCompare((IDX.by.get(b.code) || {})._k || '', 'he'));
   window._colEv = { jd: JD, rows }; return rows;
 }
-const colTabRows = (tab, L) => tab === 'every' ? colEvery().map(r => Object.assign(r, { s: colSt(r.code), done: (colSt(r.code).outAt || '').slice(0, 10) === todayS() })) : (L || colLists())[tab] || [];
+const colTabRows = (tab, L) => tab === 'con' ? conRows() : tab === 'every' ? colEvery().map(r => Object.assign(r, { s: colSt(r.code), done: (colSt(r.code).outAt || '').slice(0, 10) === todayS() })) : (L || colLists())[tab] || [];
 function colLists() {
   const t = todayS(), all = colAll(), gap = addDays(t, -COL_GAP), monthAgo = addMonths(t, -1);
   const askToday = colArea() === 'fund' ? new Set(todayItems('all').filter(x => x.kind === 'ask').map(x => x.code)) : new Set();
@@ -97,11 +97,11 @@ function colNav() {
     return;
   }
   if (!inCol) { box.innerHTML = ''; return; }
-  let n = {}; try { const L = colLists(); colTabs().forEach(([k]) => { n[k] = k === 'every' ? JD.accounts.filter(a => !a.x).length.toLocaleString() : k === 'today' || k === 'cb' || k === 'ask' ? L[k].filter(r => !r.done).length : L[k].length; }); } catch (e) { }
+  let n = {}; try { const L = colLists(); colTabs().forEach(([k]) => { n[k] = k === 'con' ? conToday().length : k === 'every' ? JD.accounts.filter(a => !a.x).length.toLocaleString() : k === 'today' || k === 'cb' || k === 'ask' ? L[k].filter(r => !r.done).length : L[k].length; }); } catch (e) { }
   const tab = ui.colTab || 'today';
   box.innerHTML = `<button data-v="${colArea() === 'tu' ? 'thome' : 'home'}" class="colback">← ${colArea() === 'tu' ? 'שכר לימוד' : 'פאנדרעיזינג'}</button>
    <div class="navsec">${esc(colTitle())}</div>
-   ${colTabs().map(([k, l]) => `<button data-v="col" data-t="${k}" class="${view === 'col' && tab === k ? 'on' : ''}">${l} <span class="cnt ${k === 'cb' ? 'orange' : k === 'hold' ? 'purple' : 'blue'}">${n[k] != null ? n[k] : ''}</span></button>`).join('')}
+   ${colTabs().map(([k, l]) => `<button data-v="col" data-t="${k}" class="${view === 'col' && tab === k ? 'on' : ''}">${l} <span class="cnt ${k === 'cb' ? 'orange' : k === 'hold' ? 'purple' : k === 'con' ? 'green' : 'blue'}">${n[k] != null ? n[k] : ''}</span></button>`).join('')}
    <button data-v="calling" class="${view === 'calling' ? 'on' : ''}" style="margin-top:10px">▶ Calling mode</button>`;
 }
 
@@ -153,16 +153,17 @@ function vCol() {
   const out = T.all.reduce((s, r) => s + (r.amt > 0 ? r.amt : 0), 0), done = T.today.filter(r => r.done).length;
   ui.colN = ui.colN || 150;
   $('#main').innerHTML = `<div class="row"><div><h2>📞 ${esc(colTitle())}</h2><p class="sub">${esc((colTabs().find(x => x[0] === tab) || [])[1] || '')} · ${R.length.toLocaleString()} אקאונטס</p></div><div class="spacer"></div>
-     ${tab !== 'all' ? `<button class="btn gold" onclick="colStart('${tab}')">▶ Calling mode</button>` : ''}${colArea() === 'fund' ? `<span class="dim" style="font-size:13px">אדער:</span><select class="mini" onchange="if(this.value)colStart(this.value)"><option value="">▶ Calling mode פון א רופארט…</option>${colSources().filter(([k]) => k.startsWith('jr:')).map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join('')}</select>` : ''}</div>
+     ${tab !== 'all' && tab !== 'con' ? `<button class="btn gold" onclick="colStart('${tab}')">▶ Calling mode</button>` : ''}${colArea() === 'fund' ? `<span class="dim" style="font-size:13px">אדער:</span><select class="mini" onchange="if(this.value)colStart(this.value)"><option value="">▶ Calling mode פון א רופארט…</option>${colSources().filter(([k]) => k.startsWith('jr:')).map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join('')}</select>` : ''}</div>
    <div class="tiles">
     ${colArea() === 'tu' ? `<div class="tile t7"><i>💰</i><h3>שולדיג יעצט</h3><b class="bal">${money(out)}</b><span>${T.all.filter(r => r.amt > 0.5).length} אקאונטס${narrowed ? ' · 🔎' : ''}</span></div>` : ''}
     <div class="tile t1" onclick="ui.colTab='today';go('col')"><i>📞</i><h3>קאלן היינט</h3><b>${T.today.length - done}</b><span>${done} פון ${T.today.length} געטון${narrowed ? ' · 🔎' : ''}</span></div>
     <div class="tile t5" onclick="ui.colTab='cb';go('col')"><i>🔁</i><h3>${colArea() === 'tu' ? 'אפגעשטופט' : 'היינט צוריק קאלן'}</h3><b>${T.cb.filter(r => !r.done).length}</b><span>${narrowed ? '🔎' : '&nbsp;'}</span></div>
     <div class="tile t4" onclick="ui.colTab='hold';go('col')"><i>⏸</i><h3>ON HOLD</h3><b>${T.hold.length}</b><span>${narrowed ? '🔎' : '&nbsp;'}</span></div>
+    <div class="tile t2" onclick="ui.colTab='con';go('col')"><i>✅</i><h3>היינט געקאנטאקט</h3><b>${conToday(conWho()).length}</b><span>${esc(conWho())}</span></div>
    </div>
-   <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:8px">${colArea() === 'tu' ? tuScopeChips('ui.cm=null;render()') : ''}${fltBar('col-' + tab, 'vCol()')}${tab === 'pl' ? colPlChips() : ''}<input id="colq" placeholder="🔍 Search: name, phone, #code" value="${esc(ui.colQ || '')}" style="max-width:280px" oninput="ui.colQ=this.value;clearTimeout(window._colT);window._colT=setTimeout(()=>{vCol();const e=$('#colq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},300)"></div>
+   <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:8px">${tab === 'con' ? conWhoSel() : ''}${colArea() === 'tu' ? tuScopeChips('ui.cm=null;render()') : ''}${fltBar('col-' + tab, 'vCol()')}${tab === 'pl' ? colPlChips() : ''}<input id="colq" placeholder="🔍 Search: name, phone, #code" value="${esc(ui.colQ || '')}" style="max-width:280px" oninput="ui.colQ=this.value;clearTimeout(window._colT);window._colT=setTimeout(()=>{vCol();const e=$('#colq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},300)"></div>
    ${(bulkList('col-' + tab, R.map(r => r.code)), bulkBar('col-' + tab))}
-   <div class="collist">${R.slice(0, ui.colN).map((r, i) => colRow(r, i, tab)).join('') || (needFlt ? `<div class="empty">👥 דא זענען אלע ${JD.accounts.length.toLocaleString()} אקאונטס פון JLS (אויך די וואס האבן קיינמאל נישט געגעבן צו YG).<br>דריקט <b>🔎 פילטער</b> אויבן, למשל UDF4 = 1,2,3 און נאך נישט געגעבן צו דעם דינער.</div>` : '<div class="empty">🎉 גארנישט דא</div>')}</div>
+   <div class="collist">${R.slice(0, ui.colN).map((r, i) => colRow(r, i, tab)).join('') || (needFlt ? `<div class="empty">👥 דא זענען אלע ${JD.accounts.length.toLocaleString()} אקאונטס פון JLS (אויך די וואס האבן קיינמאל נישט געגעבן צו YG).<br>דריקט <b>🔎 פילטער</b> אויבן, למשל UDF4 = 1,2,3 און נאך נישט געגעבן צו דעם דינער.</div>` : (tab === 'con' ? '<div class="empty">היינט נאך קיינעם נישט געקאנטאקט</div>' : '<div class="empty">🎉 גארנישט דא</div>'))}</div>
    ${R.length > ui.colN ? `<div class="more"><button class="btn ghost" onclick="ui.colN+=300;vCol()">Show more (${(R.length - ui.colN).toLocaleString()})</button></div>` : ''}`;
 }
 const colWho = c => { const st = S.acct[c] || {}, w = colArea() === 'tu' ? [st.tuWho].filter(Boolean) : acctWhos(st); return w.length ? ' ' + w.map(userChip).join(' ') : ''; };
@@ -171,18 +172,50 @@ function colRow(r, i, tab) {
   const col = r.f && r.f.st ? ({ ok: '#2e9d5b', fix: '#e0a400', ign: '#d2452f' })[r.f.st.k] || '#c9c2b2' : (r.amt > 0.5 ? '#d2452f' : '#c9c2b2');
   return `<div class="colrow${r.done ? ' done' : ''}" style="border-right:6px solid ${col}">
    ${selBox('col-' + tab, r.code)}
-   <div class="cr1"><a class="name" onclick="${r.f || AREA === 'tu' ? `tuOpen(${r.code})` : `openAcct(${r.code})`}">${colName(r.code)}</a> <small class="dim acode">#${r.code}</small> <button class="nbtn" title="📝 נאטיץ" onclick="noteForm(${r.code})">📝</button>${tab === 'cb' && s.cb && !r.done ? ` <button class="btn ghost sm" title="מסודר – ארויס פון היינט צוריק קאלן" onclick="colSettle(${r.code})">✔️ מסודר</button>` : ''}${tab !== 'all' ? ` <button class="nbtn" title="▶ Calling mode – start with this account" onclick="colStartAt('${tab}',${r.code})">▶</button>` : ''}
+   <div class="cr1"><a class="name" onclick="${r.f || AREA === 'tu' ? `tuOpen(${r.code})` : `openAcct(${r.code})`}">${colName(r.code)}</a> <small class="dim acode">#${r.code}</small> <button class="nbtn" title="📝 נאטיץ" onclick="noteForm(${r.code})">📝</button>${tab === 'cb' && s.cb && !r.done ? ` <button class="btn ghost sm" title="מסודר – ארויס פון היינט צוריק קאלן" onclick="colSettle(${r.code})">✔️ מסודר</button>` : ''}${tab !== 'all' && tab !== 'con' ? ` <button class="nbtn" title="▶ Calling mode – start with this account" onclick="colStartAt('${tab}',${r.code})">▶</button>` : ''}
     ${r.f ? tuStChip(r.f) : ''}${s.hold ? ' <span class="tag purple">⏸ On hold</span>' : ''}${s.ign ? ' <span class="tag gray">🚫 Ignored</span>' : ''}${s.cb ? ` <span class="tag orange">🔁 ${fmtD(s.cb)}</span>` : ''}${colWho(r.code)}${r.done ? ' <span class="tag ok">✓ היינט</span>' : ''}
     ${whoLine(r.code)}
-    ${tab === 'pl' || tab === 'today' ? colPlLine(r.code) : ''}<div class="cr2">${h ? `💬 "${esc(h.text.length > 80 ? h.text.slice(0, 80) + '…' : h.text)}" · ${fmtD((h.at || '').slice(0, 10))} · ${userChip(h.by || '')}` : '<span class="dim">נאך קיין נאטיץ</span>'}${o ? ` · <b>${o[1]}</b>` : ''}</div></div>
+    ${tab === 'con' && r.con ? conLine(r.con) : ''}${tab === 'pl' || tab === 'today' ? colPlLine(r.code) : ''}<div class="cr2">${h ? `💬 "${esc(h.text.length > 80 ? h.text.slice(0, 80) + '…' : h.text)}" · ${fmtD((h.at || '').slice(0, 10))} · ${userChip(h.by || '')}` : '<span class="dim">נאך קיין נאטיץ</span>'}${o ? ` · <b>${o[1]}</b>` : ''}</div></div>
    <div class="cr3"><b class="${r.amt > 0.5 ? 'bal' : ''}">${r.amt < -0.005 ? `<span class="credit">קרעדיט ${money(-r.amt)}</span>` : money(r.amt)}</b>${r.bal > r.amt + 0.5 ? `<small class="dim">${money(r.bal)} באלאנס</small>` : ''}</div></div>`;
+}
+
+// ---------- ✅ "היינט געקאנטאקט" (owner, v2.18) ----------
+// Per team member: every account they were in touch with today (local day) in this area – any app note they wrote
+// (call outcome, note, e-mail, SMS, statement, receipt…) and every 📞 click-to-call from the app (event kind `dial`,
+// {code, area, who, at}). Reminders / postpones are not contact. Admins can look at any member (ui.conWho).
+const CON_SKIP = /^(⏰ רימיינדער|אפגעשטופט אויף|🚫 אנגעצייכנט)/;
+const conDay = at => at ? iso(new Date(at)) : '';
+const conWho = () => (isAdmin() && ui.conWho) || me;
+function conToday(who) {
+  who = who || me;
+  const t = todayS(), area = colArea(), M = new Map();
+  const add = (code, at, what) => { code = +code; if (!code) return; let r = M.get(code); if (!r) M.set(code, r = { code, at: at || '', list: [] }); if ((at || '') > r.at) r.at = at; r.list.push({ at: at || '', what }); };
+  Object.values(S.hist).forEach(h => { if (!h || !h.code || h.del || h.by !== who || conDay(h.at) !== t || CON_SKIP.test(String(h.text || '')) || (histArea(h) || 'fund') !== area) return; add(h.code, h.at, h.text || ''); });
+  Object.values(S.dial || {}).forEach(d => { if (d && d.who === who && conDay(d.at) === t && (d.area || 'fund') === area) add(d.code, d.at, '📞 געקאלט פון דער אפ'); });
+  return [...M.values()].sort((a, b) => b.at.localeCompare(a.at));
+}
+function conRows() {
+  return conToday(conWho()).map(c => {
+    const p = colArea() === 'fund' ? IDX.pl.get(c.code) || {} : {}, f = colArea() === 'tu' && TU && !TU.missing ? (tuCalc().L.find(x => x.code === c.code) || null) : null;
+    return { code: c.code, amt: f ? f.due : p.dueNow || 0, bal: f ? f.bal : p.open || 0, f, s: colSt(c.code), done: false, con: c };
+  });
+}
+const conTime = at => { try { return new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
+function conLine(c) {
+  const L = c.list.slice().sort((a, b) => a.at.localeCompare(b.at));
+  return `<div class="cr2">✅ ${L.map(x => `<span class="dim">${conTime(x.at)}</span> ${esc(x.what.length > 60 ? x.what.slice(0, 60) + '…' : x.what)}`).join(' &nbsp;|&nbsp; ')}</div>`;
+}
+function conWhoSel() {
+  if (!isAdmin()) return `<span class="sub">✅ ${esc(me)} – ${conToday(me).length} היינט</span>`;
+  const names = [...new Set([me, ...TEAM.map(t => t.name).filter(Boolean)])];
+  return `<select class="mini" onchange="ui.conWho=this.value;vCol();colNav()">${names.map(n => `<option value="${esc(n)}" ${n === conWho() ? 'selected' : ''}>✅ ${esc(n)} (${conToday(n).length})</option>`).join('')}</select>`;
 }
 
 // ---------- ▶ Calling mode ----------
 // Which list to call (v1.23): the collection lists, and in fundraising also every report ("רופארטס", e.g.
 // "דינער מהרי"ט 2026 נאך נישט געגעבן"): src 'jr:<report id>'.
 function colSources() {
-  const L = colTabs().filter(([k]) => k !== 'all');
+  const L = colTabs().filter(([k]) => k !== 'all' && k !== 'con');
   if (colArea() === 'fund' && JD && JD.udf && JD.camphits && typeof jrDefs === 'function') jrDefs().forEach(d => L.push(['jr:' + d.id, '📑 ' + d.name]));
   return L;
 }

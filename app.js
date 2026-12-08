@@ -71,7 +71,7 @@ async function gunzip(blob) { const s = blob.stream().pipeThrough(new Decompress
 // ---------- state ----------
 let JD = null;            // imported JLS data
 let IDX = null;           // derived indexes
-let S = { acct: {}, task: {}, seen: {}, remind: {}, call: {}, hist: {}, fr: {}, frin: {}, frex: {}, frexp: {}, shul: {}, rcpt: {}, stmt: {}, tust: {}, col: {}, frmail: {}, jrep: {}, chg: {}, card: {}, crm: {}, settings: { s: { users: ['באניצער 1', 'באניצער 2', 'באניצער 3'], defFreq: 'm12', maxYears: 5 } } };
+let S = { acct: {}, task: {}, seen: {}, remind: {}, call: {}, hist: {}, fr: {}, frin: {}, frex: {}, frexp: {}, shul: {}, rcpt: {}, stmt: {}, tust: {}, col: {}, frmail: {}, jrep: {}, chg: {}, card: {}, crm: {}, dial: {}, settings: { s: { users: ['באניצער 1', 'באניצער 2', 'באניצער 3'], defFreq: 'm12', maxYears: 5 } } };
 let status = {}, me = '', view = 'home';
 // Two areas after login: 'fund' (fundraising) and 'tu' (tuition, tuition.js); kept per tab
 let AREA = (() => { try { return sessionStorage.getItem('yg_area') || ''; } catch (e) { return ''; } })();
@@ -594,6 +594,7 @@ function counts() {
   const mk = monthKey(); let n = 0;
   IDX.pl.forEach((g, c) => { if (g.open > 0.009 && !(S.call[c + '|' + mk] || {}).v) n++; });
   $('#cPl').textContent = n || '';
+  try { const nc = typeof conToday === 'function' ? conToday(me).length : 0; document.querySelectorAll('.cCon').forEach(e => { e.textContent = nc ? '✅ ' + nc : ''; }); } catch (e) { }
   const t = todayS(), nT = Object.values(S.task).filter(x => taskVisible(x) && !x.done && taskMine(x) && x.due && x.due <= t).length || '';
   $('#cTodo').textContent = AREA === 'tu' ? '' : nT; $('#cTodoT').textContent = AREA === 'tu' ? nT : '';
 }
