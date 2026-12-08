@@ -392,7 +392,7 @@ async function chargeDo(pd: any, m: any): Promise<string> {
   await addEvents([
     { k: 'chg', eid: ref || invoice, p: { code: pd.code, amt: pd.amt, camp: 0, note: '📱 SMS', last4, type, ref, auth: d.xAuthCode || '', invoice, at: now, by: m.name, saved: true } },
     { k: 'hist', eid: uid(), p: { code: pd.code, text: '💳 טשארדזשט (SMS) ' + desc } },
-    { k: 'task', eid: 'chg-' + (ref || invoice), p: { title: '💳 ענטער אין JLS: ' + nm(a) + ' – ' + desc, code: pd.code, cat: 'proj', pri: 'high', due: now.slice(0, 10), whos: who, who: who[0] || '', who2: who[1] || '', note: '📱 SMS\nInvoice ' + invoice, from: m.name, created: now, chg: ref || invoice, done: false, priv: false } },
+    { k: 'task', eid: 'chg-' + (ref || invoice), p: { title: '💳 ענטער אין JLS: ' + nm(a) + ' #' + pd.code + ' – ' + desc, code: pd.code, cat: 'proj', pri: 'high', due: now.slice(0, 10), whos: who, who: who[0] || '', who2: who[1] || '', note: '📱 SMS\nInvoice ' + invoice, from: m.name, created: now, chg: ref || invoice, done: false, priv: false } },
   ], m.name);
   return '✅ Approved ' + money(pd.amt) + '\n' + nm(a) + ' · ' + type + ' ••' + last4 + '\nRef #' + ref + '\n🗂️ צוגעלייגט: ענטער אין JLS';
 }

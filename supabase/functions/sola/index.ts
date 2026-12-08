@@ -152,7 +152,7 @@ export async function handle(req: Request): Promise<Response> {
     const ev: { k: string, eid: string, p: unknown }[] = [
       { k: 'chg', eid: res.ref || invoice, p: { code, amt: amount, camp, note, last4: res.last4, type: res.type, ref: res.ref, auth: res.auth, invoice, at: now, by: me.name, saved: !!b.useSaved } },
       { k: 'hist', eid: uid(), p: { code, text: `💳 טשארדזשט ${desc}${note ? ' – ' + note : ''}` } },
-      { k: 'task', eid: 'chg-' + (res.ref || invoice), p: { title: `💳 ענטער אין JLS: ${acctName || '#' + code} – ${desc}`, code, cat: 'proj', pri: 'high', due: now.slice(0, 10), whos: who, who: who[0] || '', who2: who[1] || '', note: `קאמפעין: ${camp || '—'}${note ? '\n' + note : ''}\nInvoice ${invoice}`, from: me.name, created: now, chg: res.ref || invoice } },
+      { k: 'task', eid: 'chg-' + (res.ref || invoice), p: { title: `💳 ענטער אין JLS: ${acctName ? acctName + ' ' : ''}#${code} – ${desc}`, code, cat: 'proj', pri: 'high', due: now.slice(0, 10), whos: who, who: who[0] || '', who2: who[1] || '', note: `קאמפעין: ${camp || '—'}${note ? '\n' + note : ''}\nInvoice ${invoice}`, from: me.name, created: now, chg: res.ref || invoice } },
     ];
     if (b.save && !b.useSaved && d.xToken) ev.push({ k: 'card', eid: String(code), p: { token: d.xToken, last4: res.last4, type: res.type, exp: String(b.exp || '').replace(/\D/g, ''), at: now, by: me.name, del: false } });
     await events(auth, ev, me.name);
