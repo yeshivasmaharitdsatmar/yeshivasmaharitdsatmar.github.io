@@ -321,6 +321,9 @@ function stHead() {
 const STMT_SLIP_DEF = 'ביטע אויסשניידן און צוריקשיקן מיט אייער באצאלונג';
 const STMT_PAY_DEF = 'פראגעס? רופט די אפיס: 845-782-0020 Ext. 6';
 const STMT_MAXROWS = 6;
+const STMT_TOP_DEF = 'לכבוד ידידינו החשוב', STMT_PRE_DEF = 'מוה"ר';
+// the Hebrew name without the title words JLS keeps in front of it (הרה"ח ר', מוה"ר, הרב …)
+function stBareName(h) { const w = String(h || '').trim().split(/\s+/).filter(Boolean), T = /['"׳״]|^(הרב|רבי|הגאון|הרה"ח|מוהר"ר|מוה"ר|מו"ה|הר"ר|הבה"ח|האברך|ר)$/; while (w.length > 2 && T.test(w[0])) w.shift(); return w.join(' '); }
 // the call box under the totals; the real names/phones live only in setting stmtBox (the repo is public)
 const STMT_BOX_DEF = 'צו אפנעמען אייער נדבה אדער פאר סיי וועלכע פראגע רופט די אפיס 845-782-0020 Ext. 6';
 function stFrom() { return (ui.st && ui.st.from) || HEB.toGreg(curHY(), 'Tishri', 1) || todayS().slice(0, 4) + '-01-01'; }
@@ -348,14 +351,16 @@ function stLedger(r) {
 function stPage(r) {
   const a = r.a, s = SET(), suf = a.sf || (s.rcptSuffix != null ? s.rcptSuffix : 'הי"ו'), ad = rcAddr(a), t = todayS(), L = stLedger(r);
   const m$ = v => (v < -0.005 ? '-' : '') + '$' + rcMoney(Math.abs(v)), hp = HEB.parts(t) || {};
-  const hn = (s.stmtTitle != null ? s.stmtTitle : 'לכבוד') + ' ' + (a.h || a.n) + (a.h && suf ? ' ' + suf : '');
+  // v2.21 (owner): two lines – "לכבוד ידידינו החשוב", then "מוה"ר <name> הי"ו" (the JLS title in front of the name is dropped)
+  const hn1 = s.stmtTitle && s.stmtTitle !== 'לכבוד' ? s.stmtTitle : STMT_TOP_DEF, pre = s.stmtPre != null ? s.stmtPre : STMT_PRE_DEF;
+  const hn = a.h ? (pre ? pre + ' ' : '') + stBareName(a.h) + (suf ? ' ' + suf : '') : a.n;
   const phs = a.ph || [], cellP = phs.find(p => /cell|cel|mob/i.test(p[0])), homeP = phs.find(p => /home|house/i.test(p[0]) && p !== cellP) || phs.find(p => p !== cellP && !/fax/i.test(p[0]));
   const cell = (cellP || [])[1] || '', home = (homeP || [])[1] || '';
   const camps = Object.entries(L.byCamp).sort((x, y) => y[1] - x[1]).slice(0, 5);
   return `<div class="pg fs${stLH() ? ' lh' : ''}">
    ${stHead()}
    <div class="row2"><div class="to"><div class="en"><b>${esc(a.n)}</b></div><div class="en">${esc(ad[0])}</div><div class="en">${esc(ad[1])}</div></div>
-    <div class="dt"><div class="bsd">בס"ד</div><div class="hn">${esc(hn)}</div><div class="acc">Account #: ${r.c}</div>${cell || home ? `<div class="phs">${cell ? `<span>Cell ${esc(cell)}</span>` : ''}${home ? `<span>Home ${esc(home)}</span>` : ''}</div>` : ''}<div class="fsdate">${rcDate(t)} · ${HEB.fmtHeb(t)}</div></div></div>
+    <div class="dt"><div class="bsd">בס"ד</div><div class="hn1">${esc(hn1)}</div><div class="hn">${esc(hn)}</div><div class="acc">Account #: ${r.c}</div>${cell || home ? `<div class="phs">${cell ? `<span>Cell ${esc(cell)}</span>` : ''}${home ? `<span>Home ${esc(home)}</span>` : ''}</div>` : ''}<div class="fsdate">${rcDate(t)} · ${HEB.fmtHeb(t)}</div></div></div>
    <div class="fsttl">סטעיטמענט</div><div class="fsmon"><i></i><span>חודש ${esc(HEB.MONTHS[hp.m] || '')} ${hp.y ? HEB.gem(hp.y) : ''}</span><i></i></div>
    <table class="fsl"><thead><tr><th>יום</th><th>Date</th><th>Ref</th><th>באשרייבונג · Note</th><th>Debit · חוב</th><th>Credit · באצאלט</th><th>Balance</th></tr></thead><tbody>
     ${Math.abs(L.old) > 0.005 ? `<tr class="old"><td class="r">${HEB.fmtHeb(L.oldD)}</td><td>${engD(L.oldD)}</td><td></td><td class="r"><b>חוב ישן - Previous Balance</b></td><td>${m$(L.old)}</td><td></td><td>${m$(L.old)}</td></tr>` : ''}
@@ -375,7 +380,7 @@ function stPage(r) {
 }
 const fsCss = () => `<style>@font-face{font-family:'BA Franknatan';src:url(${SITE}fonts/BAFranknatanClassic.ttf) format('truetype')}
 .pg.fs{padding:.5in .7in}.fstop{display:flex;justify-content:space-between;font-size:9.5pt;direction:rtl}
-.pg.fs .bsd{font-size:9pt;direction:rtl;text-align:right;line-height:1}.pg.fs .fsdate{font-size:9pt;color:#555;direction:rtl;text-align:right;margin-top:2px}.pg.fs .row2{margin-top:.08in;align-items:flex-start;padding-bottom:.08in;border-bottom:1px solid #d9c3b0}.pg.fs .to{font-size:11pt;line-height:1.3}.pg.fs .to .sm{font-size:8.5pt;color:#555}
+.pg.fs .dt .hn1{font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:13pt;direction:rtl;text-align:right;line-height:1.2}.pg.fs .bsd{font-size:9pt;direction:rtl;text-align:right;line-height:1}.pg.fs .fsdate{font-size:9pt;color:#555;direction:rtl;text-align:right;margin-top:2px}.pg.fs .row2{margin-top:.08in;align-items:flex-start;padding-bottom:.08in;border-bottom:1px solid #d9c3b0}.pg.fs .to{font-size:11pt;line-height:1.3}.pg.fs .to .sm{font-size:8.5pt;color:#555}
 .pg.fs .dt .hn{font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:16pt;direction:rtl;text-align:right}.pg.fs .acc{font-size:9pt;font-weight:700;direction:ltr;text-align:right}
 .fsttl{text-align:center;font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:26pt;color:#4a3a42;letter-spacing:.5px;margin-top:.04in;line-height:1.1}.fsmon{display:flex;align-items:center;justify-content:center;gap:12px;font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:15pt;color:#b47448}.pg.fs .phs{direction:ltr;text-align:right;font-size:9pt;color:#555;margin-top:2px}.pg.fs .phs span{margin-left:12px}.fsmon i{display:block;width:1.1in;height:1.5px;background:linear-gradient(90deg,transparent,#b47448)}.fsmon i:last-child{background:linear-gradient(90deg,#b47448,transparent)}.fsmon i:before{content:'';display:block;width:7px;height:7px;background:#b47448;transform:rotate(45deg);margin:-3px 0 0 auto}.fsmon i:last-child:before{margin:-3px auto 0 0}
 .pg.fs table.fsl{margin-top:.08in;font-size:9pt;direction:rtl}.pg.fs .fsl th{text-align:right;padding:4px 6px;font-size:8.5pt}.pg.fs .fsl td{padding:2px 6px;border-bottom:1px solid #ece4e0;border-left:1px solid #efe8e4}
@@ -449,13 +454,14 @@ function stExcel() {
 function stSettings() {
   const s = SET();
   modal(`<div dir="ltr" style="text-align:left"><h2>⚙️ Statement text</h2>
-   <label class="f">Top line (before the name)<input id="stt" dir="rtl" value="${esc(s.stmtTitle || 'לכבוד ידידינו החשוב')}"></label>
+   <label class="f">Top line (before the name)<input id="stt" dir="rtl" value="${esc(s.stmtTitle && s.stmtTitle !== 'לכבוד' ? s.stmtTitle : STMT_TOP_DEF)}"></label>
+   <label class="f" style="margin-top:10px">Before the name (second line)<input id="stpre" dir="rtl" value="${esc(s.stmtPre != null ? s.stmtPre : STMT_PRE_DEF)}"></label>
    <label class="f" style="margin-top:10px">The letter<textarea id="stx" dir="rtl" rows="6">${esc(s.stmtText || STMT_TEXT_DEF)}</textarea></label>
    <label class="f" style="margin-top:10px">Call box on the statement (empty = none; **name** = dark; || = a small line between names)<textarea id="stbx" dir="rtl" rows="3">${esc(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF)}</textarea></label>
    <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px"><input type="checkbox" id="stlh" ${stLH() ? 'checked' : ''}> Print on the letterhead (also tuition statements)</label>
    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="stSaveSet()">Save</button></div></div>`, 'narrow');
 }
-async function stSaveSet() { await emit('settings', 's', { stmtTitle: $('#stt').value.trim(), stmtText: $('#stx').value.trim(), stmtLH: $('#stlh').checked, stmtBox: $('#stbx').value.trim() }); closeM(); render(); toast('✓ Saved'); }
+async function stSaveSet() { await emit('settings', 's', { stmtTitle: $('#stt').value.trim(), stmtPre: $('#stpre').value.trim(), stmtText: $('#stx').value.trim(), stmtLH: $('#stlh').checked, stmtBox: $('#stbx').value.trim() }); closeM(); render(); toast('✓ Saved'); }
 
 // ---------- ✉️ e-mail receipts (PDF attachment, sent by the Supabase function "email") ----------
 const MAIL_SUBJ_DEF = 'קבלה – Yeshivas Maharit Satmar – {amount}';
