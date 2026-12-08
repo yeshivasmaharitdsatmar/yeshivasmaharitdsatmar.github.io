@@ -110,16 +110,27 @@ function colNav() {
 // They do not show in the pledge lists unless "💳 אויך מיט Credit card / Held checks" is on (ui.plCovered).
 function plCovered() {
   if (window._plCov && window._plCov.jd === JD && window._plCov.d === todayS()) return window._plCov.s;
-  const t = todayS(), s = new Set();
-  // v2.29 (owner, #14501): a JLS plan with no frequency, no start and no end date is an empty leftover, not a running plan
-  (JD.ccplans || []).forEach(p => { if (!p[1] && !p[2] && !p[3]) return; if (!p[3] || p[3] >= t) s.add(+p[0]); });
-  JD.payments.forEach(p => { if (p[10] && p[10] > t) s.add(+p[1]); });
-  // v2.27 (owner, #8430: $300 a month charged automatically, but no YG MCCInfo plan in the extract):
-  // the last two YG card payments of the same amount, 25–35 days apart, the newer one within 45 days = a running card schedule
-  const cc = new Map(), dd = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5;
+  const t = todayS(), s = new Set(), dd = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5;
+  // YG credit-card payments per account, newest first
+  const cc = new Map();
   JD.payments.forEach(p => { if (!p[9] && p[2] && p[3] > 0 && /credit/i.test(p[4] || '')) { const k = +p[1]; if (!cc.has(k)) cc.set(k, []); cc.get(k).push(p); } });
-  cc.forEach((L, k) => { if (L.length < 2) return; L.sort((a, b) => b[2].localeCompare(a[2])); const [x, y] = L, g = dd(y[2], x[2]);
-    if (Math.abs(x[3] - y[3]) < 0.01 && g >= 25 && g <= 35 && dd(x[2], t) <= 45) s.add(k); });
+  cc.forEach(L => L.sort((a, b) => b[2].localeCompare(a[2])));
+  // v2.30 (owner, audit of all open pledges): a JLS plan counts only when it is really charging –
+  //  · a plan with no start and no end date (JLS leaves many such rows: #14501) counts only when a YG card payment of
+  //    exactly its amount came in within the last 45 days (new plans entered without dates, e.g. dinner 2026);
+  //  · a dated plan that has not ended counts when it started within the last 45 days (or starts later), or when a YG
+  //    card payment came in within the last 60 days (#11784: plan "until 2027" but nothing charged since 2025).
+  (JD.ccplans || []).forEach(p => {
+    const k = +p[0], L = cc.get(k) || [];
+    if (p[3] && p[3] < t) return;
+    if (!p[2] && !p[3]) { if (L.some(x => dd(x[2], t) <= 45 && Math.abs(x[3] - p[4]) < 0.01)) s.add(k); return; }
+    if ((p[2] && dd(p[2], t) <= 45) || (L[0] && dd(L[0][2], t) <= 60)) s.add(k);
+  });
+  JD.payments.forEach(p => { if (p[10] && p[10] > t) s.add(+p[1]); });
+  // v2.27 (owner, #8430: $300 a month charged automatically, but no YG MCCInfo plan in the extract): the newest YG card
+  // payment within 45 days and an earlier one of the same amount 25–70 days before it (v2.30: a missed month is fine) = a running schedule
+  cc.forEach((L, k) => { const x = L[0]; if (!x || dd(x[2], t) > 45) return;
+    if (L.slice(1, 6).some(y => Math.abs(x[3] - y[3]) < 0.01 && dd(y[2], x[2]) >= 25 && dd(y[2], x[2]) <= 70)) s.add(k); });
   window._plCov = { jd: JD, d: t, s }; return s;
 }
 const plHidden = c => !ui.plCovered && plCovered().has(+c);
