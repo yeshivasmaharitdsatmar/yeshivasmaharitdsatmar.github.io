@@ -256,7 +256,7 @@ async function afterLogin(session) {
   }
   busy('לאדנט...');
   try { await pullLog(); await loadJLS(); } catch (e) { busy(false); toast('⚠️ ' + (e.message || e)); return; }
-  try { await ensureRcptTask(); await ensureFundMailTask(); await tagMigrate(); } catch (e) { }
+  try { await ensureRcptTask(); await ensureFundMailTask(); await ensureStmtTask(); await tagMigrate(); } catch (e) { }
   busy(false);
   await start();
 }
@@ -448,7 +448,7 @@ async function saveNote(code) {
 async function poll() {
   try {
     const logCh = await pullLog();
-    await ensureRcptTask(); await ensureFundMailTask();
+    await ensureRcptTask(); await ensureFundMailTask(); await ensureStmtTask();
     const m = await q(sb.from('jls_meta').select('version').eq('id', 1).single());
     const jlsCh = m.version && m.version !== jlsVersion;
     if (jlsCh) { await loadJLS(); toast('⟳ נייע JLS דאטא געלאדן'); }

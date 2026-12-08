@@ -254,6 +254,31 @@ function rcOpenTask(id) { const x = S.task[id]; if (!x || !x.rc) return; ui.rc =
 // ---------- statements (סטעיטמענטס) for open pledges ----------
 const STMT_TEXT_DEF = 'מיר ווילן אייך הארציג דאנקען פאר אייער צוזאג לטובת ישיבתינו הק\'. אונטן געפינט איר א חשבון פון וואס שטייט נאך אפען. מיר וועלן זיין זייער דאנקבאר ווען איר וועט עס באצאלן בהקדם. אויב איר האט שוין באצאלט, ביטע איגנארירט דעם בריוו.';
 const stSent = c => (S.stmt[c] || {}).sent;
+// v2.28 (owner): "printed" counts only for the Hebrew month it was printed in – next month, if still not paid up, they come back
+const hebMKey = d => { const p = HEB.parts(d); return p ? p.y + '-' + p.m : ''; };
+const stSentNow = c => { const s = stSent(c); return !!s && hebMKey(s) === hebMKey(todayS()); };
+// v2.28 (owner): every Erev Rosh Chodesh (Hebrew day 29; Friday when it is Shabbos) a to-do + an SMS (crm without code) to send statements
+const stWho = () => SET().stmtWho || rcWho();
+function stNextErc(from) {
+  const add = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return iso(x); };
+  for (let i = 0, d = from; i < 70; i++, d = add(d, 1)) {
+    const p = HEB.parts(d); if (p.d !== 29) continue;
+    const day = new Date(d + 'T12:00:00').getDay() === 6 ? add(d, -1) : d;
+    const nx = HEB.parts(add(d, 2)) || {};
+    return { key: hebMKey(d), day, month: (HEB.MONTHS || {})[nx.m] || nx.m || '' };
+  }
+  return null;
+}
+async function ensureStmtTask() {
+  if (!JD || typeof HEB === 'undefined') return;
+  const b = new Date(); b.setDate(b.getDate() - 3);
+  const E = stNextErc(iso(b)); if (!E) return;
+  const id = 'stmt-' + E.key, who = stWho(), title = '📄 סטעיטמענטס שיקן – ערב ראש חודש ' + E.month;
+  if (!S.task[id]) await emitTask(id, { title, due: E.day, who, who2: '', code: '', pri: 'norm', note: '', repeat: '', done: false, priv: false, cat: 'proj', stm: E.key });
+  const at = new Date(E.day + 'T10:00:00');
+  if (!(S.crm || {})[id] && at.getTime() > Date.now() - 36e5) await emit('crm', id, { at: at.toISOString(), who, text: '📄 ערב ראש חודש ' + E.month + ': צייט צו שיקן די סטעיטמענטס (רעסיטס/סטעיטמענטס › סטעיטמענטס).' });
+}
+function stOpenTask() { ui.rcTab = 'st'; if (ui.st) { ui.st.hide = true; ui.st.sel = {}; } go('rcpt'); }
 function stLines(code) {   // open pledge lines of one donor, by the current filter
   const p = IDX.pl.get(code), st = ui.st, eom = iso(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0));
   if (!p) return [];
@@ -268,12 +293,12 @@ function stNeedOk(c) {
   return ((IDX.pl.get(c) || {}).list || []).some(x => !x[9] && x[5] > 0.009 && +x[6] === +st.need && (st.due !== 'now' || !x[2] || x[2] <= eom));
 }
 function stRows() {
-  if (!ui.st) ui.st = { camp: '', need: '', due: 'now', min: 0, hide: false, sel: {} };
+  if (!ui.st) ui.st = { camp: '', need: '', due: 'now', min: 0, hide: true, sel: {} };
   const out = [];
   IDX.pl.forEach((g, c) => {
     if (!IDX.by.has(c) || !stNeedOk(c) || (!ui.st.cov && stPayM(c))) return;
     const L = stLines(c), bal = L.reduce((s, x) => s + x[5], 0);
-    if (bal > 0.009 && bal >= (+ui.st.min || 0) && (!ui.st.hide || !stSent(c))) out.push({ c, a: IDX.by.get(c), L, bal });
+    if (bal > 0.009 && bal >= (+ui.st.min || 0) && (!ui.st.hide || !stSentNow(c))) out.push({ c, a: IDX.by.get(c), L, bal });
   });
   return out.sort((x, y) => x.a._k.localeCompare(y.a._k, 'he'));
 }
@@ -293,7 +318,7 @@ function vStmt() {
    <label class="f">וואס צו ווייזן אויפן סטעיטמענט<select onchange="ui.st.camp=this.value;ui.st.sel={};vStmt()"><option value="">אלע קאמפעינס (אויך פון יארן פריער)</option>${camps.map(([n, name]) => `<option value="${n}" ${+st.camp === n ? 'selected' : ''}>נאר ${esc(name)}</option>`).join('')}</select></label>
    <label class="f">וועלכע<select onchange="ui.st.due=this.value;ui.st.sel={};vStmt()"><option value="now" ${st.due === 'now' ? 'selected' : ''}>וואס איז שוין פעליג (ביז סוף חודש)</option><option value="all" ${st.due === 'all' ? 'selected' : ''}>אלע אפענע, אויך שפעטערדיגע</option></select></label>
    <label class="f">מינימום באלאנס $<input type="number" value="${esc(st.min || '')}" style="width:110px" onchange="ui.st.min=+this.value||0;ui.st.sel={};vStmt()"></label>
-   <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${st.hide ? 'checked' : ''} onchange="ui.st.hide=this.checked;vStmt()"> באהאלט וואס איז שוין געשיקט</label>
+   <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${st.hide ? 'checked' : ''} onchange="ui.st.hide=this.checked;vStmt()"> באהאלט וואס איז שוין געשיקט דעם חודש</label>
    <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${st.cov ? 'checked' : ''} onchange="ui.st.cov=this.checked;ui.st.sel={};vStmt()"> 💳 אויך מיט Credit card / Held checks</label></div></div>
   <div class="row"><b>${sel.length} סטעיטמענטס אויסגעקליבן · ${money(tot)}</b><div class="spacer"></div>
    <button class="btn ghost sm" onclick="stAll(true)">Select all</button><button class="btn ghost sm" onclick="stAll(false)">None</button>
@@ -303,7 +328,7 @@ function vStmt() {
    <td><a class="name" onclick="openAcct(${r.c})">${esc(r.a.h || r.a.n)}</a><div class="heb">${esc(r.a.h ? r.a.n : '')}</div>${whoLine(r.c, 1)}</td>
    <td style="font-size:13px">${r.a.a ? `<span class="ltr">${esc(r.a.a)}</span>` : '<span class="tag late">⚠️ קיין אדרעס</span>'}</td>
    <td style="font-size:12.5px">${r.L.slice(0, 3).map(x => `${esc(JD.campaigns[x[6]] || x[7] || '')}: <b class="num">${money(x[5])}</b>`).join('<br>')}${r.L.length > 3 ? '<br>…' : ''}</td>
-   <td class="num bal">${money(r.bal)}</td><td style="font-size:13px">${stSent(r.c) ? `<span class="tag ok">✓ ${fmtD(stSent(r.c))}</span>` : ''}</td>
+   <td class="num bal">${money(r.bal)}</td><td style="font-size:13px">${stSent(r.c) ? `<span class="tag ${stSentNow(r.c) ? 'ok' : ''}" title="${stSentNow(r.c) ? 'דעם חודש' : 'א פריערדיגער חודש'}">✓ ${fmtD(stSent(r.c))}</span>` : ''}</td>
    <td><button class="btn ghost sm" title="קוק אן" onclick="stPreview(${i})">👁</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">קיינער מיט אן אפענעם באלאנס</td></tr>'}
   </tbody></table>`;
 }
@@ -464,9 +489,10 @@ function stSettings() {
    <label class="f" style="margin-top:10px">The letter<textarea id="stx" dir="rtl" rows="6">${esc(s.stmtText || STMT_TEXT_DEF)}</textarea></label>
    <label class="f" style="margin-top:10px">Call box on the statement (empty = none; **name** = dark; || = a small line between names)<textarea id="stbx" dir="rtl" rows="3">${esc(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF)}</textarea></label>
    <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px"><input type="checkbox" id="stlh" ${stLH() ? 'checked' : ''}> Print on the letterhead (also tuition statements)</label>
+   <label class="f" style="margin-top:10px">⏰ Erev Rosh Chodesh reminder (to-do + SMS) for<select id="stwho">${TEAM.map(t => `<option ${t.name === stWho() ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="stSaveSet()">Save</button></div></div>`, 'narrow');
 }
-async function stSaveSet() { await emit('settings', 's', { stmtTitle: $('#stt').value.trim(), stmtPre: $('#stpre').value.trim(), stmtText: $('#stx').value.trim(), stmtLH: $('#stlh').checked, stmtBox: $('#stbx').value.trim() }); closeM(); render(); toast('✓ Saved'); }
+async function stSaveSet() { await emit('settings', 's', { stmtTitle: $('#stt').value.trim(), stmtPre: $('#stpre').value.trim(), stmtText: $('#stx').value.trim(), stmtLH: $('#stlh').checked, stmtBox: $('#stbx').value.trim(), stmtWho: ($('#stwho') || {}).value || '' }); closeM(); render(); toast('✓ Saved'); }
 
 // ---------- ✉️ e-mail receipts (PDF attachment, sent by the Supabase function "email") ----------
 const MAIL_SUBJ_DEF = 'קבלה – Yeshivas Maharit Satmar – {amount}';
