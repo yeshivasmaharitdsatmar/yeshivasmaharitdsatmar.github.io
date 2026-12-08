@@ -361,7 +361,12 @@ function shulInfo(q: string, strict = false) {
 // "טשארדזש name 180" → asks "…? ענטפערט: יא"; "יא" within 10 minutes charges Sola's saved token (event kind card,
 // id = code, written by the app's 💳 Charge with "Save card"). Never a card number by SMS (PCI): a new card is
 // charged from the app on the computer. The pending question is kept per phone as event kind smschg (id = 10 digits).
-// On approval the same events as the "sola" function: chg, hist, task "💳 ענטער אין JLS" (setting chgWho, else the sender).
+// On approval the same events as the "sola" function: chg, hist, task "💳 ענטער אין JLS" (setting chgWho, else every admin).
+async function chgAdmins(fallback: string): Promise<string[]> {
+  const team = await (await rest('/rest/v1/team?select=name,is_admin')).json().catch(() => []);
+  const a = (Array.isArray(team) ? team : []).filter((t: any) => t.is_admin && t.name).map((t: any) => String(t.name));
+  return a.length ? a : [fallback];
+}
 let pendNew: any = null;
 const YES_W = /^(יא|יאָ|yes|y|ja|כן|אקעי|ok|okay)$/i;
 function chargeAsk(rest: string): string {
@@ -387,12 +392,12 @@ async function chargeDo(pd: any, m: any): Promise<string> {
   const ref = String(d.xRefNum || ''), last4 = String(d.xMaskedCardNumber || '').slice(-4) || card.last4 || '', type = d.xCardType || card.type || '';
   console.log('sms charge', JSON.stringify({ code: pd.code, amt: pd.amt, by: m.name, result: d.xResult, status: d.xStatus, error: d.xError, ref }));
   if (d.xResult !== 'A') return '❌ ' + (d.xStatus || 'Declined') + (d.xError ? ': ' + d.xError : '') + '\n' + nm(a) + ' ' + money(pd.amt);
-  const now = new Date().toISOString(), who = Array.isArray(SET().chgWho) && SET().chgWho.length ? SET().chgWho : [m.name];
+  const now = new Date().toISOString(), who = Array.isArray(SET().chgWho) && SET().chgWho.length ? SET().chgWho : await chgAdmins(m.name);
   const desc = money(pd.amt) + ' · ' + type + ' ••' + last4 + ' · Ref #' + ref + (d.xAuthCode ? ' · Auth ' + d.xAuthCode : '');
   await addEvents([
     { k: 'chg', eid: ref || invoice, p: { code: pd.code, amt: pd.amt, camp: 0, note: '📱 SMS', last4, type, ref, auth: d.xAuthCode || '', invoice, at: now, by: m.name, saved: true } },
     { k: 'hist', eid: uid(), p: { code: pd.code, text: '💳 טשארדזשט (SMS) ' + desc } },
-    { k: 'task', eid: 'chg-' + (ref || invoice), p: { title: '💳 ענטער אין JLS: ' + nm(a) + ' #' + pd.code + ' – ' + desc, code: pd.code, cat: 'proj', pri: 'high', due: now.slice(0, 10), whos: who, who: who[0] || '', who2: who[1] || '', note: '📱 SMS\nInvoice ' + invoice, from: m.name, created: now, chg: ref || invoice, done: false, priv: false } },
+    { k: 'task', eid: 'chg-' + (ref || invoice), p: { title: '💳 ענטער אין JLS: ' + nm(a) + ' #' + pd.code + ' – ' + desc + ' – טשארדזשט דורך ' + m.name, code: pd.code, cat: 'proj', pri: 'high', due: now.slice(0, 10), whos: who, who: who[0] || '', who2: who[1] || '', note: '📱 SMS\nInvoice ' + invoice, from: m.name, created: now, chg: ref || invoice, done: false, priv: false } },
   ], m.name);
   return '✅ Approved ' + money(pd.amt) + '\n' + nm(a) + ' · ' + type + ' ••' + last4 + '\nRef #' + ref + '\n🗂️ צוגעלייגט: ענטער אין JLS';
 }

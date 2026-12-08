@@ -27,14 +27,14 @@ async function rest(auth: string, path: string, init: RequestInit = {}) {
 }
 // The caller must be in table team (RLS shows rows only to team members); returns their team name.
 async function caller(auth: string) {
-  const r = await rest(auth, 'team?select=email,name');
+  const r = await rest(auth, 'team?select=email,name,is_admin');
   if (!r.ok) return null;
   const rows = await r.json();
   if (!rows.length) return null;
   let em = '';
   try { em = String(JSON.parse(atob(auth.slice(7).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || '').toLowerCase(); } catch (_) { /* */ }
   const row = rows.find((t: any) => String(t.email || '').toLowerCase() === em);
-  return row ? { name: String(row.name || em), email: em } : null;
+  return row ? { name: String(row.name || em), email: em, admins: rows.filter((t: any) => t.is_admin && t.name).map((t: any) => String(t.name)) } : null;
 }
 async function events(auth: string, list: { k: string, eid: string, p: unknown }[], by: string) {
   const r = await rest(auth, 'events', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(list.map(e => ({ ...e, by }))) });
@@ -147,12 +147,13 @@ export async function handle(req: Request): Promise<Response> {
 
     // Approved: record it, note it on the account, and a to-do to enter it in JLS
     const now = new Date().toISOString(), S = await settings(auth);
-    const who = Array.isArray(S.chgWho) && S.chgWho.length ? S.chgWho : [me.name];
+    // owner (v2.13): only the admin enters charges in JLS – setting chgWho, else every admin, never simply who charged
+    const who = Array.isArray(S.chgWho) && S.chgWho.length ? S.chgWho : me.admins.length ? me.admins : [me.name];
     const desc = `${money(amount)} · ${res.type} ••${res.last4} · Ref #${res.ref}${res.auth ? ' · Auth ' + res.auth : ''}`;
     const ev: { k: string, eid: string, p: unknown }[] = [
       { k: 'chg', eid: res.ref || invoice, p: { code, amt: amount, camp, note, last4: res.last4, type: res.type, ref: res.ref, auth: res.auth, invoice, at: now, by: me.name, saved: !!b.useSaved } },
       { k: 'hist', eid: uid(), p: { code, text: `💳 טשארדזשט ${desc}${note ? ' – ' + note : ''}` } },
-      { k: 'task', eid: 'chg-' + (res.ref || invoice), p: { title: `💳 ענטער אין JLS: ${acctName ? acctName + ' ' : ''}#${code} – ${desc}`, code, cat: 'proj', pri: 'high', due: now.slice(0, 10), whos: who, who: who[0] || '', who2: who[1] || '', note: `קאמפעין: ${camp || '—'}${note ? '\n' + note : ''}\nInvoice ${invoice}`, from: me.name, created: now, chg: res.ref || invoice } },
+      { k: 'task', eid: 'chg-' + (res.ref || invoice), p: { title: `💳 ענטער אין JLS: ${acctName ? acctName + ' ' : ''}#${code} – ${desc} – טשארדזשט דורך ${me.name}`, code, cat: 'proj', pri: 'high', due: now.slice(0, 10), whos: who, who: who[0] || '', who2: who[1] || '', note: `קאמפעין: ${camp || '—'}${note ? '\n' + note : ''}\nInvoice ${invoice}`, from: me.name, created: now, chg: res.ref || invoice } },
     ];
     if (b.save && !b.useSaved && d.xToken) ev.push({ k: 'card', eid: String(code), p: { token: d.xToken, last4: res.last4, type: res.type, exp: String(b.exp || '').replace(/\D/g, ''), at: now, by: me.name, del: false } });
     await events(auth, ev, me.name);
