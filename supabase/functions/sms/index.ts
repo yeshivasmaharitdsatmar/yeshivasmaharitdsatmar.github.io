@@ -586,6 +586,7 @@ async function twSend(to: string, body: string) {
   return j.sid || '';
 }
 function crmText(x: any) {
+  if (!x.code && x.text) return '⏰ ' + String(x.text);
   const a = C.IDX && C.IDX.by.get(+x.code);
   const L = ['⏰ רימיינדער צו קאלן:'];
   if (a) {
@@ -601,7 +602,7 @@ async function crmRun(dry = false) {
   await load();
   const now = Date.now(), team = await (await rest('/rest/v1/team?select=name,phone')).json(), out: any[] = [];
   for (const [id, x] of Object.entries(C.S.crm || {}) as [string, any][]) {
-    if (x.del || x.sent || x.skip || !x.at || !x.code) continue;
+    if (x.del || x.sent || x.skip || !x.at || (!x.code && !x.text)) continue;   // v2.28: a crm with text and no code = a plain reminder (statements on Erev Rosh Chodesh)
     const t = Date.parse(x.at); if (!(t <= now)) continue;
     if (now - t > 2 * 86400e3) { if (!dry) { await addEvents([{ k: 'crm', eid: id, p: { skip: true } }], BY_AUTO); x.skip = true; } continue; }
     const m = team.find((u: any) => u.name === x.who), ph = m && m.phone ? String(m.phone).split(/[,;\/]+/).map(digits10).find((d: string) => d.length === 10) : '';
