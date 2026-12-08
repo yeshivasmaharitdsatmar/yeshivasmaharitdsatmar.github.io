@@ -14,3 +14,7 @@ jobs:
         run: |
           URL=$(grep -oE "url: *'[^']+'" config.js | sed -E "s/url: *'([^']+)'/\1/")
           curl -sS -m 90 "$URL/functions/v1/remind"; echo
+      - name: Back-up for the ⏰ call reminders (pg_cron calls it every minute)
+        run: |
+          URL=$(grep -oE "url: *'[^']+'" config.js | sed -E "s/url: *'([^']+)'/\1/")
+          curl -sS -m 90 "$URL/functions/v1/sms?rmd=1"; echo
