@@ -350,9 +350,8 @@ function stPage(r) {
   const camps = Object.entries(L.byCamp).sort((x, y) => y[1] - x[1]).slice(0, 5);
   return `<div class="pg fs${stLH() ? ' lh' : ''}">
    ${stHead()}
-   <div class="fstop"><span>בס"ד</span><span>${rcDate(t)} · ${HEB.fmtHeb(t)}</span></div>
    <div class="row2"><div class="to"><div class="en"><b>${esc(a.n)}</b></div><div class="en">${esc(ad[0])}</div><div class="en">${esc(ad[1])}</div></div>
-    <div class="dt"><div class="hn">${esc(hn)}</div><div class="acc">Account #: ${r.c}</div>${cell || home ? `<div class="phs">${cell ? `<span>Cell ${esc(cell)}</span>` : ''}${home ? `<span>Home ${esc(home)}</span>` : ''}</div>` : ''}</div></div>
+    <div class="dt"><div class="bsd">בס"ד</div><div class="hn">${esc(hn)}</div><div class="acc">Account #: ${r.c}</div>${cell || home ? `<div class="phs">${cell ? `<span>Cell ${esc(cell)}</span>` : ''}${home ? `<span>Home ${esc(home)}</span>` : ''}</div>` : ''}<div class="fsdate">${rcDate(t)} · ${HEB.fmtHeb(t)}</div></div></div>
    <div class="fsttl">סטעיטמענט</div><div class="fsmon"><i></i><span>חודש ${esc(HEB.MONTHS[hp.m] || '')} ${hp.y ? HEB.gem(hp.y) : ''}</span><i></i></div>
    <table class="fsl"><thead><tr><th>יום</th><th>Date</th><th>Ref</th><th>באשרייבונג · Note</th><th>Debit · חוב</th><th>Credit · באצאלט</th><th>Balance</th></tr></thead><tbody>
     ${Math.abs(L.old) > 0.005 ? `<tr class="old"><td class="r">${HEB.fmtHeb(L.oldD)}</td><td>${engD(L.oldD)}</td><td></td><td class="r"><b>חוב ישן - Previous Balance</b></td><td>${m$(L.old)}</td><td></td><td>${m$(L.old)}</td></tr>` : ''}
@@ -372,7 +371,7 @@ function stPage(r) {
 }
 const fsCss = () => `<style>@font-face{font-family:'BA Franknatan';src:url(${SITE}fonts/BAFranknatanClassic.ttf) format('truetype')}
 .pg.fs{padding:.5in .7in}.fstop{display:flex;justify-content:space-between;font-size:9.5pt;direction:rtl}
-.pg.fs .row2{margin-top:.08in;align-items:flex-start;padding-bottom:.08in;border-bottom:1px solid #d9c3b0}.pg.fs .to{font-size:11pt;line-height:1.3}.pg.fs .to .sm{font-size:8.5pt;color:#555}
+.pg.fs .bsd{font-size:9pt;direction:rtl;text-align:right;line-height:1}.pg.fs .fsdate{font-size:9pt;color:#555;direction:rtl;text-align:right;margin-top:2px}.pg.fs .row2{margin-top:.08in;align-items:flex-start;padding-bottom:.08in;border-bottom:1px solid #d9c3b0}.pg.fs .to{font-size:11pt;line-height:1.3}.pg.fs .to .sm{font-size:8.5pt;color:#555}
 .pg.fs .dt .hn{font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:16pt;direction:rtl;text-align:right}.pg.fs .acc{font-size:9pt;font-weight:700;direction:ltr;text-align:right}
 .fsttl{text-align:center;font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:26pt;color:#4a3a42;letter-spacing:.5px;margin-top:.04in;line-height:1.1}.fsmon{display:flex;align-items:center;justify-content:center;gap:12px;font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:15pt;color:#b47448}.pg.fs .phs{direction:ltr;text-align:right;font-size:9pt;color:#555;margin-top:2px}.pg.fs .phs span{margin-left:12px}.fsmon i{display:block;width:1.1in;height:1.5px;background:linear-gradient(90deg,transparent,#b47448)}.fsmon i:last-child{background:linear-gradient(90deg,#b47448,transparent)}.fsmon i:before{content:'';display:block;width:7px;height:7px;background:#b47448;transform:rotate(45deg);margin:-3px 0 0 auto}.fsmon i:last-child:before{margin:-3px auto 0 0}
 .pg.fs table.fsl{margin-top:.08in;font-size:9pt;direction:rtl}.pg.fs .fsl th{text-align:right;padding:4px 6px;font-size:8.5pt}.pg.fs .fsl td{padding:2px 6px;border-bottom:1px solid #ece4e0;border-left:1px solid #efe8e4}
@@ -388,7 +387,7 @@ const fsCss = () => `<style>@font-face{font-family:'BA Franknatan';src:url(${SIT
 .slip .sr{direction:rtl;text-align:right;line-height:1.45}.slip .sr .hn{font-family:'BA Franknatan','Frank Ruhl Libre',serif;font-size:14pt}.slip .sr .en{direction:ltr;text-align:right}.slip .sr .acc{direction:ltr;text-align:right;font-weight:700}
 .slip .due,.slip .enc{display:flex;justify-content:space-between;align-items:center;border:1.5px solid #b47448;border-radius:6px;padding:3px 8px;margin-top:6px;font-size:9pt}.slip .due b{font-size:13pt}.slip .enc{border-style:dashed;height:.36in}.slip .due span,.slip .enc span{white-space:nowrap}.slip .enc b{direction:ltr;min-width:1.1in;text-align:left;font-size:12pt;color:#b47448}.slip .sl{line-height:1.75;direction:ltr;text-align:left;border-right:1px dashed #d9c3b0;padding-right:4px}.slip .sl .h{font-weight:700;color:#b47448;font-family:'Frank Ruhl Libre',serif;direction:rtl}
 .slip .mail{font-size:8.5pt;line-height:1.3;margin-top:3px}.slip .pay{font-family:'Frank Ruhl Libre',serif;font-size:9pt;line-height:1.35;direction:rtl;text-align:right;margin-top:3px}
-.pg.fs.lh{padding:2.62in .85in .75in}.pg.fs.lh>.slip{position:absolute;left:.85in;right:.85in;bottom:.62in;height:2.15in}.pg.fs.lh .slip .sg{padding:6px 10px}
+.pg.fs.lh{padding:2.62in .85in .75in}.pg.fs.lh .row2{margin-top:0}.pg.fs.lh>.slip{position:absolute;left:.85in;right:.85in;bottom:.62in;height:2.15in}.pg.fs.lh .slip .sg{padding:6px 10px}
 .pg.fs{color:#4a3a42}.pg.fs .fsl th{background:#4a3a42;border-bottom:3px solid #b47448}.pg.fs .fsl tfoot td{border-top:2px solid #b47448}.pg.fs .fsbox .cb.tot{border-bottom:3px solid #b47448}.pg.fs .fsbox .cb:not(.tot){border-top:3px solid #b47448;background:#fcf9f6}.pg.fs .fsl tfoot td{background:#f6eee7}.pg.fs .fsl tfoot td b{font-size:13pt}.pg.fs .fsl th{font-family:'Frank Ruhl Libre',serif;font-weight:700;letter-spacing:.2px}</style>`;
 function stDoc(R, autoPrint, pageFn) {
   return `<!doctype html><html><head><meta charset="utf-8"><title>סטעיטמענטס</title>
