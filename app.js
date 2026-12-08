@@ -71,7 +71,7 @@ async function gunzip(blob) { const s = blob.stream().pipeThrough(new Decompress
 // ---------- state ----------
 let JD = null;            // imported JLS data
 let IDX = null;           // derived indexes
-let S = { acct: {}, task: {}, seen: {}, remind: {}, call: {}, hist: {}, fr: {}, frin: {}, frex: {}, frexp: {}, shul: {}, rcpt: {}, stmt: {}, tust: {}, col: {}, frmail: {}, jrep: {}, chg: {}, card: {}, settings: { s: { users: ['באניצער 1', 'באניצער 2', 'באניצער 3'], defFreq: 'm12', maxYears: 5 } } };
+let S = { acct: {}, task: {}, seen: {}, remind: {}, call: {}, hist: {}, fr: {}, frin: {}, frex: {}, frexp: {}, shul: {}, rcpt: {}, stmt: {}, tust: {}, col: {}, frmail: {}, jrep: {}, chg: {}, card: {}, crm: {}, settings: { s: { users: ['באניצער 1', 'באניצער 2', 'באניצער 3'], defFreq: 'm12', maxYears: 5 } } };
 let status = {}, me = '', view = 'home';
 // Two areas after login: 'fund' (fundraising) and 'tu' (tuition, tuition.js); kept per tab
 let AREA = (() => { try { return sessionStorage.getItem('yg_area') || ''; } catch (e) { return ''; } })();
@@ -930,8 +930,8 @@ function openAcct(code) {
   const ph0 = a.ph[0];
   modal(`<div class="achead"><div class="acname"><h2>${esc(a.h || a.n)}${a.sf ? ` <small>${esc(a.sf)}</small>` : ''}</h2><div class="aceng">${esc(a.h ? a.n : '')}</div>
     <div class="acquick">${ph0 ? `<span>📞 <span class="phn">${esc(ph0[1])}</span> ${callBtn(ph0[1], code)}</span>` : ''}${a.a ? `<span>📍 <span class="ltr">${esc(a.a)}</span></span>` : ''}${a.x ? '<span class="tag gray">נישט אקטיוו אין JLS</span>' : ''}</div>
-    ${tagsOf(code).length ? `<div class="acflags">${tagChips(code)}</div>` : ''}</div>
-   <div class="acbtns"><span class="accode">#${code}</span><button class="btn gold sm" onclick="chgForm(${code})">💳 Charge</button><button class="btn ghost sm" onclick="acctMail(${code})">✉️ Email</button><button class="btn ghost sm" onclick="xlsAcct(${code})">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">✕</button></div></div>
+    ${tagsOf(code).length ? `<div class="acflags">${tagChips(code)}</div>` : ''}${crmPills(code) ? `<div class="acflags">${crmPills(code)}</div>` : ''}</div>
+   <div class="acbtns"><span class="accode">#${code}</span><button class="btn gold sm" onclick="crmForm(${code})">⏰ Remind me</button><button class="btn gold sm" onclick="chgForm(${code})">💳 Charge</button><button class="btn ghost sm" onclick="acctMail(${code})">✉️ Email</button><button class="btn ghost sm" onclick="xlsAcct(${code})">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">✕</button></div></div>
   <div class="stats acstats">
    <div class="stat s-green"><i>💵</i><b>${g ? money(g.total) : '$0'}</b><span>${esc(JD.companyName)} סך הכל (${g ? g.count : 0})</span></div>
    <div class="stat s-blue"><i>🕒</i><b>${g && g.last ? money(g.lastAmt) : '—'}</b><span>לעצטע: ${g ? fmtD(g.last) : '—'}</span></div>

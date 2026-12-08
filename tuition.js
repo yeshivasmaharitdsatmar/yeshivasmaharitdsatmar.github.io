@@ -238,8 +238,8 @@ function tuFamily(code) {
   };
   const ph0 = (a.ph || [])[0];
   modal(`<div class="achead"><div class="acname"><h2>🎓 ${esc(a.h || a.n)}${a.sf ? ` <small>${esc(a.sf)}</small>` : ''}</h2><div class="aceng">${esc(a.h ? a.n : '')}</div>
-    <div class="acquick">${ph0 ? `<span>📞 <span class="phn">${esc(ph0[1])}</span> ${callBtn(ph0[1], code)}</span>` : ''}${a.a ? `<span>📍 <span class="ltr">${esc(a.a)}</span></span>` : ''}${tuStChip(f, false)}</div></div>
-   <div class="acbtns"><span class="accode">#${code}</span><button class="btn ghost sm" onclick="tuStOpen([${code}],false)">📄 Statement</button><button class="btn ghost sm" onclick="tuMailForm(${code})">✉️ Email</button><button class="btn ghost sm" onclick="tuFamXls(${code})">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">✕</button></div></div>
+    <div class="acquick">${ph0 ? `<span>📞 <span class="phn">${esc(ph0[1])}</span> ${callBtn(ph0[1], code)}</span>` : ''}${a.a ? `<span>📍 <span class="ltr">${esc(a.a)}</span></span>` : ''}${tuStChip(f, false)}</div>${crmPills(code) ? `<div class="acflags">${crmPills(code)}</div>` : ''}</div>
+   <div class="acbtns"><span class="accode">#${code}</span><button class="btn gold sm" onclick="crmForm(${code})">⏰ Remind me</button><button class="btn ghost sm" onclick="tuStOpen([${code}],false)">📄 Statement</button><button class="btn ghost sm" onclick="tuMailForm(${code})">✉️ Email</button><button class="btn ghost sm" onclick="tuFamXls(${code})">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">✕</button></div></div>
   <div class="stats acstats">
    <div class="stat ${f.due > 0.5 ? 's-red' : 's-ok'}"><i>⏰</i><b>${tuStatN(f.due)}</b><span>שולדיג יעצט</span></div>
    <div class="stat s-blue"><i>⚖️</i><b>${tuStatN(f.bal)}</b><span>באלאנס</span></div>

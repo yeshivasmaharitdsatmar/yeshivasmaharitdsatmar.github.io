@@ -54,7 +54,7 @@ async function rest(path: string, init: RequestInit = {}) {
 }
 
 // ---------- data cache (kept while the function stays warm) ----------
-const C: any = { jlsVer: -1, JD: null, IDX: null, lastId: 0, S: { acct: {}, task: {}, call: {}, hist: {}, shul: {}, smsmore: {}, card: {}, smschg: {}, settings: { s: { defFreq: 'm12', maxYears: 5 } } } };
+const C: any = { jlsVer: -1, JD: null, IDX: null, lastId: 0, S: { acct: {}, task: {}, call: {}, hist: {}, shul: {}, smsmore: {}, card: {}, smschg: {}, crm: {}, settings: { s: { defFreq: 'm12', maxYears: 5 } } } };
 async function load() {
   const meta = await (await rest('/rest/v1/jls_meta?id=eq.1&select=version')).json();
   const ver = meta[0] ? meta[0].version : 0;
@@ -566,6 +566,58 @@ async function balanceCheck() {
   if (bal > line && st.twLowSent) { await addEvents([{ k: 'settings', eid: 's', p: { twLowSent: false } }], BY_AUTO); C.S.settings.s.twLowSent = false; }
   return { balance: bal, line, mailed: false };
 }
+// ⏰ call reminders (owner, v2.17): the app's "⏰ Remind me" on an account writes event kind `crm` (id = uid,
+// p {code, at = ISO time, who = team name, note, del}). GET ?rmd=1 (every minute from pg_cron, also hourly from
+// .github/workflows/remind.yml as a back-up) texts every due one to that member's first phone in `team.phone`,
+// from the bot's number (setting `twBot`, remembered from the Twilio webhook's `To`; else secret TWILIO_FROM; else the
+// bot number). Each reminder is marked `sent` BEFORE the text goes out, so two runs at once never text it twice;
+// a failed send is retried up to 3 times (`tries`). Older than 2 days and never sent = skipped (`skip`).
+const BOT_NUM = '+18456060420';
+const fmtT = (d: Date) => new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'numeric', day: 'numeric', year: '2-digit', hour: 'numeric', minute: '2-digit' }).format(d);
+async function twSend(to: string, body: string) {
+  const st = SET(), sid = ENV('TWILIO_ACCOUNT_SID') || st.twSid || '', tok = ENV('TWILIO_AUTH_TOKEN');
+  if (!sid || !tok) throw new Error('no Twilio account SID / auth token');
+  const from = st.twBot || ENV('TWILIO_FROM') || BOT_NUM;
+  const f = new URLSearchParams({ To: '+1' + digits10(to), Body: body });
+  if (/^MG/.test(from)) f.set('MessagingServiceSid', from); else f.set('From', from);
+  const r = await fetch('https://api.twilio.com/2010-04-01/Accounts/' + sid + '/Messages.json', { method: 'POST', headers: { Authorization: 'Basic ' + btoa(sid + ':' + tok), 'Content-Type': 'application/x-www-form-urlencoded' }, body: f });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('Twilio ' + r.status + ' ' + (j.code || '') + ' ' + String(j.message || '').slice(0, 120));
+  return j.sid || '';
+}
+function crmText(x: any) {
+  const a = C.IDX && C.IDX.by.get(+x.code);
+  const L = ['⏰ רימיינדער צו קאלן:'];
+  if (a) {
+    L.push(nm(a) + (a.h && a.n ? '\n' + a.n : ''));
+    L.push(...(a.ph.slice(0, 3).map((p: any) => '📞 ' + (p[0] ? p[0] + ' ' : '') + p[1])));
+    if (!a.ph.length) L.push('קיין טעלעפאן');
+  }
+  L.push('אקאונט #' + x.code);
+  if (x.note) L.push('📝 ' + String(x.note).slice(0, 200));
+  return L.join('\n');
+}
+async function crmRun(dry = false) {
+  await load();
+  const now = Date.now(), team = await (await rest('/rest/v1/team?select=name,phone')).json(), out: any[] = [];
+  for (const [id, x] of Object.entries(C.S.crm || {}) as [string, any][]) {
+    if (x.del || x.sent || x.skip || !x.at || !x.code) continue;
+    const t = Date.parse(x.at); if (!(t <= now)) continue;
+    if (now - t > 2 * 86400e3) { if (!dry) { await addEvents([{ k: 'crm', eid: id, p: { skip: true } }], BY_AUTO); x.skip = true; } continue; }
+    const m = team.find((u: any) => u.name === x.who), ph = m && m.phone ? String(m.phone).split(/[,;\/]+/).map(digits10).find((d: string) => d.length === 10) : '';
+    const body = crmText(x);
+    if (dry) { out.push({ id, who: x.who, to: ph, body }); continue; }
+    const tries = (+x.tries || 0) + 1;
+    if (!ph) { await addEvents([{ k: 'crm', eid: id, p: { skip: true, err: 'no phone for ' + x.who } }], BY_AUTO); x.skip = true; out.push({ id, err: 'no phone' }); continue; }
+    await addEvents([{ k: 'crm', eid: id, p: { sent: true, sentAt: new Date().toISOString(), tries } }], BY_AUTO); x.sent = true; x.tries = tries;
+    try { const sid = await twSend(ph, body); out.push({ id, ok: sid }); }
+    catch (e) {
+      const err = String((e as any)?.message || e); console.error('crm send', id, err);
+      const p = tries < 3 ? { sent: false, err } : { err }; await addEvents([{ k: 'crm', eid: id, p }], BY_AUTO); Object.assign(x, p); out.push({ id, err });
+    }
+  }
+  return { at: fmtT(new Date()), done: out };
+}
 async function optMail(kind: 'STOP' | 'START', from: string, m: any) {
   try {
     const when = new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'numeric', day: 'numeric', year: '2-digit', hour: 'numeric', minute: '2-digit' }).format(new Date());
@@ -656,6 +708,10 @@ const xml = (s: string) => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;'
 const twiml = (msg?: string) => new Response('<?xml version="1.0" encoding="UTF-8"?><Response>' + (msg ? '<Message>' + xml(msg) + '</Message>' : '') + '</Response>', { headers: { 'Content-Type': 'text/xml' } });
 
 async function handle(req: Request): Promise<Response> {
+  if (req.method === 'GET' && new URL(req.url).searchParams.get('rmd') === '1') {
+    try { return new Response(JSON.stringify(await crmRun()), { headers: { 'Content-Type': 'application/json' } }); }
+    catch (e) { console.error('crm', e); return new Response(JSON.stringify({ error: String((e as any)?.message || e) }), { status: 500, headers: { 'Content-Type': 'application/json' } }); }
+  }
   if (req.method === 'GET' && new URL(req.url).searchParams.get('balance') === '1') {
     try { return new Response(JSON.stringify(await balanceCheck()), { headers: { 'Content-Type': 'application/json' } }); }
     catch (e) { return new Response(JSON.stringify({ error: String((e as any)?.message || e) }), { status: 500, headers: { 'Content-Type': 'application/json' } }); }
@@ -674,6 +730,8 @@ async function handle(req: Request): Promise<Response> {
       await load();
       const asid = params.get('AccountSid') || '';
       if (/^AC[0-9a-f]{32}$/.test(asid) && SET().twSid !== asid) { await addEvents([{ k: 'settings', eid: 's', p: { twSid: asid } }], BY_AUTO); C.S.settings.s = Object.assign(C.S.settings.s || {}, { twSid: asid }); }
+      const bot = params.get('To') || '';   // the bot's own number, used to text call reminders (v2.17)
+      if (/^\+1\d{10}$/.test(bot) && SET().twBot !== bot) { await addEvents([{ k: 'settings', eid: 's', p: { twBot: bot } }], BY_AUTO); C.S.settings.s = Object.assign(C.S.settings.s || {}, { twBot: bot }); }
       if (+(params.get('NumMedia') || 0) > 0) return twiml(clip(await mmsTask(params, m)));   // 📷 a picture → office work
       return twiml(clip(await reply(params.get('Body') || '', params.get('From') || '', m)));
     }
@@ -710,4 +768,4 @@ async function handle(req: Request): Promise<Response> {
 }
 
 if ((globalThis as any).Deno) (globalThis as any).Deno.serve(handle);
-export { handle, answer, reply, pageSplit, load, C };
+export { handle, answer, reply, pageSplit, load, C, crmRun, crmText };
