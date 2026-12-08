@@ -344,9 +344,10 @@ function stLedger(r) {
   while (rows.length > STMT_MAXROWS) { const e = rows.shift(); old += e.ch - e.pay; }   // too many lines: the oldest go into the old balance
   let run = old; rows.forEach(e => { run += e.ch - e.pay; e.bal = run; });
   const firstD = rows.length ? rows[0].d : from;
-  const byCamp = {}; P.forEach(c => { if (c[5] > 0.009) byCamp[c[6]] = (byCamp[c[6]] || 0) + c[5]; });
+  const byCamp = {}, pledged = {}; P.forEach(c => { if (c[5] > 0.009) byCamp[c[6]] = (byCamp[c[6]] || 0) + c[5]; });
+  P.forEach(c => { if (byCamp[c[6]] !== undefined) pledged[c[6]] = (pledged[c[6]] || 0) + (c[3] || 0); });   // v2.22: total pledged per campaign box
   const later = all.reduce((s, c) => s + (c[5] > 0.009 ? c[5] : 0), 0);
-  return { old, oldD: addDays(firstD < from ? firstD : from, -1), rows, now: run, later, byCamp };
+  return { old, oldD: addDays(firstD < from ? firstD : from, -1), rows, now: run, later, byCamp, pledged };
 }
 function stPage(r) {
   const a = r.a, s = SET(), suf = a.sf || (s.rcptSuffix != null ? s.rcptSuffix : 'הי"ו'), ad = rcAddr(a), t = todayS(), L = stLedger(r);
@@ -366,7 +367,7 @@ function stPage(r) {
     ${Math.abs(L.old) > 0.005 ? `<tr class="old"><td class="r">${HEB.fmtHeb(L.oldD)}</td><td>${engD(L.oldD)}</td><td></td><td class="r"><b>חוב ישן - Previous Balance</b></td><td>${m$(L.old)}</td><td></td><td>${m$(L.old)}</td></tr>` : ''}
     ${L.rows.map(e => `<tr${e.pay ? ' class="py"' : ''}><td class="r">${e.d ? HEB.fmtHeb(e.d) : ''}</td><td>${e.d ? engD(e.d) : ''}</td><td>${esc(e.ref)}</td><td class="r">${esc(e.desc)}</td><td>${e.ch ? m$(e.ch) : ''}</td><td>${e.pay ? m$(e.pay) : ''}</td><td>${m$(e.bal)}</td></tr>`).join('')}
    </tbody><tfoot><tr><td colspan="6" class="r">ביז יעצט · Balance due now</td><td><b>${m$(L.now)}</b></td></tr></tfoot></table>
-   <div class="fsbox">${camps.map(([c, v]) => `<div class="cb"><div class="r">${esc(JD.campaigns[c] || '#' + c)}</div><b>${m$(v)}</b></div>`).join('')}
+   <div class="fsbox">${camps.map(([c, v]) => `<div class="cb"><div class="r">${esc(JD.campaigns[c] || '#' + c)}</div><div class="cpl"><span>צוגעזאגט</span> ${m$(L.pledged[c] || v)}</div><div class="cbl"><span>באלאנס</span> <b>${m$(v)}</b></div></div>`).join('')}
     <div class="cb tot"><div>Total Balance · סך הכל חוב</div><b>${m$(L.now)}</b></div></div>
    ${(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF) ? `<div class="fscall"><span class="ic">☎</span>${esc(s.stmtBox != null ? s.stmtBox : STMT_BOX_DEF).replace(/\n/g, '<br>').replace(/(\d{3}-\d{3}-\d{4})/g, '<bdi dir="ltr" class="ph">$1</bdi>').replace(/\*\*(.+?)\*\*/g, '<b class="nm">$1</b>').replace(/\s*\|\|\s*/g, '<i class="sep"></i>')}</div>` : ''}
    ${s.stmtSlip === false ? `<div class="ft">Please make checks payable to <b>Yeshivas Maharit Satmar</b> · P.O. Box 1367 · Monroe NY 10949 · ID #45-4099550</div>` : `<div class="slip">
@@ -386,7 +387,7 @@ const fsCss = () => `<style>@font-face{font-family:'BA Franknatan';src:url(${SIT
 .pg.fs table.fsl{margin-top:.08in;font-size:9pt;direction:rtl}.pg.fs .fsl th{text-align:right;padding:4px 6px;font-size:8.5pt}.pg.fs .fsl td{padding:2px 6px;border-bottom:1px solid #ece4e0;border-left:1px solid #efe8e4}
 .pg.fs .fsl tbody tr:nth-child(even) td{background:#fcf9f6}.pg.fs .fsl tr.old td{background:#f6eee7}.pg.fs .fsl tr.py td{color:#9a6236}.pg.fs .fsl tfoot td{font-size:11pt;padding:5px 6px;border-left:none}.pg.fs .fsl tfoot tr.lt td{border-top:none;font-size:9.5pt;color:#555;padding-top:1px}
 .fsbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:.1in;direction:rtl;font-size:8.5pt}.fsbox .cb{flex:1 1 0;min-width:1.05in;border:1px solid #d9c3b0;border-radius:5px;padding:3px 6px;text-align:center}
-.fsbox .cb .r{font-family:'Frank Ruhl Libre',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fsbox .cb b{font-size:10.5pt}.fsbox .cb.tot{background:#4a3a42;color:#fff;border-color:#4a3a42}.fsbox .cb.tot b{font-size:12pt}
+.fsbox .cb .r{font-family:'Frank Ruhl Libre',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fsbox .cb b{font-size:10.5pt}.fsbox .cb .cpl{font-size:8.5pt;color:#6b5a62}.fsbox .cb .cpl span,.fsbox .cb .cbl span{font-family:'Frank Ruhl Libre',serif;font-size:8pt}.fsbox .cb .cbl{border-top:1px solid #ece4e0;margin-top:1px}.fsbox .cb.tot{background:#4a3a42;color:#fff;border-color:#4a3a42}.fsbox .cb.tot b{font-size:12pt}
 .fsnote{margin-top:.1in;font-family:'Frank Ruhl Libre',serif;font-size:10pt;line-height:1.45;direction:rtl;text-align:right}
 .fscall,.pg.fs.lh>.fscall{position:absolute;z-index:1;left:50%;transform:translateX(-50%);bottom:2.98in;width:5.6in;margin:0;border:3px double #b47448;border-radius:12px;background:linear-gradient(180deg,#fdfaf6,#f5ece3);padding:10px 14px 3px;text-align:center;font-family:'Frank Ruhl Libre',serif;font-size:10pt;line-height:1.7;direction:rtl;color:#4a3a42;box-shadow:0 0 0 1px #4a3a42 inset}.fscall .ic{position:absolute;top:-12px;left:50%;transform:translateX(-50%);width:22px;height:22px;line-height:20px;border-radius:50%;background:#4a3a42;color:#e7c08f;border:2px solid #b47448;font-size:11pt}.fscall .ph{color:#9a5f33;font-weight:700;font-size:10.5pt;margin:0 3px;letter-spacing:.3px;white-space:nowrap}
 .fscall .sep{display:inline-block;width:1.5px;height:22px;background:linear-gradient(180deg,transparent,#b47448 25%,#b47448 75%,transparent);margin:0 12px;vertical-align:middle;position:relative}.fscall .sep:before{content:'';position:absolute;left:-2.5px;top:8px;width:5px;height:5px;background:#b47448;transform:rotate(45deg)}
