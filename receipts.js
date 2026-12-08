@@ -124,7 +124,7 @@ function rcPage(d, bg) {
    ${box(RC_BOX.name, 'hb c', esc(d.top))}
    ${box(RC_BOX.amt, 'en c', '$' + rcMoney(d.amt))}
    ${box(RC_BOX.date, 'en dt', rcDate(d.date))}
-   ${box(RC_BOX.amtOf, 'hb c ao', rcMoney(d.amt))}
+   ${box(RC_BOX.amtOf, 'en c ao', rcMoney(d.amt))}
    ${box(RC_BOX.addr, 'c ad', (d.heb ? `<div class="hl">${esc(d.heb)}</div>` : '') + `<div class="el">${esc(d.eng)}</div><div class="al">${esc(d.addr[0])}</div><div class="al">${esc(d.addr[1])}</div>`)}
    ${box(RC_BOX.by, 'c by', esc(d.by))}</div>`;
 }
@@ -144,6 +144,7 @@ html,body{margin:0;padding:0;background:#888}
 .ao{direction:ltr}
 .en{font-family:'Times New Roman',Times,serif}
 .b.en.c{font-size:28pt;font-weight:bold}
+.b.en.c.ao{font-size:20pt;padding-top:.02in}
 .dt{font-size:14pt;text-align:left}
 .ad{font-family:'Times New Roman',Times,serif}
 .hl{font-family:'EFT_Pnina Light','Frank Ruhl Libre',serif;font-size:14pt;direction:rtl}
