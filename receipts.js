@@ -144,7 +144,7 @@ html,body{margin:0;padding:0;background:#888}
 .ao{direction:ltr}
 .en{font-family:'Times New Roman',Times,serif}
 .b.en.c{font-size:28pt;font-weight:bold}
-.b.en.c.ao{font-size:20pt;padding-top:.02in}
+.b.en.c.ao{font-size:16pt;padding-top:.06in}
 .dt{font-size:14pt;text-align:left}
 .ad{font-family:'Times New Roman',Times,serif}
 .hl{font-family:'EFT_Pnina Light','Frank Ruhl Libre',serif;font-size:14pt;direction:rtl}
