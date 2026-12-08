@@ -24,7 +24,7 @@ function chgForm(code, amt, camp) {
      <label><input type="radio" name="cgsrc" value="new" onchange="chgSrc()"> ➕ א נייע קארטל</label></div>` : ''}
    <div id="cgnew" style="${sc ? 'display:none' : ''}">
     <div class="chgcard">
-     <iframe id="cgfr" src="charge.html?v2.12" style="border:0;width:100%;height:96px"></iframe>
+     <iframe id="cgfr" src="charge.html?v2.13" style="border:0;width:100%;height:96px"></iframe>
      <div class="grid2">
       <label class="f">Exp (MM/YY)<input id="cgexp" placeholder="MM/YY" inputmode="numeric" autocomplete="cc-exp" maxlength="5" style="direction:ltr" oninput="chgExpFmt(this)"></label>
       <label class="f">Name on card<input id="cgname" autocomplete="cc-name" value="${esc(nm)}" style="direction:ltr"></label>
@@ -81,7 +81,7 @@ function chgSetup(code) {
   const s = SET();
   modal(`<h2>⚙️ Sola – Charge settings</h2>
    <label class="f">🔑 iFields key <small class="dim">(Sola portal › Settings › Gateway Settings › Keys – דער "iFields" key, נישט דער API key)</small><input id="cgik" style="direction:ltr" value="${esc(s.solaIfKey || '')}" placeholder="ifields_..."></label>
-   <div class="f" style="margin-top:10px"><span>🗂️ ווער באקומט די אפיס ארבעט "ענטער אין JLS" (ליידיג = ווער עס האט געטשארדזשט)</span>${whoPick('cgwho', s.chgWho || [])}</div>
+   <div class="f" style="margin-top:10px"><span>🗂️ ווער באקומט די אפיס ארבעט "ענטער אין JLS" (ליידיג = דער אדמין)</span>${whoPick('cgwho', s.chgWho || [])}</div>
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="${code ? `chgForm(${code})` : 'closeM()'}">Back</button> <button class="btn" onclick="chgSetSave(${code || 0})">Save</button></div>`);
 }
 async function chgSetSave(code) {
