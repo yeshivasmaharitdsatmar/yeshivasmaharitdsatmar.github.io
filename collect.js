@@ -111,7 +111,8 @@ function colNav() {
 function plCovered() {
   if (window._plCov && window._plCov.jd === JD && window._plCov.d === todayS()) return window._plCov.s;
   const t = todayS(), s = new Set();
-  (JD.ccplans || []).forEach(p => { if (!p[3] || p[3] >= t) s.add(+p[0]); });
+  // v2.29 (owner, #14501): a JLS plan with no frequency, no start and no end date is an empty leftover, not a running plan
+  (JD.ccplans || []).forEach(p => { if (!p[1] && !p[2] && !p[3]) return; if (!p[3] || p[3] >= t) s.add(+p[0]); });
   JD.payments.forEach(p => { if (p[10] && p[10] > t) s.add(+p[1]); });
   // v2.27 (owner, #8430: $300 a month charged automatically, but no YG MCCInfo plan in the extract):
   // the last two YG card payments of the same amount, 25–35 days apart, the newer one within 45 days = a running card schedule
