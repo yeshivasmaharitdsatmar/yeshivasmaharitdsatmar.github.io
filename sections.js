@@ -612,6 +612,8 @@ async function tlSaveMap() {
 }
 function dial(el, code, tplOverride, keepOpen) {
   const t = tplOverride || callTpl(), d = el.dataset.n || '';
+  // ✅ "היינט געקאנטאקט" (v2.18): a call from the app counts as contact today
+  if (+code > 0) emit('dial', uid(), { code: +code, area: AREA === 'tu' ? 'tu' : 'fund', who: me, at: new Date().toISOString() });
   if (t.startsWith('tlqc:')) { tlDial(t.slice(5), d); return false; }
   if (callIsPost(t)) {   // JLS-style CALL URL: POST the form fields in a small window that closes itself
     const [url, body] = t.split('POSTJLSPOST');

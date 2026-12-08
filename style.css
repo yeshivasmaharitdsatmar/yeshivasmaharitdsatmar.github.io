@@ -263,7 +263,7 @@ nav .navsec{display:none}
 nav.incol>button{display:none!important}
 #colnav{display:contents}
 nav .colback{color:var(--gold2)!important;font-weight:700}
-.cnt.blue{background:#3d84f0}.cnt.orange{background:#e0791c}.cnt.purple{background:#7b5bd6}
+.cnt.blue{background:#3d84f0}.cnt.orange{background:#e0791c}.cnt.purple{background:#7b5bd6}.cnt.green{background:#2e9d5b}
 .tag.purple{background:#ece6fb;color:#5a3fb5}.tag.orange{background:#fdebd9;color:#a5520a}
 .collist{display:flex;flex-direction:column;gap:6px}
 .colrow{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
