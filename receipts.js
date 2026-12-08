@@ -330,7 +330,9 @@ function stFrom() { return (ui.st && ui.st.from) || HEB.toGreg(curHY(), 'Tishri'
 function stLedger(r) {
   const st = ui.st || {}, eom = iso(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)), from = stFrom();
   const all = ((IDX.pl.get(r.c) || {}).list || []).filter(c => !c[9] && (!st.camp || +c[6] === +st.camp));
-  const P = all.filter(c => st.due !== 'now' || !c[2] || c[2] <= eom);
+  const P0 = all.filter(c => st.due !== 'now' || !c[2] || c[2] <= eom), open = {};
+  P0.forEach(c => { open[c[6]] = (open[c[6]] || 0) + (c[5] || 0); });
+  const P = P0.filter(c => open[c[6]] > 0.009);   // v2.23 (owner): a campaign that is all paid up does not show on the statement at all
   const E = [], camps = {};
   P.forEach(c => { E.push({ d: c[2] || c[11] || '', ref: '', desc: JD.campaigns[c[6]] || c[7] || 'פלעדזש', ch: c[3], pay: 0 }); camps[c[6]] = (camps[c[6]] || 0) + (c[4] || 0); });
   const pays = ((IDX.yg.get(r.c) || {}).list || []).filter(p => !p[9] && camps[p[6]] !== undefined).slice().sort((x, y) => (x[2] || '').localeCompare(y[2] || ''));
