@@ -347,9 +347,10 @@ function stLedger(r) {
   let run = old; rows.forEach(e => { run += e.ch - e.pay; e.bal = run; });
   const firstD = rows.length ? rows[0].d : from;
   const byCamp = {}, pledged = {}; P.forEach(c => { if (c[5] > 0.009) byCamp[c[6]] = (byCamp[c[6]] || 0) + c[5]; });
-  P.forEach(c => { if (byCamp[c[6]] !== undefined) pledged[c[6]] = (pledged[c[6]] || 0) + (c[3] || 0); });   // v2.22: total pledged per campaign box
+  P.forEach(c => { if (byCamp[c[6]] !== undefined) pledged[c[6]] = (pledged[c[6]] || 0) + (c[3] || 0); });
+  const campD = {}; P.forEach(c => { const d = c[11] || c[2] || ''; if (d && (!campD[c[6]] || d < campD[c[6]])) campD[c[6]] = d; });   // first pledge date per campaign   // v2.22: total pledged per campaign box
   const later = all.reduce((s, c) => s + (c[5] > 0.009 ? c[5] : 0), 0);
-  return { old, oldD: addDays(firstD < from ? firstD : from, -1), rows, now: run, later, byCamp, pledged };
+  return { old, oldD: addDays(firstD < from ? firstD : from, -1), rows, now: run, later, byCamp, pledged, campD };
 }
 function stPage(r) {
   const a = r.a, s = SET(), suf = a.sf || (s.rcptSuffix != null ? s.rcptSuffix : 'הי"ו'), ad = rcAddr(a), t = todayS(), L = stLedger(r);
@@ -359,7 +360,7 @@ function stPage(r) {
   const hn = a.h ? (pre ? pre + ' ' : '') + stBareName(a.h) + (suf ? ' ' + suf : '') : a.n;
   const phs = a.ph || [], cellP = phs.find(p => /cell|cel|mob/i.test(p[0])), homeP = phs.find(p => /home|house/i.test(p[0]) && p !== cellP) || phs.find(p => p !== cellP && !/fax/i.test(p[0]));
   const cell = (cellP || [])[1] || '', home = (homeP || [])[1] || '';
-  const camps = Object.entries(L.byCamp).sort((x, y) => y[1] - x[1]).slice(0, 5);
+  const camps = Object.entries(L.byCamp).sort((x, y) => (L.campD[x[0]] || '').localeCompare(L.campD[y[0]] || '') || x[0] - y[0]).slice(-5);   // v2.24 (owner): by year, oldest first
   return `<div class="pg fs${stLH() ? ' lh' : ''}">
    ${stHead()}
    <div class="row2"><div class="to"><div class="en"><b>${esc(a.n)}</b></div><div class="en">${esc(ad[0])}</div><div class="en">${esc(ad[1])}</div></div>
