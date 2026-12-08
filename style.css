@@ -523,3 +523,9 @@ tr.tot td{background:#f4f6fa;border-top:2px solid var(--navy)}
 .fltwhere label{display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:700}
 .cmwide{display:inline-flex;gap:6px;align-items:center;background:#fff6e0;border:1px solid #e8c77a;border-radius:8px;padding:2px 8px;font-size:12.5px}
 .cmkin{font-size:13px;margin-top:3px}   /* v2.11: father / father-in-law under the name in Calling mode */
+/* 💳 Charge (v2.12) */
+.chgwin{max-width:560px}
+.chgsaved{display:flex;flex-direction:column;gap:6px;margin:12px 0;padding:10px 12px;border:1px solid #e3dccb;border-radius:10px;background:#fbf8f1}
+.chgcard{margin-top:12px;padding:12px;border:1px solid #e3dccb;border-radius:10px;background:#fbf8f1}
+.chgerr{color:#c62828;font-size:13px;min-height:16px;margin-top:6px;display:block}
+label.chk{display:flex;align-items:center;gap:6px;font-size:13px;margin-top:8px}

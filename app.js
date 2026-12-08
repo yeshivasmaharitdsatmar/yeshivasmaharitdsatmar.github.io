@@ -14,7 +14,7 @@ const fmtD = s => { if (!s) return '—'; if (calPref() === 'heb' && s >= '1900'
 const validD = s => s && s >= '1990-01-01' && s <= '2100-01-01';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
-// 🧾 v2.11 (owner): fund statements rebuilt like a JLS statement – ledger with running balance, campaign boxes, call box, tear-off slip
+// 🧾 v2.12 (owner): fund statements rebuilt like a JLS statement – ledger with running balance, campaign boxes, call box, tear-off slip
 // 📋 v2.03 (owner): clicking a JLS account number (.acode / .accode) copies it and pops up "copy" for a moment
 function codeCopy(el, ev) {
   const n = (el.textContent.match(/\d+/) || [''])[0]; if (!n) return;
@@ -71,7 +71,7 @@ async function gunzip(blob) { const s = blob.stream().pipeThrough(new Decompress
 // ---------- state ----------
 let JD = null;            // imported JLS data
 let IDX = null;           // derived indexes
-let S = { acct: {}, task: {}, seen: {}, remind: {}, call: {}, hist: {}, fr: {}, frin: {}, frex: {}, frexp: {}, shul: {}, rcpt: {}, stmt: {}, tust: {}, col: {}, frmail: {}, jrep: {}, settings: { s: { users: ['באניצער 1', 'באניצער 2', 'באניצער 3'], defFreq: 'm12', maxYears: 5 } } };
+let S = { acct: {}, task: {}, seen: {}, remind: {}, call: {}, hist: {}, fr: {}, frin: {}, frex: {}, frexp: {}, shul: {}, rcpt: {}, stmt: {}, tust: {}, col: {}, frmail: {}, jrep: {}, chg: {}, card: {}, settings: { s: { users: ['באניצער 1', 'באניצער 2', 'באניצער 3'], defFreq: 'm12', maxYears: 5 } } };
 let status = {}, me = '', view = 'home';
 // Two areas after login: 'fund' (fundraising) and 'tu' (tuition, tuition.js); kept per tab
 let AREA = (() => { try { return sessionStorage.getItem('yg_area') || ''; } catch (e) { return ''; } })();
@@ -200,7 +200,7 @@ function buildIndex() {
   });
   pl.forEach(g => g.list.sort((a, b) => (b[2] || '').localeCompare(a[2] || '')));
   // 🔗 linked accounts (v1.95, JLS MKurivLink): f = his father, fl = his father-in-law, k = sons, sl = sons-in-law
-  // v2.11: o = other links of this account [code, JLS word], ro = accounts that link to this one with another word
+  // v2.12: o = other links of this account [code, JLS word], ro = accounts that link to this one with another word
   const lk = new Map(), L = c => lk.get(c) || lk.set(c, { f: [], fl: [], k: [], sl: [], o: [], ro: [] }).get(c);
   (JD.links || []).forEach(([c, r, t, w]) => { if (t === 1) { L(c).f.push(r); L(r).k.push(c); } else if (t === 2) { L(c).fl.push(r); L(r).sl.push(c); } else if (t === 3) { L(c).o.push([r, w || '']); L(r).ro.push([c, w || '']); } });
   IDX = { by, yg, pl, lk };
@@ -286,6 +286,7 @@ async function start() {
   if (!AREA && !canView('tuition')) AREA = 'fund';
   try { const v = sessionStorage.getItem('yg_view'); if (v) { sessionStorage.removeItem('yg_view'); if (canView(v)) view = v; } } catch (e) { }
   if (AREA) setArea(AREA, true); else vChooser();
+  if (AREA === 'fund') chgFromHash();   // 💳 link from the SMS bot
   if (started) return; started = true;
   setInterval(poll, 15000);
   setInterval(checkUpdate, 60000);
@@ -829,11 +830,11 @@ function acctTabGo(k) {
 // one linked person: Hebrew name bold (click = open his account), English small, #code, YG total, phone
 function acctLinkRow(c, w) {
   const a = IDX.by.get(c); if (!a) return '';
-  // v2.01 (owner): only the name, clickable to his account – no totals, phone or address; w = JLS's word for the link (v2.11)
+  // v2.01 (owner): only the name, clickable to his account – no totals, phone or address; w = JLS's word for the link (v2.12)
   return `<div class="lkrow">${w ? `<span class="tag gray">${esc(w)}</span> ` : ''}<a class="name" onclick="openAcct(${c})">${esc(a.h || a.n)}</a> <span class="heb dim">${esc(a.h ? a.n : '')}</span></div>`;
 }
 const LK0 = { f: [], fl: [], k: [], sl: [], o: [], ro: [] };
-// brothers (v2.11) = other sons of the same father in JLS
+// brothers (v2.12) = other sons of the same father in JLS
 function acctBros(code) {
   const L = (IDX.lk && IDX.lk.get(code)) || LK0, S2 = new Set();
   L.f.forEach(f => ((IDX.lk.get(f) || LK0).k).forEach(c => { if (c !== code) S2.add(c); }));
@@ -858,7 +859,7 @@ function openAcct(code) {
     .sort((x, y) => (y.d || '').localeCompare(x.d || ''));
   const tasks = Object.entries(S.task).filter(([, x]) => +x.code === code && taskVisible(x)).sort((x, y) => (x[1].done ? 1 : 0) - (y[1].done ? 1 : 0) || (x[1].due || '').localeCompare(y[1].due || ''));
   const L = (IDX.lk && IDX.lk.get(code)) || LK0, nLk = L.f.length + L.fl.length + L.k.length + L.sl.length + acctBros(code).length + (L.o || []).length + (L.ro || []).filter(([c]) => !(L.o || []).some(o => o[0] === c)).length;
-  // v2.11: UDF values (JLS MAInfo, Add. Info) and campaigns of other companies (JD.camphits, last ~4 years)
+  // v2.12: UDF values (JLS MAInfo, Add. Info) and campaigns of other companies (JD.camphits, last ~4 years)
   const udf = (JD.udf || []).filter(u => u[0] === code);
   const coNm = n => (JD.coNames || {})[n] || (+n === +JD.company ? JD.companyName : n ? 'קאמפאני #' + n : '—');
   const oc = (JD.camphits || []).filter(h => h[1] === code && !(JD.campCo && +JD.campCo[h[0]] === +JD.company) && !((g ? g.list : []).some(x => +x[6] === h[0]) || (p ? p.list : []).some(x => +x[6] === h[0])))
@@ -881,7 +882,7 @@ function openAcct(code) {
     ['add', '➕ Additional Info' + (udf.length ? ' (' + udf.length + ')' : '')],
     ['tasks', '✅ Tasks (' + tasks.filter(t => !t[1].done).length + ')']];
   if (!tabs.some(t => t[0] === acctTab)) acctTab = 'gen';
-  // All Info (v2.11, like JLS): every pledge and payment by date, newest first; pledges on hold are dimmed
+  // All Info (v2.12, like JLS): every pledge and payment by date, newest first; pledges on hold are dimmed
   const led = (p ? p.list : []).map(x => ({ d: (x[2] || x[11] || '').slice(0, 10), k: 'c', x })).concat((g ? g.list : []).map(x => ({ d: (x[2] || '').slice(0, 10), k: 'p', x })))
     .sort((x, y) => y.d.localeCompare(x.d) || (x.k === y.k ? 0 : x.k === 'p' ? -1 : 1));
   const tabBody = {
@@ -907,7 +908,7 @@ function openAcct(code) {
       + (oc.length ? `<h3 style="margin:18px 0 6px">🏢 קאמפעינס ביי אנדערע קאמפאניס <small class="dim">(לעצטע ~4 יאר)</small></h3><table class="actbl"><thead><tr><th>קאמפעין</th><th>קאמפאני</th><th>געגעבן</th><th>פלעדזשט</th></tr></thead><tbody>${oc.map(c => `<tr><td>${esc(camp(c.n))}</td><td>${esc(coNm(c.co))}</td><td>${c.k & 1 ? '✅' : '—'}</td><td>${c.k & 2 ? '✅' : '—'}</td></tr>`).join('')}</tbody></table>` : ''),
     pl: p ? `<table class="actbl"><thead><tr><th>אריינגעלייגט</th><th>פעליג</th><th>קאמפעין</th><th>סכום</th><th>באצאלט</th><th>באלאנס</th><th>סאליסיטאר</th><th>באשרייבונג</th></tr></thead><tbody>${p.list.map(x => `<tr style="${x[9] ? 'opacity:.5' : ''}"><td class="num">${x[11] ? fmtD(x[11]) : '—'}</td><td class="num">${fmtD(x[2])}</td><td>${esc(camp(x[6]))}</td><td class="num">${money(x[3])}</td><td class="num">${money(x[4])}</td><td class="num ${x[5] > 0.009 ? 'bal' : 'zero'}">${money(x[5])}</td><td style="font-size:12px">${esc(x[8] || '')}</td><td style="font-size:12px">${esc(x[7])}${x[9] ? ' (Hold)' : ''}${x[10] ? `<br><span class="dim">${esc(x[10])}</span>` : ''}</td></tr>`).join('')}</tbody>
      <tfoot><tr class="tot"><td colspan="3"><b>סך הכל (${p.list.length})</b></td><td class="num"><b>${money(plTot[0])}</b></td><td class="num"><b>${money(plTot[1])}</b></td><td class="num ${plTot[2] > 0.009 ? 'bal' : 'zero'}"><b>${money(plTot[2])}</b></td><td colspan="2"></td></tr></tfoot></table>` : '<div class="empty">קיין פלעדזשעס</div>',
-    pay: acctFuture(code) + (g ? `<table class="actbl paytbl"><thead><tr><th>טאג</th><th>סכום</th><th>קאמפעין</th><th>סארט</th><th>טשעק</th><th>סאליסיטאר</th><th>נאטיץ</th><th>רעסיט</th></tr></thead><tbody>${g.list.map(x => `<tr><td class="num">${fmtD(x[2])}</td><td class="num">${money(x[3])}${x[9] ? ' <span class="tag late">ריפאנד</span>' : ''}</td><td>${esc(camp(x[6]))}</td><td>${esc(x[4])}</td><td class="num">${esc(x[5])}${x[10] && x[10].slice(0, 10) !== (x[2] || '').slice(0, 10) ? `<br><small class="dim">טשעק דעיט ${fmtD(x[10])}</small>` : ''}</td><td style="font-size:12px">${esc(x[7])}</td><td style="font-size:12px">${esc(x[8] || '')}</td><td>${x[9] ? '' : `<button class="btn ghost sm" title="פרינט א רעסיט פאר די באצאלונג" onclick="rcPrintPay('${esc(String(x[0]))}')">🖨️</button>${rcPrinted(x) ? ` <small class="dim">✓ ${fmtD(rcPrinted(x))}</small>` : ''}`}</td></tr>`).join('')}</tbody>
+    pay: chgBox(code) + acctFuture(code) + (g ? `<table class="actbl paytbl"><thead><tr><th>טאג</th><th>סכום</th><th>קאמפעין</th><th>סארט</th><th>טשעק</th><th>סאליסיטאר</th><th>נאטיץ</th><th>רעסיט</th></tr></thead><tbody>${g.list.map(x => `<tr><td class="num">${fmtD(x[2])}</td><td class="num">${money(x[3])}${x[9] ? ' <span class="tag late">ריפאנד</span>' : ''}</td><td>${esc(camp(x[6]))}</td><td>${esc(x[4])}</td><td class="num">${esc(x[5])}${x[10] && x[10].slice(0, 10) !== (x[2] || '').slice(0, 10) ? `<br><small class="dim">טשעק דעיט ${fmtD(x[10])}</small>` : ''}</td><td style="font-size:12px">${esc(x[7])}</td><td style="font-size:12px">${esc(x[8] || '')}</td><td>${x[9] ? '' : `<button class="btn ghost sm" title="פרינט א רעסיט פאר די באצאלונג" onclick="rcPrintPay('${esc(String(x[0]))}')">🖨️</button>${rcPrinted(x) ? ` <small class="dim">✓ ${fmtD(rcPrinted(x))}</small>` : ''}`}</td></tr>`).join('')}</tbody>
      <tfoot><tr class="tot"><td><b>סך הכל (${g.count})</b></td><td class="num"><b>${money(g.total)}</b></td><td colspan="6"></td></tr></tfoot></table>` : '<div class="empty">קיין באצאלונגען צו ' + esc(JD.companyName) + '</div>'),
     hist: `<div class="row"><input id="hn" placeholder="שרייבט א נאטיץ..." style="flex:1"><button class="btn" onclick="addNote(${code})">Add</button></div><div class="hist">${hist.map(h => `<div><small>${fmtD(h.d)} · ${esc(h.by || '')} ${h.src === 'JLS' ? '<span class="tag gray">JLS</span>' : ''}${h.ed ? ' <span class="dim">(טוישט)</span>' : ''}${h.id ? histBtns(h.id, `openAcct(${code})`) : ''}</small><br>${esc(h.t)}</div>`).join('') || '<div class="sub">נאך קיין היסטאריע</div>'}</div>`,
     all: led.length ? `<table class="actbl"><thead><tr><th>דאטום</th><th>סארט</th><th>קאמפעין</th><th>באשרייבונג</th><th class="num">פלעדזש</th><th class="num">באצאלט</th><th class="num">באלאנס</th></tr></thead><tbody>
@@ -930,7 +931,7 @@ function openAcct(code) {
   modal(`<div class="achead"><div class="acname"><h2>${esc(a.h || a.n)}${a.sf ? ` <small>${esc(a.sf)}</small>` : ''}</h2><div class="aceng">${esc(a.h ? a.n : '')}</div>
     <div class="acquick">${ph0 ? `<span>📞 <span class="phn">${esc(ph0[1])}</span> ${callBtn(ph0[1], code)}</span>` : ''}${a.a ? `<span>📍 <span class="ltr">${esc(a.a)}</span></span>` : ''}${a.x ? '<span class="tag gray">נישט אקטיוו אין JLS</span>' : ''}</div>
     ${tagsOf(code).length ? `<div class="acflags">${tagChips(code)}</div>` : ''}</div>
-   <div class="acbtns"><span class="accode">#${code}</span><button class="btn ghost sm" onclick="acctMail(${code})">✉️ Email</button><button class="btn ghost sm" onclick="xlsAcct(${code})">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">✕</button></div></div>
+   <div class="acbtns"><span class="accode">#${code}</span><button class="btn gold sm" onclick="chgForm(${code})">💳 Charge</button><button class="btn ghost sm" onclick="acctMail(${code})">✉️ Email</button><button class="btn ghost sm" onclick="xlsAcct(${code})">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">✕</button></div></div>
   <div class="stats acstats">
    <div class="stat s-green"><i>💵</i><b>${g ? money(g.total) : '$0'}</b><span>${esc(JD.companyName)} סך הכל (${g ? g.count : 0})</span></div>
    <div class="stat s-blue"><i>🕒</i><b>${g && g.last ? money(g.lastAmt) : '—'}</b><span>לעצטע: ${g ? fmtD(g.last) : '—'}</span></div>
@@ -1073,7 +1074,7 @@ function hebYears() {
   });
   return Object.values(Y).filter(y => y.y <= curHY()).sort((a, b) => b.y - a.y);
 }
-// Compare a month (or the whole year, m = '') with the same time a year before (owner, v2.11):
+// Compare a month (or the whole year, m = '') with the same time a year before (owner, v2.12):
 // red when less came in, green when more. The current month / year counts only up to today's Hebrew day.
 // Adar of a plain year = Adar II of a leap year; Adar I has no match. Future months: null.
 const MORD = { Tishri: 0, Heshvan: 1, Kislev: 2, Tevet: 3, Shevat: 4, 'Adar I': 5, Adar: 6, 'Adar II': 6, Nisan: 7, Iyar: 8, Sivan: 9, Tamuz: 10, Av: 11, Elul: 12 };
