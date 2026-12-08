@@ -71,9 +71,36 @@ async function check() {
   return json({ ok: d.xResult === 'S' || d.xResult === 'A', http: r.status, xResult: d.xResult ?? null, xStatus: d.xStatus ?? null, xError: d.xError ?? null });
 }
 
+// Sola's own card vault (Recurring API: customers + saved payment methods). GET ?vault=1 = counts only –
+// no names, no tokens, no card digits – to see whether JLS's cards live there and how customers are numbered.
+async function recur(path: string, body: Record<string, unknown>) {
+  const r = await fetch('https://api.cardknox.com/v2/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: ENV('SOLA_XKEY'), 'X-Recurring-Api-Version': '2.1' }, body: JSON.stringify({ SoftwareName: 'YG Fund', SoftwareVersion: '1.0', ...body }) });
+  return r.json().catch(() => ({ Result: 'E', Error: 'HTTP ' + r.status }));
+}
+async function vault() {
+  if (!ENV('SOLA_XKEY')) return json({ ok: false, why: 'SOLA_XKEY is not set' });
+  const out: any = { customers: 0, withNumber: 0, numberLooksLikeCode: 0, paymentMethods: 0, cc: 0, errors: [] };
+  let next = '';
+  for (let i = 0; i < 20; i++) {
+    const d: any = await recur('ListCustomers', { PageSize: 500, NextToken: next });
+    if (d.Result !== 'S') { out.errors.push('customers: ' + (d.Error || d.Result)); break; }
+    for (const c of d.Customers || []) { out.customers++; if (c.CustomerNumber) { out.withNumber++; if (/^\d{1,6}$/.test(String(c.CustomerNumber))) out.numberLooksLikeCode++; } }
+    next = d.NextToken || ''; if (!next) break;
+  }
+  next = '';
+  for (let i = 0; i < 20; i++) {
+    const d: any = await recur('ListPaymentMethods', { PageSize: 500, NextToken: next });
+    if (d.Result !== 'S') { out.errors.push('methods: ' + (d.Error || d.Result)); break; }
+    for (const m of d.PaymentMethods || []) { out.paymentMethods++; if (m.TokenType === 'CC') out.cc++; }
+    next = d.NextToken || ''; if (!next) break;
+  }
+  return json(out);
+}
+
 export async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const url = new URL(req.url);
+  if (req.method === 'GET' && url.searchParams.has('vault')) return vault();
   if (req.method === 'GET') return url.searchParams.has('check') ? check() : json({ SOLA_XKEY: ENV('SOLA_XKEY') ? 'set' : 'missing' });
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
   const auth = req.headers.get('authorization') || '';
