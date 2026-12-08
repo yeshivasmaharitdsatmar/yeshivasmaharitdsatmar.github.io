@@ -158,7 +158,7 @@ Backend is **Supabase** (project `qrudivrakwoathgbzrwd`).
 
 ## ⏰ Call reminders by SMS (v2.17, owner)
 - `remind.js`: "⏰ Remind me" in the fund account window and the tuition family window header → `crmForm(code)`: day (`dateField`) + time + which team member + optional note → event kind `crm` (id = uid: code, at = ISO time from the browser's local time, who, note) + a `hist` note; gold pills (`crmPills`) in the header for reminders still waiting; ✕ deletes (`del`).
-- `sms` function `GET ?rmd=1` (`crmRun`, sms deployed v23): every due `crm` → SMS (name, English name, up to 3 phones, account #, note) to the member's first `team.phone`, sent through the Twilio REST API (`twSend`) from setting `twBot` (saved from the webhook's `To`), else secret `TWILIO_FROM`, else +18456060420. Marked `sent` before sending (no doubles); a failure retries up to 3 times (`err`, `tries`); missed by more than 2 days = `skip`.
+- `sms` function `GET ?rmd=1` (`crmRun`, sms deployed v26): every due `crm` → SMS (name, English name, up to 3 phones, account #, note) to the member's first `team.phone`, sent through the Twilio REST API (`twSend`) from setting `twBot` (saved from the webhook's `To`), else secret `TWILIO_FROM`, else +18456060420. Marked `sent` before sending (no doubles); a failure retries up to 3 times (`err`, `tries`); missed by more than 2 days = `skip`.
 - Called every minute by **pg_cron** (job `crm-reminders`, `net.http_get` to the function; extensions pg_cron + pg_net enabled 2026-12-08) and hourly by `remind.yml` as a back-up.
 
 ## 💳 Charge cards through Sola (v2.12, owner)
