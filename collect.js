@@ -207,7 +207,7 @@ function colRow(r, i, tab) {
 // Per team member: every account they were in touch with today (local day) in this area – any app note they wrote
 // (call outcome, note, e-mail, SMS, statement, receipt…) and every 📞 click-to-call from the app (event kind `dial`,
 // {code, area, who, at}). Reminders / postpones are not contact. Admins can look at any member (ui.conWho).
-const CON_SKIP = /^(⏰ רימיינדער|אפגעשטופט אויף|🚫 אנגעצייכנט)/;
+const CON_SKIP = /^(⏰ רימיינדער|אפגעשטופט אויף|🚫 אנגעצייכנט|📄|✉️ רעסיט)/;   // v2.32 (owner): statements and receipts are not contact
 const conDay = at => at ? iso(new Date(at)) : '';
 const conWho = () => (isAdmin() && ui.conWho) || me;
 // v2.19 (owner): look back too – ui.conF … ui.conT (yyyy-mm-dd, local days); default = today
