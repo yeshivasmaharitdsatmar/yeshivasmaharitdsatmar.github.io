@@ -279,7 +279,9 @@ function stRows() {
 }
 // v2.20 (owner): statements only for people with no payment method – not for an active credit-card plan or a
 // post-dated (held) check in JLS (plCovered), nor a card saved in the app (Sola, chgCard). Checkbox ui.st.cov shows them.
-const stPayM = c => plCovered().has(+c) || (typeof chgCard === 'function' && !!chgCard(c));
+let _ccFile = null;
+const stPayM = c => { if (!_ccFile || _ccFile.jd !== JD) _ccFile = { jd: JD, s: new Set((JD.ccfile || []).map(Number)) };
+  return plCovered().has(+c) || _ccFile.s.has(+c) || (typeof chgCard === 'function' && !!chgCard(c)); };
 const stIsSel = r => { const v = ui.st.sel[r.c]; return v === undefined ? !!r.a.a : v; };
 function vStmt() {
   const R = stRows(), st = ui.st, sel = R.filter(stIsSel), tot = sel.reduce((s, r) => s + r.bal, 0);
