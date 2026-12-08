@@ -1,0 +1,17 @@
+# Every day: ask the Supabase Edge Function "fundmail" about the fundraisers' 2-week office e-mail.
+# If the last period ended and JLS was not imported after it, it e-mails the admins once to update JLS;
+# with automatic sending on (setting frAuto) it sends the office e-mail once JLS is up to date. Safe to call many times.
+name: fundraisers office e-mail
+on:
+  schedule:
+    - cron: '17 13,21 * * *'
+  workflow_dispatch:
+jobs:
+  fundmail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Call the fundmail function
+        run: |
+          URL=$(grep -oE "url: *'[^']+'" config.js | sed -E "s/url: *'([^']+)'/\1/")
+          curl -sS -m 120 "$URL/functions/v1/fundmail"; echo

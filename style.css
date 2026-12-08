@@ -185,6 +185,12 @@ a.callb:hover{background:#d3eedd;border-color:var(--green)}
 .bar i.expbar{background:repeating-linear-gradient(45deg,#7cc39a,#7cc39a 4px,#a9dcbc 4px,#a9dcbc 8px)}
 .mbox.exp{background:#f0faf3;border:1px dashed #7cc39a}
 .mbox.exp b{color:var(--green)}
+.mbox small.vs{font-weight:700;font-size:12px}
+.mbox small.vsp{font-size:10.5px;white-space:nowrap}
+.mbox.ydown{background:#fdeeee;border-color:#e3a3a3}.mbox.ydown b,.mbox.ydown small.vs{color:#c0392b}
+.mbox.yup{background:#ecf8f0;border-color:#8fcca6}.mbox.yup b,.mbox.yup small.vs{color:var(--green)}
+.mbox.cur.ydown,.mbox.cur.yup{border-color:var(--gold);border-width:2px}
+.mbox.tot.ydown,.mbox.tot.yup{background:var(--navy)}.mbox.tot.ydown b,.mbox.tot.ydown small.vs{color:#ff9b8f}.mbox.tot.yup b,.mbox.tot.yup small.vs{color:#7fe0a3}.mbox.tot small.vsp{color:var(--gold2)}
 .mbox small.expl{color:var(--green);font-weight:600}
 .tile.t6{background:#e8f6f8;border-top-color:#2f8fa3}
 .tile.t7{background:#fff1e6;border-top-color:#d27a2c}
@@ -485,8 +491,8 @@ tr.tot td{background:#f4f6fa;border-top:2px solid var(--navy)}
 .acstats .s-red{border-right-color:var(--red);background:#fff7f6}.acstats .s-red b{color:var(--red)}
 .acstats .s-ok{border-right-color:#9bb7a5}
 .acstats .s-gold{border-right-color:var(--gold)}
-.acctwin .acctabs{border-bottom:2px solid var(--navy);gap:3px;margin:16px 22px 14px}
-.acctwin .acctabs button{background:#fff;border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;color:var(--navy2);font-size:13px;padding:8px 10px}
+.acctwin .acctabs{border-bottom:2px solid var(--navy);gap:2px;margin:16px 22px 14px}
+.acctwin .acctabs button{background:#fff;border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;color:var(--navy2);font-size:12.5px;padding:8px 7px}
 .acctwin .acctabs button:hover{background:#eef2f9}
 .acctwin .acctabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .acctwin .box{background:#fff;border:none;border-radius:12px;box-shadow:0 2px 10px rgba(20,40,75,.07);border-top:4px solid var(--line)}
@@ -504,7 +510,20 @@ tr.tot td{background:#f4f6fa;border-top:2px solid var(--navy)}
 .acctwin .hist > div{background:#fff;border-radius:10px;padding:9px 12px;margin-bottom:8px;box-shadow:0 1px 5px rgba(20,40,75,.06);border-right:4px solid var(--gold2)}
 .acctwin .lkrow a.name{font-size:16.5px}
 @media (max-width:700px){.acctwin > *:not(.achead){margin-left:12px;margin-right:12px}.acctwin .acctabs{margin:14px 12px 12px}.achead{padding:14px 12px}.achead h2{font-size:21px}}
-/* 💳 Charge (v1.99) */
+/* tuition family window (v1.99): year separators in Charges / Payments */
+.acctwin tr.yrsep td{background:#e9eef7 !important;color:var(--navy);font-weight:800;font-size:13px;padding:5px 10px}
+.acctwin .acctabs.tutabs button{padding:8px 8px;font-size:12.5px}
+/* v2.02: click a JLS account number to copy it */
+.acode,.accode{cursor:copy}
+.acode:hover{color:var(--navy);text-decoration:underline dotted}
+.cpypop{position:fixed;z-index:2147483000;transform:translate(-50%,-100%);background:var(--navy);color:#fff;font:700 12px system-ui,sans-serif;padding:3px 9px;border-radius:6px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25);animation:cpyUp 1.1s ease forwards;direction:ltr}
+@keyframes cpyUp{0%{opacity:0;margin-top:4px}15%{opacity:1;margin-top:0}75%{opacity:1}100%{opacity:0;margin-top:-10px}}
+/* v2.10: Calling mode filter only on the open list – warning + "search all accounts" */
+.fltwhere{background:#fff6e0;border:1px solid #e8c77a;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:13.5px}
+.fltwhere label{display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:700}
+.cmwide{display:inline-flex;gap:6px;align-items:center;background:#fff6e0;border:1px solid #e8c77a;border-radius:8px;padding:2px 8px;font-size:12.5px}
+.cmkin{font-size:13px;margin-top:3px}   /* v2.11: father / father-in-law under the name in Calling mode */
+/* 💳 Charge (v2.12) */
 .chgwin{max-width:560px}
 .chgsaved{display:flex;flex-direction:column;gap:6px;margin:12px 0;padding:10px 12px;border:1px solid #e3dccb;border-radius:10px;background:#fbf8f1}
 .chgcard{margin-top:12px;padding:12px;border:1px solid #e3dccb;border-radius:10px;background:#fbf8f1}

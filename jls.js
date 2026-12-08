@@ -189,11 +189,14 @@
     const step = progress || (() => {});
     step('עפענען די פייל...');
     const db = new Jet(bytes);
-    const out = { company, importedAt: new Date().toISOString(), accounts: [], payments: [], pledges: [], campaigns: {}, notes: [], companyName: '' };
+    const out = { company, importedAt: new Date().toISOString(), accounts: [], payments: [], pledges: [], campaigns: {}, notes: [], companyName: '', coNames: {} };
 
     step('קאמפעניס...');
     for (const r of db.rows(db.table('Lists'), ['Type', 'Value', 'ValueNum']))
-      if ((r.Type === 'FCompanies' || r.Type === 'Companies') && r.ValueNum === company) out.companyName = clean(r.Value);
+      if (r.Type === 'FCompanies' || r.Type === 'Companies') {
+        if (r.ValueNum != null && clean(r.Value)) out.coNames[r.ValueNum] = clean(r.Value);   // every company's name (v2.09: other companies' campaigns in the account window)
+        if (r.ValueNum === company) out.companyName = clean(r.Value);
+      }
 
     step('אקאונטס...');
     const acc = new Map();
@@ -277,13 +280,13 @@
     } catch (e) { /* optional */ }
 
     // Linked accounts (owner, v1.95): MKurivLink – ONLY Code, KurivCode and KurivType are decoded (never KNote, Emergency or the rest).
-    // [code, relative's code, 1 = his father (אביו) | 2 = his father-in-law (חותנו)]
+    // [code, relative's code, 1 = his father (אביו) | 2 = his father-in-law (חותנו) | 3 = any other link, with JLS's word as [3] (v2.09)]
     step('לינקס (טאטע / שווער)...');
     out.links = [];
     try {
       for (const r of db.rows(db.table('MKurivLink'), ['Code', 'KurivCode', 'KurivType'])) {
-        const t = clean(r.KurivType), k = t === 'אביו' ? 1 : t === 'חותנו' ? 2 : 0;
-        if (k && acc.has(r.Code) && acc.has(r.KurivCode) && r.Code !== r.KurivCode) out.links.push([r.Code, r.KurivCode, k]);
+        const t = clean(r.KurivType), k = t === 'אביו' ? 1 : t === 'חותנו' ? 2 : 3;
+        if (acc.has(r.Code) && acc.has(r.KurivCode) && r.Code !== r.KurivCode) out.links.push(k === 3 ? [r.Code, r.KurivCode, 3, t.slice(0, 40)] : [r.Code, r.KurivCode, k]);
       }
     } catch (e) { /* optional */ }
 

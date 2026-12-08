@@ -83,12 +83,18 @@ function fltForm(k) {
   const allCamps = X ? [...X.campN.keys()].sort((a, b) => b - a) : [];
   const cOpt = (L, cur) => '<option value="">—</option>' + L.map(n => `<option value="${n}" ${+cur === +n ? 'selected' : ''}>#${n} ${esc((JD.campaigns || {})[n] || '')}</option>`).join('');
   const tags = typeof allTags === 'function' ? allTags() : (typeof PRESET_TAGS !== 'undefined' ? PRESET_TAGS : []);
+  // v2.10 (owner, #14895 missing): a Calling mode filter only narrows the list that is open there (e.g. "קאלן היינט" =
+  // only open pledges / donors due). Say so, and offer to search ALL JLS accounts ('👥 אלע אקאונטס' = tab 'every').
+  const cmList = /^cm-/.test(k) && k !== 'cm-every' && k !== 'cm-sel' && !/^cm-jr:/.test(k) && !tu ? k.slice(3) : '';
+  const wide = f.udf || f.notCamp || f.gaveCamp;
   modal(`<h2>🔎 Filter</h2><p class="sub">אלעס וואס איר פילט אויס מוז שטימען. ליידיג = נישט קיין חילוק.</p>
+   ${cmList ? `<div class="fltwhere">⚠️ דער פילטער זוכט נאר אין דער ליסטע <b>${esc(colSrcName(cmList) || cmList)}</b> – נישט אין אלע JLS אקאונטס.
+    <label><input type="checkbox" id="fall" ${wide ? 'checked' : ''}> 🌐 Search ALL JLS accounts (👥 אלע אקאונטס)</label></div>` : ''}
    <div class="grid2">
-    ${X ? `<label class="f">JLS פעלד (UDF)<select id="fu"><option value="">—</option>${types.map(t => `<option ${t === f.udf ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+    ${X ? `<label class="f">JLS פעלד (UDF)<select id="fu" onchange="fltWide()"><option value="">—</option>${types.map(t => `<option ${t === f.udf ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
     <label class="f">ווערט(ן), מיט קאמעס (למשל 1,2,3)<input id="fv" value="${esc((f.vals || []).join(','))}" placeholder="ליידיג = סיי וועלכע"></label>
-    <label class="f">❌ נאך נישט געגעבן צו קאמפעין<select id="fnc">${cOpt(camps.length ? camps : allCamps, f.notCamp)}</select></label>
-    <label class="f">✅ יא געגעבן צו קאמפעין<select id="fgc">${cOpt(camps.length ? camps : allCamps, f.gaveCamp)}</select></label>` : ''}
+    <label class="f">❌ נאך נישט געגעבן צו קאמפעין<select id="fnc" onchange="fltWide()">${cOpt(camps.length ? camps : allCamps, f.notCamp)}</select></label>
+    <label class="f">✅ יא געגעבן צו קאמפעין<select id="fgc" onchange="fltWide()">${cOpt(camps.length ? camps : allCamps, f.gaveCamp)}</select></label>` : ''}
     ${!tu ? `<label class="f">💳 האט א פלעדזש פאר קאמפעין<select id="fpc">${cOpt(camps, f.plCamp)}</select></label>
     <label style="display:flex;gap:8px;align-items:center;font-size:14px;align-self:end"><input type="checkbox" id="fpm" ${f.plMonth ? 'checked' : ''}> 💳 פלעדזש פעליג דעם חודש</label>
     <label class="f">YG סך הכל לכל הפחות $<input id="fmt" type="number" value="${esc(f.minTotal || '')}"></label>
@@ -103,6 +109,8 @@ function fltForm(k) {
    <label class="fltkeep"><input type="checkbox" id="fkeep" ${f._keep ? 'checked' : ''}> 📌 Keep this filter – it stays (also after closing the program) until this box is unchecked</label>
    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn ghost" onclick="closeM();fltClear('${k}')">✕ Clear</button><button class="btn" onclick="fltSave('${k}')">🔎 Filter</button></div>`);
 }
+// picking a UDF field or a campaign ticks "search all accounts" (those people are mostly not on the call lists)
+function fltWide() { const a = document.getElementById('fall'); if (a && ['fu', 'fnc', 'fgc'].some(id => (document.getElementById(id) || {}).value)) a.checked = true; }
 function fltSave(k) {
   const v = id => { const e = document.getElementById(id); return e ? (e.type === 'checkbox' ? e.checked : e.value.trim()) : ''; };
   const f = { udf: v('fu'), vals: String(v('fv') || '').split(/[,\s]+/).map(x => x.trim()).filter(Boolean), notCamp: v('fnc'), gaveCamp: v('fgc'), plCamp: v('fpc'), plMonth: v('fpm') || false,
@@ -110,7 +118,12 @@ function fltSave(k) {
   if (!f.udf) f.vals = [];
   f._keep = !!v('fkeep');
   Object.keys(f).forEach(x => { if (f[x] === '' || f[x] === false || (Array.isArray(f[x]) && !f[x].length)) delete f[x]; });
-  ui.flt = ui.flt || {}; ui.flt[k] = f;
+  ui.flt = ui.flt || {};
+  if (v('fall') && typeof colStart === 'function') {   // Calling mode on every JLS account with this filter
+    ui.flt['cm-every'] = f; fltPersist('cm-every', f);
+    closeM(); colStart('every'); return;
+  }
+  ui.flt[k] = f;
   fltPersist(k, f);
   closeM(); fltRun(k);
 }

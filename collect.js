@@ -135,7 +135,7 @@ function colPlLine(code) {
 
 // ---------- the list ----------
 function colName(code) { const a = IDX.by.get(+code) || {}; return `<b>${esc(a.h || a.n || '#' + code)}</b>${a.h && a.n ? ` <small class="dim">${esc(a.n)}</small>` : ''}`; }
-function colLastNote(code) { let h = null; Object.values(S.hist).forEach(x => { if (+x.code === +code && (!h || (x.at || '') > (h.at || ''))) h = x; }); return h; }
+function colLastNote(code) { let h = null; Object.values(S.hist).forEach(x => { if (+x.code === +code && histOk(x) && (!h || (x.at || '') > (h.at || ''))) h = x; }); return h; }
 function vCol() {
   if (!colReady()) return;
   const tab = ui.colTab || 'today', L = colLists(), t = todayS();
@@ -170,7 +170,7 @@ function colRow(r, i, tab) {
   const col = r.f && r.f.st ? ({ ok: '#2e9d5b', fix: '#e0a400', ign: '#d2452f' })[r.f.st.k] || '#c9c2b2' : (r.amt > 0.5 ? '#d2452f' : '#c9c2b2');
   return `<div class="colrow${r.done ? ' done' : ''}" style="border-right:6px solid ${col}">
    ${selBox('col-' + tab, r.code)}
-   <div class="cr1"><a class="name" onclick="${r.f ? `tuFamily(${r.code})` : `openAcct(${r.code})`}">${colName(r.code)}</a> <small class="dim">#${r.code}</small> <button class="nbtn" title="📝 נאטיץ" onclick="noteForm(${r.code})">📝</button>${tab !== 'all' ? ` <button class="nbtn" title="▶ Calling mode – start with this account" onclick="colStartAt('${tab}',${r.code})">▶</button>` : ''}
+   <div class="cr1"><a class="name" onclick="${r.f || AREA === 'tu' ? `tuOpen(${r.code})` : `openAcct(${r.code})`}">${colName(r.code)}</a> <small class="dim acode">#${r.code}</small> <button class="nbtn" title="📝 נאטיץ" onclick="noteForm(${r.code})">📝</button>${tab !== 'all' ? ` <button class="nbtn" title="▶ Calling mode – start with this account" onclick="colStartAt('${tab}',${r.code})">▶</button>` : ''}
     ${r.f ? tuStChip(r.f) : ''}${s.hold ? ' <span class="tag purple">⏸ On hold</span>' : ''}${s.ign ? ' <span class="tag gray">🚫 Ignored</span>' : ''}${s.cb ? ` <span class="tag orange">🔁 ${fmtD(s.cb)}</span>` : ''}${colWho(r.code)}${r.done ? ' <span class="tag ok">✓ היינט</span>' : ''}
     ${whoLine(r.code)}
     ${tab === 'pl' || tab === 'today' ? colPlLine(r.code) : ''}<div class="cr2">${h ? `💬 "${esc(h.text.length > 80 ? h.text.slice(0, 80) + '…' : h.text)}" · ${fmtD((h.at || '').slice(0, 10))} · ${userChip(h.by || '')}` : '<span class="dim">נאך קיין נאטיץ</span>'}${o ? ` · <b>${o[1]}</b>` : ''}</div></div>
@@ -193,16 +193,39 @@ function colSrcSel(cur) {
 // Calling mode has its OWN 🔎 filter per list ('cm-<list>'), separate from the list pages ('col-<tab>', 'jr') –
 // owner (v1.31): a filter made (and kept) in Calling mode must not change "קאלן היינט" itself, and the other way round.
 const cmFltKey = tab => 'cm-' + tab;
+// Calling mode list in A-B order by last name, then first name (owner, v2.07). Titles (words with ' or ", like
+// ר' / הרה"ח / הרב) are skipped so the first name decides; English-only names come after the Hebrew ones.
+function cmKey(c) {
+  const a = IDX.by.get(+c); if (!a) return '2';
+  const lh = a.lh || (a.h ? a.h.trim().split(/\s+/).pop() : '');
+  if (!lh) return '1' + (a.ln || a.n || '').toLowerCase() + ' ' + (a.n || '').toLowerCase();
+  const w = String(a.h || '').trim().split(/\s+/).filter(x => x && !/['"׳״]/.test(x) && !/^(הרב|הרה|הר|ר|מו|מוה)$/.test(x));
+  const i = w.lastIndexOf(lh); if (i >= 0) w.splice(i, 1);
+  return '0' + lh + '\u0001' + w.join(' ');
+}
+const cmSort = C => { const K = new Map(C.map(c => [c, cmKey(c)])); return C.slice().sort((x, y) => K.get(x).localeCompare(K.get(y), 'he') || x - y); };
 function colCm(tab) {
   const t = todayS();
   if (String(tab).startsWith('jr:')) {   // a report: everybody on it, those reached today at the end
     const d = jrDefs().find(x => 'jr:' + x.id === tab); if (!d) return null;
-    const C = fltCodes(cmFltKey(tab), jrRun(d).map(a => a.c)).filter(c => !colSt(c).ign), done = c => (colSt(c).outAt || '').slice(0, 10) === t;
+    const C = cmSort(fltCodes(cmFltKey(tab), jrRun(d).map(a => a.c)).filter(c => !colSt(c).ign)), done = c => (colSt(c).outAt || '').slice(0, 10) === t;
     return { tab, codes: C.filter(c => !done(c)).concat(C.filter(done)), i: 0 };
   }
   if (tab === 'every' && !fltActive(cmFltKey(tab))) { toast('🔎 שטעלט ערשט א פילטער – עס זענען ' + JD.accounts.length.toLocaleString() + ' אקאונטס'); return { tab, codes: [], i: 0 }; }
   const L = fltRows(cmFltKey(tab), colTabRows(tab), r => r.code).filter(r => tab === 'ign' || !(r.s || colSt(r.code)).ign);
-  return { tab, codes: L.map(r => r.code), i: Math.max(0, L.findIndex(r => !r.done)) };
+  const codes = cmSort(L.map(r => r.code)), dn = new Set(L.filter(r => r.done).map(r => r.code));
+  return { tab, codes, i: Math.max(0, codes.findIndex(c => !dn.has(c))) };
+}
+// v2.10 (owner): a UDF / campaign filter on a call list (not "אלע אקאונטס" or a report) only narrows that list –
+// people with the JLS flag who are not on it were missing. Warn and offer the same filter on every account.
+function cmWideHint(tab) {
+  if (colArea() !== 'fund' || tab === 'every' || tab === 'sel' || String(tab).startsWith('jr:')) return '';
+  const f = fltOf(cmFltKey(tab)); if (!(f.udf || f.notCamp || f.gaveCamp)) return '';
+  return `<span class="cmwide">⚠️ נאר פון "${esc(colSrcName(tab))}" <button class="btn gold sm" onclick="cmToEvery('${tab}')">🌐 Search all accounts</button></span>`;
+}
+function cmToEvery(tab) {
+  const f = Object.assign({}, fltOf(cmFltKey(tab)));
+  ui.flt['cm-every'] = f; fltPersist('cm-every', f); colStart('every');
 }
 const cmTabKey = () => 'yg_cmtab_' + colArea();
 function colStart(tab, i) {
@@ -231,7 +254,7 @@ function vCalling() {
   }
   const cm = ui.cm, codes = cm.codes;
   if (!codes.length) {   // nobody (maybe because of the filter): keep the bar, so the list or the filter can be changed
-    $('#main').innerHTML = `<div class="cmbar"><b>📞 Calling mode</b>${colSrcSel(cm.tab)}${cm.tab !== 'sel' ? fltBar(cmFltKey(cm.tab), `colStart('${cm.tab}')`) : ''}${cmSearchBox()}</div><div class="empty">🎉 גארנישט צו קאלן${cm.tab !== 'sel' && fltActive(cmFltKey(cm.tab)) ? ' – דער 🔎 פילטער לאזט נישט קיינעם' : ''}</div>`;
+    $('#main').innerHTML = `<div class="cmbar"><b>📞 Calling mode</b>${colSrcSel(cm.tab)}${cm.tab !== 'sel' ? fltBar(cmFltKey(cm.tab), `colStart('${cm.tab}')`) : ''}${cmWideHint(cm.tab)}${cmSearchBox()}</div><div class="empty">🎉 גארנישט צו קאלן${cm.tab !== 'sel' && fltActive(cmFltKey(cm.tab)) ? ' – דער 🔎 פילטער לאזט נישט קיינעם' : ''}</div>`;
     cmSearchInit();
     return;
   }
@@ -239,7 +262,7 @@ function vCalling() {
   const map = new Map(colAll().map(r => [r.code, r])), code = codes[cm.i], r = map.get(code) || cmExtraRow(code);
   const a = IDX.by.get(code) || { ph: [], n: '#' + code, h: '' }, s = colSt(code), t = todayS();
   const doneN = codes.filter(c => (colSt(c).outAt || '').slice(0, 10) === t).length;
-  const hist = Object.entries(S.hist).map(([id, h]) => Object.assign({ _id: id }, h)).filter(x => +x.code === code).sort((x, y) => (y.at || '').localeCompare(x.at || '')).slice(0, 6);
+  const hist = Object.entries(S.hist).map(([id, h]) => Object.assign({ _id: id }, h)).filter(x => +x.code === code && histOk(x)).sort((x, y) => (y.at || '').localeCompare(x.at || '')).slice(0, 6);
   // what to show under the name
   let info = '';
   if (r.f) {
@@ -253,14 +276,14 @@ function vCalling() {
   }
   const last = r.last || (r.f ? r.f.last : '');
   const isJr = String(cm.tab).startsWith('jr:');
-  $('#main').innerHTML = `<div class="cmbar"><b>📞 Calling mode</b>${colArea() === 'tu' && cm.tab !== 'sel' ? tuScopeChips(`colStart('${cm.tab}')`) : ''} ${colSrcSel(cm.tab)}${cm.tab !== 'sel' ? fltBar(cmFltKey(cm.tab), `colStart('${cm.tab}')`) : ''}${cmSearchBox()}<span><b>${doneN}</b> פון ${codes.length} געטון</span>
+  $('#main').innerHTML = `<div class="cmbar"><b>📞 Calling mode</b>${colArea() === 'tu' && cm.tab !== 'sel' ? tuScopeChips(`colStart('${cm.tab}')`) : ''} ${colSrcSel(cm.tab)}${cm.tab !== 'sel' ? fltBar(cmFltKey(cm.tab), `colStart('${cm.tab}')`) : ''}${cmWideHint(cm.tab)}${cmSearchBox()}<span><b>${doneN}</b> פון ${codes.length} געטון</span>
      <div class="cmprog"><i style="width:${doneN / codes.length * 100}%"></i></div>
      <button class="btn ghost sm" onclick="ui.cm.i--;vCalling()" ${cm.i ? '' : 'disabled'}>› Previous</button><span>${cm.i + 1} פון ${codes.length}</span><button class="btn ghost sm" onclick="ui.cm.i++;vCalling()" ${cm.i < codes.length - 1 ? '' : 'disabled'}>Next ‹</button></div>
    <div class="cmgrid">
     <div class="cmmain">
      <div class="cmcard">
-      <div class="cmtags">${r.f ? tuStChip(r.f, false) : ''}<span class="tag gray">JLS #${code}</span>${s.hold ? '<span class="tag purple">⏸ On hold</span>' : ''}${s.cb ? `<span class="tag orange">🔁 ${fmtD(s.cb)}</span>` : ''}${typeof tagsOf === 'function' ? tagsOf(code).map(x => `<span class="tag custom">${esc(x)}</span>`).join('') : ''}</div>
-      <div class="cmtop"><div><div class="cmname cmlink" title="Open account" onclick="${r.f ? `tuFamily(${code})` : `openAcct(${code})`}">${esc(a.h || a.n)}</div><div class="cmeng">${esc(a.h ? a.n : '')}</div><div class="cmaddr">📍 <span class="ltr">${esc(a.a || '—')}</span></div>
+      <div class="cmtags">${r.f ? tuStChip(r.f, false) : ''}<span class="tag gray acode">JLS #${code}</span>${s.hold ? '<span class="tag purple">⏸ On hold</span>' : ''}${s.cb ? `<span class="tag orange">🔁 ${fmtD(s.cb)}</span>` : ''}${typeof tagsOf === 'function' ? tagsOf(code).map(x => `<span class="tag custom">${esc(x)}</span>`).join('') : ''}</div>
+      <div class="cmtop"><div><div class="cmname cmlink" title="Open account" onclick="${r.f || AREA === 'tu' ? `tuOpen(${code})` : `openAcct(${code})`}">${esc(a.h || a.n)}</div><div class="cmeng">${esc(a.h ? a.n : '')}</div><div class="cmaddr">📍 <span class="ltr">${esc(a.a || '—')}</span></div>${whoLine(code, 1).replace('cmqa', 'cmqa cmkin')}
         <div class="cmaddr">לעצטע באצאלונג: ${last ? fmtD(last) : '—'}${r.f && r.f.st && r.f.st.mo != null ? ` (לפני ${r.f.st.mo} חדשים)` : ''}</div></div>
        <div class="cmbal">${isJr && !(r.amt > 0.009) ? `<small>לעצטע נדבה</small><b style="color:#9fe0b4">${money((IDX.yg.get(code) || {}).lastAmt || 0)}</b><small>YG ס"ה ${money((IDX.yg.get(code) || {}).total || 0)}</small>` : `<small>${r.f ? 'שולדיג יעצט' : 'פעליג'}</small><b>${money(r.amt)}</b>`}${r.bal > r.amt + 0.5 ? `<small>${money(r.bal)} באלאנס</small>` : ''}</div></div>
       <div class="cmphones">${a.ph.slice(0, 4).map(p => { const d = callNum(p[1]); return `<a class="cmcall" href="tel:+${d}" data-n="${d}" onclick="return dial(this,${code})">📞 ${esc(p[0] || 'Phone')}<br><b dir="ltr" class="phn">${esc(p[1])}</b></a>`; }).join('') || '<span class="dim">קיין טעלעפאן</span>'}</div>
@@ -292,10 +315,10 @@ function cmSearchList(q) {
   q = q.trim().toLowerCase(); if (!q) return [];
   const V = qVars(q), num = /^#?\d+$/.test(q) ? +q.replace('#', '') : 0;
   const inList = new Set(ui.cm ? ui.cm.codes : []);
-  let pool = JD.accounts;
-  if (colArea() === 'tu' && TU && !TU.missing) { const fam = new Set(tuCalc().L.map(f => f.code)); pool = pool.filter(a => fam.has(a.c)); }
+  // owner (v2.08): only the people of the list / 🔎 filter now open in Calling mode, not every account
+  const pool = [...inList].map(c => IDX.by.get(c)).filter(Boolean);
   const L = pool.filter(a => (num && a.c === num) || qHit(V, a._s));
-  L.sort((x, y) => (y.c === num) - (x.c === num) || inList.has(y.c) - inList.has(x.c) || (x._k || '').localeCompare(y._k || '', 'he'));
+  L.sort((x, y) => (y.c === num) - (x.c === num) || (x._k || '').localeCompare(y._k || '', 'he'));
   return L.slice(0, 12).map(a => ({ c: a.c, a, on: inList.has(a.c) }));
 }
 function cmSearchInit() {
@@ -303,7 +326,7 @@ function cmSearchInit() {
   let tm;
   const show = () => {
     const L = cmSearchList(qi.value);
-    box.innerHTML = !qi.value.trim() ? '' : L.length ? L.map(x => `<div class="cmqi" onmousedown="cmPick(${x.c})"><b>${esc(x.a.h || x.a.n)}</b> <small>${esc(x.a.h ? x.a.n : '')} · #${x.c}${x.a.ph && x.a.ph[0] ? ' · <span dir="ltr" class="phn">' + esc(x.a.ph[0][1]) + '</span>' : ''}</small>${x.on ? ' <span class="tag custom">אין דער ליסטע</span>' : ''}${whoLine(x.c)}</div>`).join('') : '<div class="cmqi dim">גארנישט געטראפן</div>';
+    box.innerHTML = !qi.value.trim() ? '' : L.length ? L.map(x => `<div class="cmqi" onmousedown="cmPick(${x.c})"><b>${esc(x.a.h || x.a.n)}</b> <small>${esc(x.a.h ? x.a.n : '')} · <span class="acode">#${x.c}</span>${x.a.ph && x.a.ph[0] ? ' · <span dir="ltr" class="phn">' + esc(x.a.ph[0][1]) + '</span>' : ''}</small>${whoLine(x.c)}</div>`).join('') : '<div class="cmqi dim">גארנישט געטראפן אין דער ליסטע</div>';
     box.classList.toggle('on', !!qi.value.trim());
   };
   qi.oninput = () => { clearTimeout(tm); tm = setTimeout(show, 200); };
@@ -414,7 +437,7 @@ function bulkNote(k) {
 }
 function bulkCall(k) {
   const C = selCodes(k).filter(c => IDX.by.has(c)); if (!C.length) return;
-  ui.cm = { tab: 'sel', codes: C, i: 0 }; view = 'calling'; render();
+  ui.cm = { tab: 'sel', codes: cmSort(C), i: 0 }; view = 'calling'; render();
 }
 
 // ---------- ✅ "נגמר מלאכתו" (v1.24): everything finished in the last 2 days, in this area ----------
@@ -438,7 +461,7 @@ function doneItems() {
 }
 function vDone() {
   const L = doneItems(), t = todayS(), nT = L.filter(x => x.kind === 'task').length, nA = L.length - nT;
-  const name = c => { const a = IDX.by.get(+c); return a ? `<a class="name" onclick="${AREA === 'tu' && typeof tuFamily === 'function' ? `tuFamily(${c})` : `openAcct(${c})`}">${esc(a.h || a.n)}</a>` : ''; };
+  const name = c => { const a = IDX.by.get(+c); return a ? `<a class="name" onclick="${AREA === 'tu' ? `tuOpen(${c})` : `openAcct(${c})`}">${esc(a.h || a.n)}</a>` : ''; };
   const day = d => d === t ? 'היינט' : 'נעכטן';
   let cur = '';
   $('#main').innerHTML = `<div class="row"><div><h2>✅ נגמר מלאכתו</h2><p class="sub">וואס מ'האט פארטיג געמאכט היינט און נעכטן: אפיס ארבעט און אקאונטס (רופן, בעטן, סטעיטמענטס, אימעילס).</p></div></div>

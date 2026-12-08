@@ -14,6 +14,17 @@ const fmtD = s => { if (!s) return '—'; if (calPref() === 'heb' && s >= '1900'
 const validD = s => s && s >= '1990-01-01' && s <= '2100-01-01';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+// 🧾 v2.12 (owner): fund statements rebuilt like a JLS statement – ledger with running balance, campaign boxes, call box, tear-off slip
+// 📋 v2.03 (owner): clicking a JLS account number (.acode / .accode) copies it and pops up "copy" for a moment
+function codeCopy(el, ev) {
+  const n = (el.textContent.match(/\d+/) || [''])[0]; if (!n) return;
+  const done = () => { const p = document.createElement('div'); p.className = 'cpypop'; p.textContent = 'copy';
+    const r = el.getBoundingClientRect(); p.style.left = (r.left + r.width / 2) + 'px'; p.style.top = (r.top - 4) + 'px';
+    document.body.appendChild(p); setTimeout(() => p.remove(), 1100); };
+  const fb = () => { const t = document.createElement('textarea'); t.value = n; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) { } t.remove(); done(); };
+  try { navigator.clipboard.writeText(n).then(done, fb); } catch (e) { fb(); }
+}
+document.addEventListener('click', ev => { const el = ev.target.closest && ev.target.closest('.acode, .accode'); if (!el) return; ev.stopPropagation(); ev.preventDefault(); codeCopy(el, ev); }, true);
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 3200); }
 // 📌 table headers stay on screen while scrolling (owner, v1.95): they stick right under the page header, whose height
 // is kept in the CSS variable --hdr
@@ -105,6 +116,8 @@ async function histDel(id) {
   toast('✓ Deleted'); histBack();
 }
 async function emit(k, id, p) {
+  // v1.99 (owner): a new note belongs to the area it was written in, so tuition and fundraising notes stay apart
+  if (k === 'hist' && p && p.code && !p.area && !S.hist[String(id)]) p = Object.assign({ area: AREA === 'tu' ? 'tu' : 'fund' }, p);
   const ev = { k, id: String(id), p, by: me, at: new Date().toISOString() };
   applyEvent(ev);
   try { await q(sb.from('events').insert({ k, eid: String(id), p, by: me })); }
@@ -187,8 +200,9 @@ function buildIndex() {
   });
   pl.forEach(g => g.list.sort((a, b) => (b[2] || '').localeCompare(a[2] || '')));
   // 🔗 linked accounts (v1.95, JLS MKurivLink): f = his father, fl = his father-in-law, k = sons, sl = sons-in-law
-  const lk = new Map(), L = c => lk.get(c) || lk.set(c, { f: [], fl: [], k: [], sl: [] }).get(c);
-  (JD.links || []).forEach(([c, r, t]) => { if (t === 1) { L(c).f.push(r); L(r).k.push(c); } else if (t === 2) { L(c).fl.push(r); L(r).sl.push(c); } });
+  // v2.12: o = other links of this account [code, JLS word], ro = accounts that link to this one with another word
+  const lk = new Map(), L = c => lk.get(c) || lk.set(c, { f: [], fl: [], k: [], sl: [], o: [], ro: [] }).get(c);
+  (JD.links || []).forEach(([c, r, t, w]) => { if (t === 1) { L(c).f.push(r); L(r).k.push(c); } else if (t === 2) { L(c).fl.push(r); L(r).sl.push(c); } else if (t === 3) { L(c).o.push([r, w || '']); L(r).ro.push([c, w || '']); } });
   IDX = { by, yg, pl, lk };
 }
 // small line under a name in every list / search (owner, v1.95): 📍 address · טאטע · שווער (from JLS links)
@@ -404,7 +418,12 @@ function whoSel(onch, cur) {
 }
 async function assign(code, v) { await emit('acct', code, asgP(v ? [v, ...acctWhos(S.acct[code]).filter(x => x !== v)] : [])); counts(); toast(v ? '✓ ' + v + ' וועט קאלן ' + acctName(+code) : 'נישט צוגעטיילט'); }
 async function assignTask(id, v) { await emitTask(id, { who: v }); counts(); toast('✓'); }
-function lastNotes() { const m = new Map(); Object.values(S.hist).forEach(h => { const c = +h.code; if (!m.has(c) || (h.at || '') > (m.get(c).at || '')) m.set(c, h); }); return m; }
+// v1.99 (owner): tuition shows nothing from fundraising. Notes carry `area`; old ones without it count as fundraising
+// when they clearly are (receipts, fund statements, ask results, pledge calls, one-time donor marks), else they show in both.
+const HIST_FUND = /^(✉️ רעסיט|📄 סטעיטמענט געשיקט|פלעדזש קאל|אפגעשטופט אויף|🚫 אנגעצייכנט אלס איינמאליגע)/;
+const histArea = h => h.area || (h.res || HIST_FUND.test(String(h.text || '')) ? 'fund' : '');
+const histOk = h => { const a = histArea(h); return AREA === 'tu' ? a !== 'fund' : a !== 'tu'; };
+function lastNotes() { const m = new Map(); Object.values(S.hist).forEach(h => { if (!histOk(h)) return; const c = +h.code; if (!m.has(c) || (h.at || '') > (m.get(c).at || '')) m.set(c, h); }); return m; }
 function lastNoteHTML(code, br) {
   const h = code && window._ln ? window._ln.get(+code) : null; if (!h) return '';
   return `${br ? '<br>' : ''}<span class="lnote" title="${esc(h.text)}">💬 ${esc(h.text.length > 70 ? h.text.slice(0, 70) + '…' : h.text)} <small>– ${esc(h.by || '')}, ${fmtD((h.at || '').slice(0, 10))}</small></span>`;
@@ -622,7 +641,7 @@ function taskRow(x) {
     : `<span class="tag custom">ארבעט</span> ${esc(x.task.title)} ${a ? `· <a class="name" onclick="openAcct(${x.code})">${esc(a.h || a.n)}</a>` : ''}`;
   return `<div class="task"><div class="chk" title="געטון" onclick="${x.kind === 'ask' ? `askForm(${x.code})` : `taskDone('${x.id}')`}"></div>
   <div><div class="t">${title} ${x.hi ? '<span class="tag hi">דרינגענד</span>' : ''} ${late ? `<span class="tag late">שפעט ${late > 365 ? Math.floor(late / 365) + ' יאר' : late + ' טעג'}</span>` : ''}</div>
-  <div class="m">${a && a.ph[0] ? `<span>${callBtn(a.ph[0][1], x.code)} <span class="num">${esc(a.ph[0][1])}</span></span>` : ''}${g ? `<span>לעצטע מתנה: ${money(g.lastAmt)} · ${fmtD(g.last)}</span><span>סך הכל: ${money(g.total)}</span>` : ''}${p && p.open > 0.009 ? `<span class="bal">באלאנס ${money(p.open)}</span>` : ''}${x.kind === 'ask' ? `<span>${FREQ[x.freq] ? FREQ[x.freq][0] : ''}</span>` : ''}${x.task && x.task.note ? `<span>📝 ${esc(x.task.note)}</span>` : ''}${whoSel(x.kind === 'ask' ? `assign(${x.code},this.value)` : `assignTask('${x.id}',this.value)`, x.who)}${lastNoteHTML(x.code)}</div></div>
+  <div class="m">${a && a.ph[0] ? `<span>${callBtn(a.ph[0][1], x.code)} <span class="num">${esc(a.ph[0][1])}</span></span>` : ''}${g ? `<span>לעצטע מתנה: ${money(g.lastAmt)} · ${fmtD(g.last)}</span><span>סך הכל: ${money(g.total)}</span>` : ''}${p && p.open > 0.009 ? `<span class="bal">באלאנס ${money(p.open)}</span>` : ''}${x.kind === 'ask' ? `<span>${FREQ[x.freq] ? FREQ[x.freq][0] : ''}</span>` : ''}${x.task && x.task.note ? `<span>📝 ${esc(x.task.note)}</span>` : ''}${x.task && x.task.fm ? frTaskLive(x.task) : ''}${whoSel(x.kind === 'ask' ? `assign(${x.code},this.value)` : `assignTask('${x.id}',this.value)`, x.who)}${lastNoteHTML(x.code)}</div></div>
   <div class="acts">${x.code ? `<button class="btn ghost sm" onclick="noteForm(${x.code})">📝 Note</button>` : ''}${x.kind === 'ask' ? `<button class="btn sm" onclick="askForm(${x.code})">✓ Asked</button>` : `${x.task.rc ? `<button class="btn gold sm" onclick="rcOpenTask('${x.id}')">🖨️ Receipts</button>` : ''}${x.task.fm ? `<button class="btn gold sm" onclick="frMailTask('${x.id}')">✉️ Send to office</button>` : ''}<button class="btn sm" onclick="taskDone('${x.id}')">✓ Done</button><button class="btn ghost sm" onclick="taskForm('${x.id}')">Edit</button>`}
   ${x.kind === 'ask' ? `<button class="btn ghost sm" title="איינמאליגע נדבה – נישט בעטן ווייטער" onclick="markOnce(${x.code})">🚫 One-time</button>` : ''}<button class="btn ghost sm" onclick="snooze('${x.kind}','${x.kind === 'ask' ? x.code : x.id}',7)">In a week</button><button class="btn ghost sm" onclick="snooze('${x.kind}','${x.kind === 'ask' ? x.code : x.id}',30)">In a month</button></div></div>`;
 }
@@ -642,7 +661,7 @@ async function markOnce(code) {
 async function taskDone(id) {
   const x = S.task[id];
   await emitTask(id, { done: true, doneAt: todayS(), doneBy: me, doneTs: new Date().toISOString() });
-  if (x.code && !x.priv) await emit('hist', uid(), { code: +x.code, text: '✓ ' + x.title });
+  if (x.code && !x.priv) await emit('hist', uid(), { code: +x.code, text: '✓ ' + x.title, area: x.area === 'tu' ? 'tu' : 'fund' });
   if (x.repeat && FREQ[x.repeat]) { const nid = uid(); await emitTask(nid, { title: x.title, due: addFreq(x.due && x.due > todayS() ? x.due : todayS(), x.repeat), whos: taskWhos(x), code: x.code, pri: x.pri, note: x.note, repeat: x.repeat, priv: !!x.priv, owner: x.owner || '' }); }
   render(); toast('✓ Marked');
 }
@@ -778,7 +797,7 @@ function vAccounts() {
   ${(bulkList('acc', L.map(a => a.c)), bulkBar('acc'))}
   <table class="acclist"><thead><tr><th>${selAllBox('acc')}</th><th>#</th><th>נאמען</th><th>טעלעפאן</th><th>אדרעס</th><th>YG סך הכל</th><th>לעצטע</th><th>באלאנס</th><th>ווייטער בעטן</th><th>שול</th><th>🏷️ Flag type</th></tr></thead><tbody>
   ${L.slice(0, ui.accN).map(a => { const g = IDX.yg.get(a.c), p = IDX.pl.get(a.c), k = ask(a.c), st = S.acct[a.c] || {}; return `<tr><td>${selBox('acc', a.c)}</td>
-   <td class="num" style="color:var(--muted)">${a.c}</td><td><a class="name" onclick="openAcct(${a.c})">${esc(a.h || a.n)}</a> <button class="nbtn" title="📝 נאטיץ" onclick="noteForm(${a.c})">📝</button> ${a.x ? '<span class="tag gray">נישט אקטיוו</span>' : ''}<div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(a.c, 1)}</td>
+   <td class="num acode" style="color:var(--muted)">${a.c}</td><td><a class="name" onclick="openAcct(${a.c})">${esc(a.h || a.n)}</a> <button class="nbtn" title="📝 נאטיץ" onclick="noteForm(${a.c})">📝</button> ${a.x ? '<span class="tag gray">נישט אקטיוו</span>' : ''}<div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(a.c, 1)}</td>
    <td class="num" style="font-size:13px">${a.ph[0] ? callBtn(a.ph[0][1], a.c) + ' ' + esc(a.ph[0][1]) : ''}</td><td style="font-size:13px"><span class="ltr">${esc(a.a)}</span></td>
    <td class="num">${g ? money(g.total) : ''}</td><td class="num" style="font-size:13px">${g && g.last ? fmtD(g.last) : ''}</td>
    <td class="num ${p && p.open > 0.009 ? 'bal' : ''}">${p && p.open > 0.009 ? money(p.open) : ''}</td>
@@ -809,29 +828,42 @@ function acctTabGo(k) {
   document.querySelectorAll('.acctp').forEach(d => { d.style.display = d.dataset.t === k ? '' : 'none'; });
 }
 // one linked person: Hebrew name bold (click = open his account), English small, #code, YG total, phone
-function acctLinkRow(c) {
+function acctLinkRow(c, w) {
   const a = IDX.by.get(c); if (!a) return '';
-  const g = IDX.yg.get(c), ph = (a.ph || [])[0];
-  return `<div class="lkrow"><a class="name" onclick="openAcct(${c})">${esc(a.h || a.n)}</a> <span class="heb dim">${esc(a.h ? a.n : '')}</span>
-   <span class="num dim" style="font-size:12px">#${c}</span>${a.x ? ' <span class="tag gray">נישט אקטיוו</span>' : ''}
-   <div class="sub" style="margin:2px 0 0">${a.a ? `🏠 <span class="ltr">${esc(a.a)}</span>` : ''}${ph ? ` · <span class="phn">${esc(ph[1])}</span> ${callBtn(ph[1], c)}` : ''}${g ? ` · <span style="white-space:nowrap">${esc(JD.companyName)}: <b>${money(g.total)}</b></span>` : ''}</div></div>`;
+  // v2.01 (owner): only the name, clickable to his account – no totals, phone or address; w = JLS's word for the link (v2.12)
+  return `<div class="lkrow">${w ? `<span class="tag gray">${esc(w)}</span> ` : ''}<a class="name" onclick="openAcct(${c})">${esc(a.h || a.n)}</a> <span class="heb dim">${esc(a.h ? a.n : '')}</span></div>`;
+}
+const LK0 = { f: [], fl: [], k: [], sl: [], o: [], ro: [] };
+// brothers (v2.12) = other sons of the same father in JLS
+function acctBros(code) {
+  const L = (IDX.lk && IDX.lk.get(code)) || LK0, S2 = new Set();
+  L.f.forEach(f => ((IDX.lk.get(f) || LK0).k).forEach(c => { if (c !== code) S2.add(c); }));
+  return [...S2];
 }
 function acctLinked(code) {
   if (!JD.links) return '<div class="empty">🔗 כדי צו זען די טאטעס און שווערס, דערהיינטיגט איינמאל פון JLS (⟳ דערהיינטיג פון JLS)</div>';
   const L = IDX.lk.get(code) || { f: [], fl: [], k: [], sl: [] };
   const sec = (t, list) => `<div class="box lkbox acb-blue"><div class="k">${t}</div>${list.length ? list.map(acctLinkRow).join('') : '<div class="sub" style="margin:4px 0 0">—</div>'}</div>`;
+  const br = acctBros(code), oth = (L.o || []).concat((L.ro || []).filter(([c]) => !(L.o || []).some(o => o[0] === c)).map(([c, w]) => [c, w ? w + ' ⇠' : '']));
+  const secW = (t, list) => `<div class="box lkbox acb-blue"><div class="k">${t}</div>${list.map(([c, w]) => acctLinkRow(c, w)).join('')}</div>`;
   return `<div class="cols">${sec('👴 טאטע (אביו)', L.f)}${sec('👴 שווער (חותנו)', L.fl)}</div>
-   ${L.k.length || L.sl.length ? `<div class="cols" style="margin-top:12px">${L.k.length ? sec('👦 זין (' + L.k.length + ')', L.k) : ''}${L.sl.length ? sec('🤵 איידעמס (' + L.sl.length + ')', L.sl) : ''}</div>` : ''}`;
+   ${L.k.length || L.sl.length ? `<div class="cols" style="margin-top:12px">${L.k.length ? sec('👦 זין (' + L.k.length + ')', L.k) : ''}${L.sl.length ? sec('🤵 איידעמס (' + L.sl.length + ')', L.sl) : ''}</div>` : ''}
+   ${br.length || oth.length ? `<div class="cols" style="margin-top:12px">${br.length ? sec('👬 ברידער (' + br.length + ')', br) : ''}${oth.length ? secW('🔗 אנדערע לינקס (' + oth.length + ')', oth) : ''}</div>` : ''}`;
 }
 function openAcct(code) {
   code = +code;
   const a = IDX.by.get(code); if (!a) return;
   const g = IDX.yg.get(code), p = IDX.pl.get(code), k = ask(code), st = k.st, camp = n => JD.campaigns[n] || (n ? '#' + n : '');
-  const hist = Object.entries(S.hist).filter(([, h]) => h.code === code).map(([id, h]) => ({ id, d: (h.at || '').slice(0, 10), t: h.text, by: h.by, ed: h.edAt, src: 'app' }))
+  const hist = Object.entries(S.hist).filter(([, h]) => h.code === code && histOk(h)).map(([id, h]) => ({ id, d: (h.at || '').slice(0, 10), t: h.text, by: h.by, ed: h.edAt, src: 'app' }))
     .concat(JD.notes.filter(n => n[0] === code).map(n => ({ d: n[1], t: n[2], by: n[3] + (n[4] ? ' · ' + n[4] : ''), src: 'JLS' })))
     .sort((x, y) => (y.d || '').localeCompare(x.d || ''));
   const tasks = Object.entries(S.task).filter(([, x]) => +x.code === code && taskVisible(x)).sort((x, y) => (x[1].done ? 1 : 0) - (y[1].done ? 1 : 0) || (x[1].due || '').localeCompare(y[1].due || ''));
-  const L = (IDX.lk && IDX.lk.get(code)) || { f: [], fl: [], k: [], sl: [] }, nLk = L.f.length + L.fl.length + L.k.length + L.sl.length;
+  const L = (IDX.lk && IDX.lk.get(code)) || LK0, nLk = L.f.length + L.fl.length + L.k.length + L.sl.length + acctBros(code).length + (L.o || []).length + (L.ro || []).filter(([c]) => !(L.o || []).some(o => o[0] === c)).length;
+  // v2.12: UDF values (JLS MAInfo, Add. Info) and campaigns of other companies (JD.camphits, last ~4 years)
+  const udf = (JD.udf || []).filter(u => u[0] === code);
+  const coNm = n => (JD.coNames || {})[n] || (+n === +JD.company ? JD.companyName : n ? 'קאמפאני #' + n : '—');
+  const oc = (JD.camphits || []).filter(h => h[1] === code && !(JD.campCo && +JD.campCo[h[0]] === +JD.company) && !((g ? g.list : []).some(x => +x[6] === h[0]) || (p ? p.list : []).some(x => +x[6] === h[0])))
+    .map(h => ({ n: h[0], co: JD.campCo ? JD.campCo[h[0]] : null, k: h[2] })).sort((x, y) => coNm(x.co).localeCompare(coNm(y.co), 'he') || y.n - x.n);
   // per campaign (YG): pledged / paid on pledges / open balance / payments
   const C = {};
   const cOf = n => C[n] || (C[n] = { n, pl: 0, plPaid: 0, bal: 0, pay: 0, cnt: 0, last: '' });
@@ -846,8 +878,13 @@ function openAcct(code) {
     ['pl', '📝 Pledge/Charge' + (p ? ' (' + p.list.length + ')' : '')],
     ['pay', '💵 Donation/Payment' + (g ? ' (' + g.count + ')' : '')],
     ['hist', '🗒️ Notes (' + hist.length + ')'],
+    ['all', '📋 All Info'],
+    ['add', '➕ Additional Info' + (udf.length ? ' (' + udf.length + ')' : '')],
     ['tasks', '✅ Tasks (' + tasks.filter(t => !t[1].done).length + ')']];
   if (!tabs.some(t => t[0] === acctTab)) acctTab = 'gen';
+  // All Info (v2.12, like JLS): every pledge and payment by date, newest first; pledges on hold are dimmed
+  const led = (p ? p.list : []).map(x => ({ d: (x[2] || x[11] || '').slice(0, 10), k: 'c', x })).concat((g ? g.list : []).map(x => ({ d: (x[2] || '').slice(0, 10), k: 'p', x })))
+    .sort((x, y) => y.d.localeCompare(x.d) || (x.k === y.k ? 0 : x.k === 'p' ? -1 : 1));
   const tabBody = {
     gen: `<div class="cols"><div class="box acb-blue"><div class="k">📞 טעלעפאן · 🏠 אדרעס</div>
    ${a.ph.map(x => `<div class="ph"><span>${esc(x[0] || 'טעלעפאן')}</span><span class="num"><span class="phn">${esc(x[1])}</span> ${callBtn(x[1], code)}</span></div>`).join('') || '<div class="sub">קיין טעלעפאן</div>'}
@@ -867,13 +904,28 @@ function openAcct(code) {
    <div class="row" style="margin:8px 0 0;justify-content:flex-end"><button class="btn gold sm" onclick="askForm(${code})">✓ Asked</button><button class="btn sm" onclick="saveAcct(${code})">Save</button></div></div></div>
   <div style="margin-top:14px">${goalBox(code)}</div>`,
     lk: acctLinked(code),
-    camp: (camps.length ? `<table class="actbl"><thead><tr><th>קאמפעין</th><th>פלעדזשט</th><th>באצאלט אויף פלעדזשעס</th><th>באלאנס</th><th>באצאלונגען</th><th>לעצטע</th></tr></thead><tbody>${camps.map(c => `<tr><td>${esc(camp(c.n) || '—')}</td><td class="num">${c.pl ? money(c.pl) : '—'}</td><td class="num">${c.pl ? money(c.plPaid) : '—'}</td><td class="num ${c.bal > 0.009 ? 'bal' : 'zero'}">${money(c.bal)}</td><td class="num"><b>${money(c.pay)}</b> <small class="dim">(${c.cnt})</small></td><td class="num">${c.last ? fmtD(c.last) : '—'}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">קיין קאמפעינס ביי ${esc(JD.companyName)}</div>`),
-    pl: p ? `<table class="actbl"><thead><tr><th>אריינגעלייגט</th><th>פעליג</th><th>קאמפעין</th><th>סכום</th><th>באצאלט</th><th>באלאנס</th><th>באשרייבונג</th></tr></thead><tbody>${p.list.map(x => `<tr style="${x[9] ? 'opacity:.5' : ''}"><td class="num">${x[11] ? fmtD(x[11]) : '—'}</td><td class="num">${fmtD(x[2])}</td><td>${esc(camp(x[6]))}</td><td class="num">${money(x[3])}</td><td class="num">${money(x[4])}</td><td class="num ${x[5] > 0.009 ? 'bal' : 'zero'}">${money(x[5])}</td><td style="font-size:12px">${esc(x[7])}${x[9] ? ' (Hold)' : ''}${x[10] ? `<br><span class="dim">${esc(x[10])}</span>` : ''}</td></tr>`).join('')}</tbody>
-     <tfoot><tr class="tot"><td colspan="3"><b>סך הכל (${p.list.length})</b></td><td class="num"><b>${money(plTot[0])}</b></td><td class="num"><b>${money(plTot[1])}</b></td><td class="num ${plTot[2] > 0.009 ? 'bal' : 'zero'}"><b>${money(plTot[2])}</b></td><td></td></tr></tfoot></table>` : '<div class="empty">קיין פלעדזשעס</div>',
-    pay: chgBox(code) + acctFuture(code) + (g ? `<table class="actbl paytbl"><thead><tr><th>טאג</th><th>סכום</th><th>קאמפעין</th><th>סארט</th><th>טשעק</th><th>סאליסיטאר</th><th>רעסיט</th></tr></thead><tbody>${g.list.map(x => `<tr><td class="num">${fmtD(x[2])}</td><td class="num">${money(x[3])}${x[9] ? ' <span class="tag late">ריפאנד</span>' : ''}</td><td>${esc(camp(x[6]))}</td><td>${esc(x[4])}</td><td class="num">${esc(x[5])}</td><td style="font-size:12px">${esc(x[7])}</td><td>${x[9] ? '' : `<button class="btn ghost sm" title="פרינט א רעסיט פאר די באצאלונג" onclick="rcPrintPay('${esc(String(x[0]))}')">🖨️</button>${rcPrinted(x) ? ` <small class="dim">✓ ${fmtD(rcPrinted(x))}</small>` : ''}`}</td></tr>`).join('')}</tbody>
-     <tfoot><tr class="tot"><td><b>סך הכל (${g.count})</b></td><td class="num"><b>${money(g.total)}</b></td><td colspan="5"></td></tr></tfoot></table>` : '<div class="empty">קיין באצאלונגען צו ' + esc(JD.companyName) + '</div>'),
+    camp: (camps.length ? `<table class="actbl"><thead><tr><th>קאמפעין</th><th>פלעדזשט</th><th>באצאלט אויף פלעדזשעס</th><th>באלאנס</th><th>באצאלונגען</th><th>לעצטע</th></tr></thead><tbody>${camps.map(c => `<tr><td>${esc(camp(c.n) || '—')}</td><td class="num">${c.pl ? money(c.pl) : '—'}</td><td class="num">${c.pl ? money(c.plPaid) : '—'}</td><td class="num ${c.bal > 0.009 ? 'bal' : 'zero'}">${money(c.bal)}</td><td class="num"><b>${money(c.pay)}</b> <small class="dim">(${c.cnt})</small></td><td class="num">${c.last ? fmtD(c.last) : '—'}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">קיין קאמפעינס ביי ${esc(JD.companyName)}</div>`)
+      + (oc.length ? `<h3 style="margin:18px 0 6px">🏢 קאמפעינס ביי אנדערע קאמפאניס <small class="dim">(לעצטע ~4 יאר)</small></h3><table class="actbl"><thead><tr><th>קאמפעין</th><th>קאמפאני</th><th>געגעבן</th><th>פלעדזשט</th></tr></thead><tbody>${oc.map(c => `<tr><td>${esc(camp(c.n))}</td><td>${esc(coNm(c.co))}</td><td>${c.k & 1 ? '✅' : '—'}</td><td>${c.k & 2 ? '✅' : '—'}</td></tr>`).join('')}</tbody></table>` : ''),
+    pl: p ? `<table class="actbl"><thead><tr><th>אריינגעלייגט</th><th>פעליג</th><th>קאמפעין</th><th>סכום</th><th>באצאלט</th><th>באלאנס</th><th>סאליסיטאר</th><th>באשרייבונג</th></tr></thead><tbody>${p.list.map(x => `<tr style="${x[9] ? 'opacity:.5' : ''}"><td class="num">${x[11] ? fmtD(x[11]) : '—'}</td><td class="num">${fmtD(x[2])}</td><td>${esc(camp(x[6]))}</td><td class="num">${money(x[3])}</td><td class="num">${money(x[4])}</td><td class="num ${x[5] > 0.009 ? 'bal' : 'zero'}">${money(x[5])}</td><td style="font-size:12px">${esc(x[8] || '')}</td><td style="font-size:12px">${esc(x[7])}${x[9] ? ' (Hold)' : ''}${x[10] ? `<br><span class="dim">${esc(x[10])}</span>` : ''}</td></tr>`).join('')}</tbody>
+     <tfoot><tr class="tot"><td colspan="3"><b>סך הכל (${p.list.length})</b></td><td class="num"><b>${money(plTot[0])}</b></td><td class="num"><b>${money(plTot[1])}</b></td><td class="num ${plTot[2] > 0.009 ? 'bal' : 'zero'}"><b>${money(plTot[2])}</b></td><td colspan="2"></td></tr></tfoot></table>` : '<div class="empty">קיין פלעדזשעס</div>',
+    pay: chgBox(code) + acctFuture(code) + (g ? `<table class="actbl paytbl"><thead><tr><th>טאג</th><th>סכום</th><th>קאמפעין</th><th>סארט</th><th>טשעק</th><th>סאליסיטאר</th><th>נאטיץ</th><th>רעסיט</th></tr></thead><tbody>${g.list.map(x => `<tr><td class="num">${fmtD(x[2])}</td><td class="num">${money(x[3])}${x[9] ? ' <span class="tag late">ריפאנד</span>' : ''}</td><td>${esc(camp(x[6]))}</td><td>${esc(x[4])}</td><td class="num">${esc(x[5])}${x[10] && x[10].slice(0, 10) !== (x[2] || '').slice(0, 10) ? `<br><small class="dim">טשעק דעיט ${fmtD(x[10])}</small>` : ''}</td><td style="font-size:12px">${esc(x[7])}</td><td style="font-size:12px">${esc(x[8] || '')}</td><td>${x[9] ? '' : `<button class="btn ghost sm" title="פרינט א רעסיט פאר די באצאלונג" onclick="rcPrintPay('${esc(String(x[0]))}')">🖨️</button>${rcPrinted(x) ? ` <small class="dim">✓ ${fmtD(rcPrinted(x))}</small>` : ''}`}</td></tr>`).join('')}</tbody>
+     <tfoot><tr class="tot"><td><b>סך הכל (${g.count})</b></td><td class="num"><b>${money(g.total)}</b></td><td colspan="6"></td></tr></tfoot></table>` : '<div class="empty">קיין באצאלונגען צו ' + esc(JD.companyName) + '</div>'),
     hist: `<div class="row"><input id="hn" placeholder="שרייבט א נאטיץ..." style="flex:1"><button class="btn" onclick="addNote(${code})">Add</button></div><div class="hist">${hist.map(h => `<div><small>${fmtD(h.d)} · ${esc(h.by || '')} ${h.src === 'JLS' ? '<span class="tag gray">JLS</span>' : ''}${h.ed ? ' <span class="dim">(טוישט)</span>' : ''}${h.id ? histBtns(h.id, `openAcct(${code})`) : ''}</small><br>${esc(h.t)}</div>`).join('') || '<div class="sub">נאך קיין היסטאריע</div>'}</div>`,
-    tasks: `<div class="row"><button class="btn gold sm" onclick="taskForm(null,${code})">+ New task</button></div>${tasks.map(([id, x]) => `<div class="ph"><span>${x.done ? '✅' : '⬜'} ${esc(x.title)} <small class="heb">${fmtD(x.due)} · ${esc(x.who || '')}</small></span><button class="btn ghost sm" onclick="taskForm('${id}')">Edit</button></div>`).join('') || '<div class="sub">קיין ארבעטן</div>'}`
+    all: led.length ? `<table class="actbl"><thead><tr><th>דאטום</th><th>סארט</th><th>קאמפעין</th><th>באשרייבונג</th><th class="num">פלעדזש</th><th class="num">באצאלט</th><th class="num">באלאנס</th></tr></thead><tbody>
+    ${led.map(r => { const x = r.x; return r.k === 'c'
+      ? `<tr style="${x[9] ? 'opacity:.55' : ''}"><td class="num">${fmtD(r.d)}</td><td>📝 Pledge</td><td>${esc(camp(x[6]))}</td><td style="font-size:12px">${esc(x[7])}${x[9] ? ' <span class="tag gray">Hold</span>' : ''}${x[8] ? ` <span class="dim">· ${esc(x[8])}</span>` : ''}</td><td class="num">${money(x[3])}</td><td></td><td class="num ${x[5] > 0.009 ? 'bal' : 'zero'}">${money(x[5])}</td></tr>`
+      : `<tr><td class="num">${fmtD(r.d)}</td><td>💵 Payment</td><td>${esc(camp(x[6]))}</td><td style="font-size:12px">${esc(x[4])}${x[5] ? ' #' + esc(x[5]) : ''}${x[9] ? ' <span class="tag late">ריפאנד</span>' : ''}${x[8] ? ` <span class="dim">· ${esc(x[8])}</span>` : ''}</td><td></td><td class="num" style="color:var(--green);font-weight:700">${money(x[3])}</td><td></td></tr>`; }).join('')}</tbody>
+     <tfoot><tr class="tot"><td colspan="4"><b>סך הכל</b></td><td class="num"><b>${money(plTot[0])}</b></td><td class="num"><b>${money(g ? g.total : 0)}</b></td><td class="num ${plTot[2] > 0.009 ? 'bal' : 'zero'}"><b>${money(plTot[2])}</b></td></tr></tfoot></table>` : '<div class="empty">—</div>',
+    add: `<div class="cols"><div class="box acb-blue"><div class="k">➕ Additional Info (JLS)</div>
+     <div class="ph"><span>אקאונט #</span><span class="num acode">${code}</span></div>
+     ${a.co ? `<div class="ph"><span>Company</span><span>${esc(a.co)}</span></div>` : ''}
+     ${a.sf ? `<div class="ph"><span>טיטל נאכן נאמען</span><span>${esc(a.sf)}</span></div>` : ''}
+     ${udf.map(u => `<div class="ph"><span>${esc(u[1])}</span><span>${esc(u[2])}</span></div>`).join('')}
+     ${!udf.length ? `<div class="sub" style="margin-top:6px">${JD.udf ? 'קיין UDF פעלדער אין JLS' : 'דערהיינטיגט פון JLS צו זען די UDF פעלדער'}</div>` : ''}</div>
+     <div class="box acb-gold"><div class="k">✉️ אימעילס · 📞 אלע טעלעפאנען</div>
+     ${(a.em || []).map(e => `<div style="margin:4px 0">✉️ <span class="ltr">${esc(e)}</span></div>`).join('') || '<div class="sub">קיין אימעיל</div>'}
+     ${a.ph.map(x => `<div class="ph"><span>${esc(x[0] || 'טעלעפאן')}</span><span class="num"><span class="phn">${esc(x[1])}</span></span></div>`).join('')}</div></div>`,
+    tasks: `<div class="row"><button class="btn gold sm" onclick="taskForm(null,${code})">+ New task</button></div>${tasks.map(([id, x]) => `<div class="ph"><span>${x.done ? '✅' : '⬜'} ${esc(x.title)} <small class="heb">${fmtD(x.due)} · ${esc(taskWhos(x).join(', '))}</small></span><button class="btn ghost sm" onclick="taskForm('${id}')">Edit</button></div>`).join('') || '<div class="sub">קיין ארבעטן</div>'}`
   };
   const ph0 = a.ph[0];
   modal(`<div class="achead"><div class="acname"><h2>${esc(a.h || a.n)}${a.sf ? ` <small>${esc(a.sf)}</small>` : ''}</h2><div class="aceng">${esc(a.h ? a.n : '')}</div>
@@ -1017,10 +1069,32 @@ function hebYears() {
     if (!validD(p[2]) || p[9]) return;
     const h = HEB.parts(p[2]); if (!h) return;
     const y = Y[h.y] || (Y[h.y] = { y: h.y, t: 0, n: 0, m: {} });
-    const m = y.m[h.m] || (y.m[h.m] = { t: 0, n: 0 });
-    y.t += p[3]; y.n++; m.t += p[3]; m.n++;
+    const m = y.m[h.m] || (y.m[h.m] = { t: 0, n: 0, d: {} });
+    y.t += p[3]; y.n++; m.t += p[3]; m.n++; m.d[h.d] = (m.d[h.d] || 0) + p[3];
   });
   return Object.values(Y).filter(y => y.y <= curHY()).sort((a, b) => b.y - a.y);
+}
+// Compare a month (or the whole year, m = '') with the same time a year before (owner, v2.12):
+// red when less came in, green when more. The current month / year counts only up to today's Hebrew day.
+// Adar of a plain year = Adar II of a leap year; Adar I has no match. Future months: null.
+const MORD = { Tishri: 0, Heshvan: 1, Kislev: 2, Tevet: 3, Shevat: 4, 'Adar I': 5, Adar: 6, 'Adar II': 6, Nisan: 7, Iyar: 8, Sivan: 9, Tamuz: 10, Av: 11, Elul: 12 };
+function prevMonthKey(y, m) { if (m === 'Adar I') return null; if (m === 'Adar' || m === 'Adar II') return HEB.isLeap(y - 1) ? 'Adar II' : 'Adar'; return m; }
+function yoy(Y, y, m) {
+  const P = Y.find(a => a.y === y.y - 1); if (!P) return null;
+  const now = HEB.parts(todayS()), isCur = now && now.y === y.y, cur = isCur ? MORD[now.m] : 99;
+  const sumM = (mo, upto) => !mo ? 0 : upto ? Object.entries(mo.d || {}).reduce((s, [d, t]) => s + (+d <= upto ? t : 0), 0) : mo.t;
+  let a, b;
+  if (m) {
+    const pk = prevMonthKey(y.y, m); if (!pk || MORD[m] > cur) return null;
+    const part = MORD[m] === cur && now.m === m;
+    a = (y.m[m] || {}).t || 0; b = sumM(P.m[pk], part ? now.d : 0);
+  } else {
+    a = y.t;
+    b = isCur ? Object.entries(P.m).reduce((s, [k, mo]) => s + (MORD[k] < cur ? mo.t : MORD[k] === cur && k !== 'Adar I' ? sumM(mo, now.d) : 0), 0) : P.t;
+  }
+  if (!a && !b) return null;
+  const d = a - b, pct = b ? Math.round(d / b * 100) : null;
+  return { a, b, d, up: d >= 0, cls: d > 0.009 ? 'yup' : d < -0.009 ? 'ydown' : '', html: `<small class="vs">${d >= 0 ? '▲' : '▼'} ${pct == null ? money(d) : Math.abs(pct) + '%'}</small><small class="vsp">${HEB.gem(y.y - 1).replace(/^תש/, '')}: ${money(b)}</small>` };
 }
 // Credit-card plans from JLS (MCCInfo schedule columns): [code, freq, start, end, amount, campaign]
 // ChargeFreq is free text in JLS; unknown values are counted as monthly and listed on the reports page.
@@ -1087,8 +1161,8 @@ function vReports() {
    <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${useExp ? 'checked' : ''} onchange="ui.repExp=this.checked;vReports()"> רעכן אויך וואס איז שוין אנגעשטעלט אויף די קומענדיגע חדשים (קרעדיט קארד / פלעדזשעס אין JLS)${expAll ? ' – <b class="num" style="color:var(--green)">' + money(expAll) + '</b>' : ''}</label></div>
   ${useExp ? (JD.ccplans ? (() => { const F = ccFreqs(), n = JD.ccplans.length, odd = Object.keys(F).filter(k => (ccStep(k) || {}).guess); return `<p class="sub">💳 ${n} קרעדיט קארד פלאנען פון JLS (${Object.entries(F).map(([k, v]) => esc(k) + ': ' + v).join(' · ')}), גערעכנט ${CC_HORIZON} חדשים פאראויס.${odd.length ? ' ⚠️ נישט באקאנט ווי אפט (גערעכנט ווי יעדן חודש): ' + odd.map(esc).join(', ') : ''}</p>`; })() : '<p class="sub">💳 צו זען די קרעדיט קארדס: דריקט <b>"⟳ דערהיינטיג פון JLS"</b> איינמאל.</p>') : ''}
   ${shown.map(y => { const e = ex(y); return `<div class="yrcard"><div class="row" style="margin:0 0 8px"><b class="yr">${HEB.gem(y.y)}</b><div class="bar" style="flex:1;height:12px;margin:0;display:flex"><i style="width:${y.t / max * 100}%"></i><i class="expbar" style="width:${e.t / max * 100}%"></i></div><b class="num">${money(y.t)}</b>${e.t ? `<b class="num" style="color:var(--green)">+${money(e.t)}</b>` : ''}<span class="sub" style="margin:0">${y.n.toLocaleString()} נדבות</span></div>
-   <div class="mgrid" style="--n:${HEB.monthsOf(y.y).length + 1}">${HEB.monthsOf(y.y).map(m => { const v = y.m[m], w = e.m[m]; const cur = now && now.y === y.y && now.m === m; return `<div class="mbox${v || w ? ' click' : ' empty0'}${!v && w ? ' exp' : ''}${cur ? ' cur' : ''}"${v || w ? ` onclick="monthDonors(${y.y},'${m}')" title="ווייז די נדבנים"` : ''}><span>${HEB.MONTHS[m]}</span><b>${v ? money(v.t) : w ? money(w.t) : '—'}</b><small>${v ? v.n + ' נדבות' : w ? w.n + ' אנגעשטעלט' : ''}</small>${v && w ? `<small class="expl">+${money(w.t)} אנגעשטעלט</small>` : ''}</div>`; }).join('')}
-    <div class="mbox tot click" onclick="monthDonors(${y.y},'')" title="ווייז די נדבנים פון גאנצן יאר"><span>ס"ה ${HEB.gem(y.y)}</span><b>${money(y.t + e.t)}</b><small>${e.t ? money(y.t) + ' + ' + money(e.t) + ' אנגעשטעלט' : y.n + ' נדבות'}</small></div></div></div>`; }).join('') || '<div class="empty">קיין באצאלונגען</div>'}
+   <div class="mgrid" style="--n:${HEB.monthsOf(y.y).length + 1}">${HEB.monthsOf(y.y).map(m => { const v = y.m[m], w = e.m[m]; const cur = now && now.y === y.y && now.m === m; const c = yoy(HY, y, m), vs = c ? c.html : ''; return `<div class="mbox${v || w ? ' click' : ' empty0'}${!v && w ? ' exp' : ''}${cur ? ' cur' : ''}${c && c.cls ? ' ' + c.cls : ''}"${v || w ? ` onclick="monthDonors(${y.y},'${m}')" title="ווייז די נדבנים${c ? ' · ' + HEB.MONTHS[m] + ' ' + HEB.gem(y.y - 1) + (cur ? ' ביז היינטיגן טאג' : '') + ': ' + money(c.b) : ''}"` : ''}><span>${HEB.MONTHS[m]}</span><b>${v ? money(v.t) : w ? money(w.t) : '—'}</b><small>${v ? v.n + ' נדבות' : w ? w.n + ' אנגעשטעלט' : ''}</small>${v && w ? `<small class="expl">+${money(w.t)} אנגעשטעלט</small>` : ''}${vs}</div>`; }).join('')}
+    ${(() => { const c = yoy(HY, y, ''), isC = now && now.y === y.y; return `<div class="mbox tot click${c && c.cls ? ' ' + c.cls : ''}" onclick="monthDonors(${y.y},'')" title="ווייז די נדבנים פון גאנצן יאר${c ? ' · ' + HEB.gem(y.y - 1) + (isC ? ' ביז היינטיגן טאג' : '') + ': ' + money(c.b) : ''}"><span>ס"ה ${HEB.gem(y.y)}</span><b>${money(y.t + e.t)}</b><small>${e.t ? money(y.t) + ' + ' + money(e.t) + ' אנגעשטעלט' : y.n + ' נדבות'}</small>${c ? c.html : ''}</div>`; })()}</div></div>`; }).join('') || '<div class="empty">קיין באצאלונגען</div>'}
   ${HY.length > shown.length ? `<div class="more"><button class="btn ghost" onclick="ui.repN=(ui.repN||6)+6;vReports()">Show more years (${HY.length - shown.length})</button></div>` : ''}
   <div class="cols"><div>
   <h3>קאמפעינס (לעצטע)</h3><table><thead><tr><th>קאמפעין</th><th>באצאלונגען</th><th>סך הכל</th></tr></thead><tbody>${camps.map(([k, v]) => `<tr><td>${esc(+k ? (JD.campaigns[k] || '#' + k) : 'אן קאמפעין')}</td><td class="num">${v.n}</td><td class="num">${money(v.t)}</td></tr>`).join('')}</tbody></table>
