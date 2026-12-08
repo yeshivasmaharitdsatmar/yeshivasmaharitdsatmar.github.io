@@ -5,8 +5,9 @@
 // Per-account state: event kind `col`, id `<area>|<code>`: {hold, holdNote, cb (date), cbNote, out (last outcome),
 // outAt, outBy, pin (note everybody sees)}; every outcome also writes a `hist` note.
 const COL_OUT_ALL = [['noans', '📵 קיין ענטפער'], ['msg', '💬 מעסעדזש געלאזט'], ['talk', '🗣️ גערעדט'], ['prom', '🤝 צוגעזאגט'], ['paid', '✅ באצאלט'], ['check', '🗓️ שעק דעיטעד'],
-  ['plan', '📋 וויל א פלאן'], ['ref', '⛔ אפגעזאגט'], ['wrong', '☎️ פאלשער נאמבער'], ['note', '📝 נאר א נאטיץ']];
+  ['plan', '📋 וויל א פלאן'], ['ref', '⛔ אפגעזאגט'], ['wrong', '☎️ פאלשער נאמבער'], ['ok', '✔️ מסודר'], ['note', '📝 נאר א נאטיץ']];
 // owner (v1.62): "שעק דעיטעד" and "וויל א פלאן" are no longer offered; old marks still show their label
+// owner (v2.14): "✔️ מסודר" = the call-back is settled – it clears the call-back date, so the account leaves "היינט צוריק קאלן"
 const COL_OUT = COL_OUT_ALL.filter(x => x[0] !== 'check' && x[0] !== 'plan');
 const COL_TABS = [['today', '📞 קאלן היינט'], ['ask', '📋 היינט צו בעטן'], ['pl', '💳 פלעדזשעס'], ['cb', '🔁 היינט צוריק קאלן'], ['hold', '⏸ ON HOLD'], ['all', '📚 אלע אקאונטס'], ['every', '👥 אלע אקאונטס'], ['ign', '🚫 Ignored']];
 // v1.30: "every" (fund) = every JLS account, so a 🔎 filter can find people who never gave to YG (the other fund lists hold
@@ -170,7 +171,7 @@ function colRow(r, i, tab) {
   const col = r.f && r.f.st ? ({ ok: '#2e9d5b', fix: '#e0a400', ign: '#d2452f' })[r.f.st.k] || '#c9c2b2' : (r.amt > 0.5 ? '#d2452f' : '#c9c2b2');
   return `<div class="colrow${r.done ? ' done' : ''}" style="border-right:6px solid ${col}">
    ${selBox('col-' + tab, r.code)}
-   <div class="cr1"><a class="name" onclick="${r.f || AREA === 'tu' ? `tuOpen(${r.code})` : `openAcct(${r.code})`}">${colName(r.code)}</a> <small class="dim acode">#${r.code}</small> <button class="nbtn" title="📝 נאטיץ" onclick="noteForm(${r.code})">📝</button>${tab !== 'all' ? ` <button class="nbtn" title="▶ Calling mode – start with this account" onclick="colStartAt('${tab}',${r.code})">▶</button>` : ''}
+   <div class="cr1"><a class="name" onclick="${r.f || AREA === 'tu' ? `tuOpen(${r.code})` : `openAcct(${r.code})`}">${colName(r.code)}</a> <small class="dim acode">#${r.code}</small> <button class="nbtn" title="📝 נאטיץ" onclick="noteForm(${r.code})">📝</button>${tab === 'cb' && s.cb && !r.done ? ` <button class="btn ghost sm" title="מסודר – ארויס פון היינט צוריק קאלן" onclick="colSettle(${r.code})">✔️ מסודר</button>` : ''}${tab !== 'all' ? ` <button class="nbtn" title="▶ Calling mode – start with this account" onclick="colStartAt('${tab}',${r.code})">▶</button>` : ''}
     ${r.f ? tuStChip(r.f) : ''}${s.hold ? ' <span class="tag purple">⏸ On hold</span>' : ''}${s.ign ? ' <span class="tag gray">🚫 Ignored</span>' : ''}${s.cb ? ` <span class="tag orange">🔁 ${fmtD(s.cb)}</span>` : ''}${colWho(r.code)}${r.done ? ' <span class="tag ok">✓ היינט</span>' : ''}
     ${whoLine(r.code)}
     ${tab === 'pl' || tab === 'today' ? colPlLine(r.code) : ''}<div class="cr2">${h ? `💬 "${esc(h.text.length > 80 ? h.text.slice(0, 80) + '…' : h.text)}" · ${fmtD((h.at || '').slice(0, 10))} · ${userChip(h.by || '')}` : '<span class="dim">נאך קיין נאטיץ</span>'}${o ? ` · <b>${o[1]}</b>` : ''}</div></div>
@@ -347,7 +348,7 @@ function cmExtraRow(code) {
   return { code, amt: pl ? pl.open || 0 : 0, bal: pl ? pl.open || 0 : 0, last: g ? g.last : '' };
 }
 async function colSave(code) {
-  const k = ui.cmOut, note = $('#cmnote').value.trim(), cb = $('#cmcb').value, hold = $('#cmhold').checked, s = colSt(code);
+  const k = ui.cmOut, note = $('#cmnote').value.trim(), cb = k === 'ok' ? '' : $('#cmcb').value, hold = $('#cmhold').checked, s = colSt(code);
   const tTitle = ($('#cmtask') ? $('#cmtask').value : '').trim();
   if (tTitle) {   // 🗂️ owner (v1.51): a note from the call goes to someone's office work, linked to this account
     const tp = { title: tTitle, due: $('#cmtdue').value || todayS(), whos: cmtWhoList().length ? cmtWhoList() : [me], code, pri: 'norm', note: '', repeat: '', done: false, priv: false, cat: 'call' };
@@ -366,6 +367,16 @@ async function colSave(code) {
   }
   toast('✓ Saved');
   ui.cm.i++; vCalling(); colNav();
+}
+// ✔️ מסודר (owner, v2.14): the call-back is settled – clear it (leaves "היינט צוריק קאלן") and note it
+async function colSettle(code) {
+  await emit('hist', uid(), { code, text: '📞 ✔️ מסודר', area: colArea() });
+  await emit('col', colKey(code), { out: 'ok', outAt: new Date().toISOString(), outBy: me, cb: '' });
+  toast('✓ ✔️ מסודר'); render();
+}
+function bulkSettle(k) {
+  const C = selCodes(k), at = new Date().toISOString();
+  return bulkEmit(C.flatMap(c => [{ k: 'hist', eid: uid(), p: { code: c, text: '📞 ✔️ מסודר', area: colArea() } }, { k: 'col', eid: colKey(c), p: { out: 'ok', outAt: at, outBy: me, cb: '' } }]), C.length + ' – ✔️ מסודר');
 }
 async function colPin(code) {
   const s = colSt(code), v = prompt('📌 א נאטיץ וואס אלע זען ביי דעם אקאונט:', s.pin || '');
@@ -389,7 +400,7 @@ function bulkBar(k) {
   if (!n) return `<div id="bulk-${k}" class="bulkbar off"><span class="dim">☑ קלייבט אויס כדי צו טון עפעס פאר אסאך אויף איינמאל</span>${tot ? `<button class="btn ghost sm" onclick="selAll('${k}',true)">☑ All ${tot.toLocaleString()}</button>` : ''}</div>`;
   return `<div id="bulk-${k}" class="bulkbar"><b>☑ ${n.toLocaleString()} אויסגעקליבן</b>
    <button class="btn ghost sm" onclick="selAll('${k}',true)">All ${tot.toLocaleString()}</button><button class="btn ghost sm" onclick="ui.sel['${k}']=new Set();render()">✕ Clear</button><span class="bsep"></span>
-   <button class="btn sm" onclick="bulkCb('${k}',1)">🔁 Tomorrow</button><button class="btn ghost sm" onclick="bulkCbForm('${k}')">🔁 On a date…</button>
+   ${k === 'col-cb' ? `<button class="btn sm" onclick="bulkSettle('${k}')">✔️ מסודר</button>` : ''}<button class="btn sm" onclick="bulkCb('${k}',1)">🔁 Tomorrow</button><button class="btn ghost sm" onclick="bulkCbForm('${k}')">🔁 On a date…</button>
    <button class="btn ghost sm" onclick="bulkIgn('${k}',true)" title="מער נישט ארויפקומען צו קאלן">🚫 Ignore</button><button class="btn ghost sm" onclick="bulkIgn('${k}',false)">↩ Un-ignore</button>
    <button class="btn ghost sm" onclick="bulkHold('${k}',true)">⏸ On hold</button><button class="btn ghost sm" onclick="bulkHold('${k}',false)">▶ Off hold</button>
    <select class="mini" onchange="if(this.value!=='-')bulkWho('${k}',this.value)"><option value="-">👤 ווער קאלט…</option><option value="">נישט צוגעטיילט</option>${USERS().map(u => `<option>${esc(u)}</option>`).join('')}</select>
