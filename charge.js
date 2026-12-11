@@ -24,7 +24,7 @@ function chgForm(code, amt, camp) {
      <label><input type="radio" name="cgsrc" value="new" onchange="chgSrc()"> ➕ א נייע קארטל</label></div>` : ''}
    <div id="cgnew" style="${sc ? 'display:none' : ''}">
     <div class="chgcard">
-     <iframe id="cgfr" src="charge.html?v2.14" style="border:0;width:100%;height:96px"></iframe>
+     <iframe id="cgfr" src="charge.html?v2.33" style="border:0;width:100%;height:96px"></iframe>
      <div class="grid2">
       <label class="f">Exp (MM/YY)<input id="cgexp" placeholder="MM/YY" inputmode="numeric" autocomplete="cc-exp" maxlength="5" style="direction:ltr" oninput="chgExpFmt(this)"></label>
       <label class="f">Name on card<input id="cgname" autocomplete="cc-name" value="${esc(nm)}" style="direction:ltr"></label>

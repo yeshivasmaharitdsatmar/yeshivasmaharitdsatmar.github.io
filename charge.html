@@ -18,19 +18,24 @@
  <label data-ifields-id="card-data-error" id="err"></label>
 <script>
  const P = window.parent !== window ? window.parent : null;
+ // the key is read again right before tokenizing: settings may arrive after this frame loaded ("Missing xKey")
+ const ifKey = () => (P && P.SET && P.SET().solaIfKey) || '';
  const ST = { border: '1px solid #d9d2c3', 'border-radius': '8px', padding: '9px 10px', 'font-size': '16px', width: 'calc(100% - 24px)', height: '22px', outline: 'none', background: '#fff' };
  document.addEventListener('DOMContentLoaded', () => {
   try {
-   setAccount((P && P.SET && P.SET().solaIfKey) || '', 'YG Fund', '1.99');
+   setAccount(ifKey(), 'YG Fund', '2.14');
    if (window.setIfieldStyle) { setIfieldStyle('card-number', ST); setIfieldStyle('cvv', ST); }
    if (window.enableAutoFormatting) enableAutoFormatting(' ');
   } catch (e) { document.getElementById('err').textContent = 'iFields: ' + e.message; }
  });
  // called by charge.js: resolves {sut, cvv} or rejects
- window.cardTokens = () => new Promise((ok, no) => getTokens(() => {
+ window.cardTokens = () => new Promise((ok, no) => {
+  const k = ifKey(); if (!k) return no(new Error('⚠️ iFields key is missing (Charge › ⚙️ Settings)'));
+  try { setAccount(k, 'YG Fund', '2.14'); } catch (e) { }
+  getTokens(() => {
   const sut = document.querySelector('[data-ifields-id="card-number-token"]').value, cvv = document.querySelector('[data-ifields-id="cvv-token"]').value;
   sut ? ok({ sut, cvv }) : no(new Error('card'));
- }, () => no(new Error('card')), 30000));
+ }, () => { const m = document.getElementById('err').textContent.trim(); no(new Error(m || 'card')); }, 30000); });
  window.cardClear = () => { try { clearIfield('card-number'); clearIfield('cvv'); } catch (e) { } };
  window.ifReady = () => typeof getTokens === 'function';
 </script>
