@@ -117,6 +117,23 @@ export async function handle(req: Request): Promise<Response> {
       const c = await savedCard(auth, code);
       return json({ saved: c ? { last4: c.last4, type: c.type, exp: c.exp, at: c.at } : null });
     }
+    // owner (v2.35): save a card for later without charging it – Cardknox cc:save returns a reusable xToken, $0
+    if (b.action === 'save') {
+      const sut = String(b.sut || ''), exp = String(b.exp || '').replace(/\D/g, '');
+      if (!sut || sut.length > 400) return json({ error: 'card number missing' }, 400);
+      if (!/^(0[1-9]|1[0-2])\d{2}$/.test(exp)) return json({ error: 'bad expiration (MMYY)' }, 400);
+      const d = await gateway({ xCommand: 'cc:save', xCardNum: sut, xExp: exp, ...(b.cvv ? { xCVV: String(b.cvv).slice(0, 400) } : {}),
+        xName: clean(b.name, 60), xZip: clean(b.zip, 10), xStreet: clean(b.street, 60), xCustom01: String(code), xCustom02: clean(me.name, 40) });
+      const last4 = String(d.xMaskedCardNumber || '').slice(-4), type = d.xCardType || '';
+      console.log('sola save', JSON.stringify({ code, by: me.name, result: d.xResult, status: d.xStatus, error: d.xError }));
+      if (d.xResult !== 'A' || !d.xToken) return json({ ok: false, result: d.xResult, status: d.xStatus, error: d.xError || 'no token' });
+      const now = new Date().toISOString();
+      await events(auth, [
+        { k: 'card', eid: String(code), p: { token: d.xToken, last4, type, exp, at: now, by: me.name, del: false } },
+        { k: 'hist', eid: uid(), p: { code, text: `💾 קארטל געשפארט (נישט געטשארדזשט): ${type} ••${last4}` } },
+      ], me.name);
+      return json({ ok: true, last4, type, exp });
+    }
     if (b.action !== 'charge') return json({ error: 'unknown action' }, 400);
 
     const amount = Math.round(+b.amount * 100) / 100;

@@ -26,7 +26,7 @@ function chgForm(code, amt, camp) {
      <label><input type="radio" name="cgsrc" value="new" onchange="chgSrc()"> ➕ א נייע קארטל</label></div>` : ''}
    <div id="cgnew" style="${sc ? 'display:none' : ''}">
     <div class="chgcard">
-     <iframe id="cgfr" src="charge.html?v2.34" style="border:0;width:100%;height:96px"></iframe>
+     <iframe id="cgfr" src="charge.html?v2.35" style="border:0;width:100%;height:96px"></iframe>
      <div class="grid2">
       <label class="f">Exp (MM/YY)<input id="cgexp" placeholder="MM/YY" inputmode="numeric" autocomplete="cc-exp" maxlength="5" style="direction:ltr" oninput="chgExpFmt(this)"></label>
       <label class="f">Name on card<input id="cgname" autocomplete="cc-name" value="${esc(nm)}" style="direction:ltr"></label>
@@ -39,10 +39,10 @@ function chgForm(code, amt, camp) {
    <div id="cgmsg" class="chgerr"></div>
    <div class="row" style="justify-content:space-between;margin-top:12px">
     <span>${isAdmin() ? `<button class="btn ghost sm" onclick="chgSetup(${code})">⚙️ Settings</button>` : ''}</span>
-    <span><button class="btn ghost" onclick="openAcct(${code})">Back</button> <button class="btn gold" id="cggo" onclick="chgGo(${code})">💳 Charge</button></span></div>
+    <span><button class="btn ghost" onclick="openAcct(${code})">Back</button> <button class="btn" id="cgsv" onclick="chgSaveOnly(${code})" style="${sc ? 'display:none' : ''}">💾 Save card only</button> <button class="btn gold" id="cggo" onclick="chgGo(${code})">💳 Charge</button></span></div>
    <div class="sub" style="margin-top:8px">🔒 די קארטל נומער גייט גלייך צו Sola – זי ווערט נישט אפגעהיט אין די פראגראם.</div>`, 'chgwin');
 }
-function chgSrc() { const n = (document.querySelector('input[name=cgsrc]:checked') || {}).value === 'new'; $('#cgnew').style.display = n ? '' : 'none'; }
+function chgSrc() { const n = (document.querySelector('input[name=cgsrc]:checked') || {}).value === 'new'; $('#cgnew').style.display = n ? '' : 'none'; $('#cgsv').style.display = n ? '' : 'none'; }
 function chgExpFmt(e) { let v = e.value.replace(/\D/g, '').slice(0, 4); if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2); e.value = v; }
 async function chgGo(code) {
   const amt = Math.round(+$('#cgamt').value * 100) / 100, msg = $('#cgmsg'), btn = $('#cggo');
@@ -75,6 +75,30 @@ async function chgGo(code) {
     msg.textContent = e.message === 'card' ? '❌ קוקט איבער די קארטל נומער / CVV' : '❌ ' + e.message;
     btn.disabled = false;
     if (!useSaved) try { $('#cgfr').contentWindow.cardClear(); } catch (x) { }
+  }
+}
+// 💾 owner (v2.35): save the card for later without charging (Sola cc:save → token; nothing is charged)
+async function chgSaveOnly(code) {
+  const msg = $('#cgmsg'), btn = $('#cgsv');
+  const exp = $('#cgexp').value.replace(/\D/g, '');
+  if (!/^(0[1-9]|1[0-2])\d{2}$/.test(exp)) { msg.textContent = 'Exp: MM/YY'; return; }
+  const old = chgCard(code);
+  if (old && !confirm(`עס איז שוין דא א געשפארטע קארטל (••${old.last4}). פארביטן?`)) return;
+  btn.disabled = true; msg.textContent = '⏳ …';
+  try {
+    const fw = ($('#cgfr') || {}).contentWindow;
+    if (!fw || !fw.ifReady || !fw.ifReady()) throw new Error('⚠️ Sola iFields האט זיך נישט געלאדנט (אינטערנעט / פילטער?)');
+    const body = Object.assign({ action: 'save', code, exp, name: $('#cgname').value.trim(), zip: $('#cgzip').value.trim(), street: $('#cgstreet').value }, await fw.cardTokens());
+    const { data, error } = await sb.functions.invoke('sola', { body });
+    if (error) { let t = ''; try { t = (await error.context.json()).error; } catch (e) { } throw new Error(t || error.message); }
+    if (!data.ok) throw new Error((data.status || 'Declined') + (data.error ? ': ' + data.error : ''));
+    await pullLog().catch(() => { });
+    toast(`💾 ${data.type} ••${data.last4} געשפארט – נישט געטשארדזשט`);
+    openAcct(code);
+  } catch (e) {
+    msg.textContent = e.message === 'card' ? '❌ קוקט איבער די קארטל נומער / CVV' : '❌ ' + e.message;
+    btn.disabled = false;
+    try { $('#cgfr').contentWindow.cardClear(); } catch (x) { }
   }
 }
 // ⚙️ admin: iFields key + who gets the "enter in JLS" to-do
