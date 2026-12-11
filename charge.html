@@ -19,7 +19,8 @@
 <script>
  const P = window.parent !== window ? window.parent : null;
  // the key is read again right before tokenizing: settings may arrive after this frame loaded ("Missing xKey")
- const ifKey = () => (P && P.SET && P.SET().solaIfKey) || '';
+ // app.js's SET is a const (not on window), so the parent exposes the key through a plain function in charge.js
+ const ifKey = () => { try { return (P && P.chgIfKey && P.chgIfKey()) || ''; } catch (e) { return ''; } };
  const ST = { border: '1px solid #d9d2c3', 'border-radius': '8px', padding: '9px 10px', 'font-size': '16px', width: 'calc(100% - 24px)', height: '22px', outline: 'none', background: '#fff' };
  document.addEventListener('DOMContentLoaded', () => {
   try {

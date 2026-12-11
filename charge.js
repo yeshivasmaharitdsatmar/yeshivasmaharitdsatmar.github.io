@@ -6,6 +6,8 @@
 // Sola's reusable token + last 4), so the next charge (also by SMS) needs no number.
 // Settings: solaIfKey = the iFields key (public by design, Sola portal > Settings > Gateway Settings > Keys),
 // chgWho = [names] who get the JLS to-do. Link from SMS: SITE#chg=<code>&amt=<amount> opens this form after login.
+// read by charge.html (iframe) as parent.chgIfKey() – a function declaration is a window property, app.js's const SET is not
+function chgIfKey() { return (SET() || {}).solaIfKey || ''; }
 const chgCard = c => { const x = (S.card || {})[c]; return x && x.token && !x.del ? x : null; };
 const chgList = c => Object.entries(S.chg || {}).filter(([, x]) => +x.code === +c).map(([id, x]) => Object.assign({ id }, x)).sort((a, b) => (b.at || '').localeCompare(a.at || ''));
 
@@ -24,7 +26,7 @@ function chgForm(code, amt, camp) {
      <label><input type="radio" name="cgsrc" value="new" onchange="chgSrc()"> ➕ א נייע קארטל</label></div>` : ''}
    <div id="cgnew" style="${sc ? 'display:none' : ''}">
     <div class="chgcard">
-     <iframe id="cgfr" src="charge.html?v2.33" style="border:0;width:100%;height:96px"></iframe>
+     <iframe id="cgfr" src="charge.html?v2.34" style="border:0;width:100%;height:96px"></iframe>
      <div class="grid2">
       <label class="f">Exp (MM/YY)<input id="cgexp" placeholder="MM/YY" inputmode="numeric" autocomplete="cc-exp" maxlength="5" style="direction:ltr" oninput="chgExpFmt(this)"></label>
       <label class="f">Name on card<input id="cgname" autocomplete="cc-name" value="${esc(nm)}" style="direction:ltr"></label>
