@@ -773,7 +773,7 @@ function frMailForm(k, asSent) {
   const s = SET(), sent = S.frmail[p.from];
   if (sent && sent.sent && !asSent) { _fmRe = p.from; F = fundCalc(_fmRe); p = F.periods[k]; }
   const reBox = sent && sent.sent ? (_fmRe
-    ? `<div class="box" style="background:#eef6ff;border-color:#7aa7d8">🔄 די נומערן זענען <b>פון היינט</b> (מיט אלע ענדערונגען אין JLS און די חשבונות). געשיקט ${fmtD(sent.sent)}: <b>${money(sent.amount || 0)}</b> → היינט: <b>${money(p.owed)}</b>. ווען איר שיקט, ווערט די 2 וואכן דערהיינטיגט. <button class="btn ghost sm" onclick="frMailForm(${k}, true)">Show as sent</button></div>`
+    ? `<div class="box" style="background:#eef6ff;border-color:#7aa7d8">🔄 די נומערן זענען <b>פון היינט</b> (מיט אלע ענדערונגען אין JLS און די חשבונות). געשיקט ${fmtD(sent.sent)}: <b>${money(sent.amount || 0)}</b> → היינט: <b>${money(p.owed)}</b>. 🍽️ דינער עקספענסעס אראפגערעכנט: ${money(sent.exp || 0)} → <b>${money(p.exp || 0)}</b>. ווען איר שיקט, ווערט די 2 וואכן דערהיינטיגט. <button class="btn ghost sm" onclick="frMailForm(${k}, true)">Show as sent</button></div>`
     : `<div class="box">📋 די נומערן ווי זיי זענען געשיקט געווארן ${fmtD(sent.sent)}. <button class="btn sm" onclick="frMailForm(${k})">🔄 Update to today's numbers</button></div>`) : '';
   modal(`<h2>✉️ אימעיל צום אפיס – טשעקס פאר די פאנדרעיזערס</h2>
    <p class="sub">${fmtD(p.from)} – ${fmtD(p.to)} · אריינגעקומען ${money(p.income)} · ${F.pct}% = <b>${money(p.owed)}</b>${sent && sent.sent ? ` · <span class="tag ok">✉️ שוין געשיקט ${fmtD(sent.sent)}</span>` : ''}</p>
