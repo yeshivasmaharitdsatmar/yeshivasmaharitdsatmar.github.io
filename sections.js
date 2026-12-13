@@ -895,7 +895,14 @@ function vExp() {
   const scope = ui.expC === '__none' ? none : ui.expC ? list.filter(v => inCat(v, expCatIds(ui.expC))) : list;
   const scopeName = ui.expC === '__none' ? 'בלי קאטעגאריע' : ui.expC ? expCatName(ui.expC) : 'אלע פירמעס';
   let main;
-  if (sel) {   // one vendor: every year, every charge with its invoice
+  const D = ui.expD || {}, dOn = !!(D.f || D.t), listOn = dOn || ui.expList;
+  if (listOn) {   // 📅 v2.40 (owner): every charge in one list – by day / date range, select and change many at once
+    const lo = D.f || '0000', hi = D.t || D.f || '9999';
+    const inD = x => dOn ? ((x.date || '') >= lo && (x.date || '') <= hi) : inY(x);
+    const vOk = x => sel ? (x.vendor || '—').trim().toLowerCase() === sel.name.toLowerCase() : (ui.expC ? scope.some(v => v.name.toLowerCase() === (x.vendor || '—').trim().toLowerCase()) : true);
+    const L = F.expenses.filter(x => inD(x) && vOk(x) && (!q || qHit(QV, (x.vendor || '') + ' ' + (x.desc || '') + ' ' + x.amt + ' ' + x.date + ' ' + fmtD(x.date)))).sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.vendor || '').localeCompare(b.vendor || '', 'he'));
+    main = expListHTML(L, (sel ? esc(sel.name) : esc(scopeName)) + ' · ' + (dOn ? (D.f && D.t && D.f !== D.t ? fmtD(D.f) + ' – ' + fmtD(D.t) : D.f ? (D.t ? fmtD(D.f) : 'פון ' + fmtD(D.f)) : 'ביז ' + fmtD(D.t)) : (y === 'all' ? 'אלע יארן' : HEB.gem(y))));
+  } else if (sel) {   // one vendor: every year, every charge with its invoice
     const ys = Object.keys(sel.years).map(Number).sort((a, b) => b - a).filter(v => y === 'all' || v === y);
     main = `<div class="row" style="margin:0 0 8px"><h2 style="margin:0">${esc(sel.name)}</h2><label style="font-size:13px;display:flex;gap:6px;align-items:center">🗂️ <select class="mini" onchange="expSetCat(${esc(JSON.stringify(sel.name))},this.value)">${expCatOpts(expCatOf(sel.name))}</select></label><div class="spacer"></div><button class="btn gold sm" onclick="expForm(null,${esc(JSON.stringify(sel.name))})">+ New expense</button></div>
      <div class="stats" style="margin-bottom:12px">${Object.keys(sel.years).map(Number).sort((a, b) => b - a).slice(0, 4).map(v => `<div class="stat"><b>${money(sel.years[v])}</b><span>${HEB.gem(v)}${sel.up[v] ? ` <span class="tag late">⚠️ ${expPct(sel.up[v])}</span>` : ''}</span></div>`).join('')}<div class="stat"><b>${money(sel.total)}</b><span>סך הכל אלע יארן</span></div></div>
@@ -913,9 +920,58 @@ function vExp() {
     <button class="btn ghost sm" onclick="expReport()">🖨️ Report</button><button class="btn ghost sm" onclick="expReportXls()">⬇ Excel</button><button class="btn gold" onclick="expForm()">+ New expense</button></div>
    <div class="row" style="margin:8px 0"><div class="chips">${years.map(v => `<button class="chip ${v === y ? 'on' : ''}" onclick="ui.expY=${v};vExp()">${HEB.gem(v)}</button>`).join('')}<button class="chip ${y === 'all' ? 'on' : ''}" onclick="ui.expY='all';vExp()">אלע יארן</button></div>
     <input id="expq" placeholder="🔍 Search: vendor, what, amount..." value="${esc(q)}" style="flex:1;min-width:200px;max-width:320px"></div>
+   <div class="row expdrow" style="margin:0 0 10px"><span style="font-size:13px">📅 טאג:</span>${dateField('expdf', D.f, { clear: 1 })}<span style="font-size:13px">ביז</span>${dateField('expdt', D.t, { clear: 1 })}
+    <button class="chip ${listOn ? 'on' : ''}" onclick="ui.expList=!(${listOn});if(!ui.expList)ui.expD={};ui.expSel=new Set();vExp()" title="אלע עקספענסעס אין איין ליסטע – אויסקלייבן און טוישן אויף איינמאל">🧾 All charges list</button>${dOn ? `<button class="btn ghost sm" onclick="ui.expD={};vExp()">✕ Clear dates</button>` : ''}</div>
    <div class="expgrid"><div class="expmain">${main}</div>${side}</div>`;
   const qi = $('#expq'); if (ui._expFocus) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); ui._expFocus = false; }
   let tm; qi.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { ui.expQ = qi.value; ui._expFocus = true; vExp(); }, 300); };
+  initDateFields($('#main'));
+  const dset = (k, v) => { const N = Object.assign({}, ui.expD || {}); N[k] = v; if (k === 'f' && v && !N.t) N.t = v; if (N.f && N.t && N.t < N.f) N[k === 'f' ? 't' : 'f'] = v; ui.expD = N; vExp(); };
+  $('#expdf').addEventListener('change', e => dset('f', e.target.value)); $('#expdt').addEventListener('change', e => dset('t', e.target.value));
+}
+// 📅 v2.40 (owner): the flat list of charges with checkboxes; selected ones (ui.expSel, ids) can get a new date / year /
+// vendor / description, or be deleted, all at once (expBulkForm → one batch of frexp events through bulkEmit)
+const expSelS = () => ui.expSel || (ui.expSel = new Set());
+function expListHTML(L, title) {
+  const S0 = expSelS(), ids = L.map(x => x.id); window._expIds = ids;
+  [...S0].forEach(id => { if (!S.frexp[id] || S.frexp[id].del) S0.delete(id); });
+  const n = ids.filter(id => S0.has(id)).length, selAmt = L.filter(x => S0.has(x.id)).reduce((s, x) => s + x.amt, 0), hid = S0.size - n;
+  const all = ids.length && n === ids.length, tot = L.reduce((s, x) => s + x.amt, 0);
+  const bar = S0.size ? `<div class="bulkbar"><b>✓ ${S0.size} אויסגעקליבן · ${money(selAmt + (hid ? [...S0].filter(id => !ids.includes(id)).reduce((s, id) => s + (+S.frexp[id].amt || 0), 0) : 0))}</b>${hid ? `<small>(${hid} נישט אין דער ליסטע)</small>` : ''}
+     <button class="btn ghost sm" onclick="expBulkForm()">📅 Change date / year / vendor…</button><button class="btn ghost sm" onclick="expBulkDel()">🗑️ Delete</button><button class="btn ghost sm" onclick="ui.expSel=new Set();vExp()">✕ Clear</button></div>`
+    : `<div class="bulkbar off"><span class="dim" style="font-size:13px">☑ קלייבט אויס (אדער אלע אויבן) כדי צו טוישן דעם טאג אויף איינמאל</span></div>`;
+  return `<h2 style="margin:0 0 6px">🧾 ${title}</h2><div class="row" style="margin:0 0 4px"><b>${L.length} · ${money(tot)}</b></div>${bar}
+   <table><thead><tr><th style="width:28px"><input type="checkbox" class="selcb" ${all ? 'checked' : ''} onclick="expSelAll(this.checked)" title="אלע"></th><th>טאג</th><th>פון וועמען</th><th>וואס</th><th>יאר</th><th>סכום</th><th>אינוואיס</th><th></th></tr></thead><tbody>
+   ${L.map(x => `<tr${S0.has(x.id) ? ' style="background:#eaf2ff"' : ''}><td><input type="checkbox" class="selcb" ${S0.has(x.id) ? 'checked' : ''} onclick="expSelT('${x.id}',this.checked)"></td><td class="num" style="font-size:13px">${fmtD(x.date)}</td><td><b>${esc(x.vendor || '')}</b></td><td style="font-size:13px">${esc(x.desc || '')}<br><small class="dim">${esc(x.by || '')}</small></td><td style="font-size:12px">${HEB.gem(x.hy)}</td><td class="num"><b>${money(x.amt)}</b>${expDedTag(x)}</td>
+    <td>${x.file ? `<button class="btn ghost sm" title="${esc(x.file.name)}" onclick="expOpen('${x.id}')">📎 ${esc(x.file.name.length > 22 ? x.file.name.slice(0, 20) + '…' : x.file.name)}</button>` : '<span class="dim">—</span>'}</td><td><button class="btn ghost sm" onclick="expForm('${x.id}')">Edit</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">קיין עקספענסעס אויף די טעג</td></tr>'}
+   </tbody>${L.length ? `<tfoot><tr><td></td><td colspan="4"><b>סך הכל</b></td><td class="num"><b>${money(tot)}</b></td><td colspan="2"></td></tr></tfoot>` : ''}</table>`;
+}
+function expSelT(id, on) { const s = expSelS(); if (on) s.add(id); else s.delete(id); vExp(); }
+function expSelAll(on) { const s = expSelS(); (window._expIds || []).forEach(id => on ? s.add(id) : s.delete(id)); vExp(); }
+function expBulkForm() {
+  const ids = [...expSelS()].filter(id => S.frexp[id] && !S.frexp[id].del); if (!ids.length) return;
+  const L = ids.map(id => S.frexp[id]), dates = [...new Set(L.map(x => x.date))], yrs = [...new Set(L.map(x => +x.hy))];
+  const vendors = [...new Set(Object.values(S.frexp).filter(v => !v.del).map(v => v.vendor).filter(Boolean))];
+  const yopts = [...new Set([0, -1, 1, -2].map(o => expYearOf(todayS()) + o).concat(yrs))].sort((a, b) => b - a);
+  modal(`<h2>📅 טוישן ${ids.length} עקספענסעס (${money(L.reduce((s, x) => s + (+x.amt || 0), 0))})</h2>
+   <p class="sub">יעצט: ${dates.length === 1 ? fmtD(dates[0]) : dates.length + ' פארשידענע טעג'} · ${yrs.map(v => HEB.gem(v)).join(', ')}. וואס איר לאזט ליידיג בלייבט ווי עס איז.</p><div class="grid2">
+   <label class="f">נייער טאג${dateField('xbd', '', { clear: 1 })}</label>
+   <label class="f">פאר וועלכן יאר (דינער)<select id="xby"><option value="">— לאזן ווי עס איז —</option><option value="auto">לויט דעם נייעם טאג</option>${yopts.map(v => `<option value="${v}">${HEB.gem(v)}</option>`).join('')}</select></label>
+   <label class="f">פון וועמען (פירמע)<input id="xbv" list="xbvl" placeholder="— לאזן ווי עס איז —"><datalist id="xbvl">${vendors.map(v => `<option value="${esc(v)}">`).join('')}</datalist></label>
+   <label class="f">וואס (באשרייבונג)<input id="xbs" placeholder="— לאזן ווי עס איז —"></label></div>
+   <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="expBulkSave()">Save all ${ids.length}</button></div>`, 'narrow');
+}
+async function expBulkSave() {
+  const ids = [...expSelS()].filter(id => S.frexp[id] && !S.frexp[id].del), d = $('#xbd').value, yv = $('#xby').value, v = $('#xbv').value.trim(), ds = $('#xbs').value.trim();
+  if (!d && !yv && !v && !ds) { toast('⚠️ קלייבט אויס וואס צו טוישן'); return; }
+  if (yv === 'auto' && !d) { toast('⚠️ קלייבט א נייעם טאג'); return; }
+  const rows = ids.map(id => { const p = {}; if (d) p.date = d; if (yv) p.hy = yv === 'auto' ? expYearOf(d) : +yv; if (v) p.vendor = v; if (ds) p.desc = ds; return { k: 'frexp', eid: id, p }; });
+  if (await bulkEmit(rows, 'Changed ' + ids.length)) { if (d && ui.expD && (ui.expD.f || ui.expD.t)) ui.expD = { f: d, t: d }; ui.expSel = new Set(); if (yv) ui.expY = 'all'; vExp(); }
+}
+async function expBulkDel() {
+  const ids = [...expSelS()].filter(id => S.frexp[id] && !S.frexp[id].del); if (!ids.length) return;
+  if (!confirm('אויסמעקן ' + ids.length + ' עקספענסעס (' + money(ids.reduce((s, id) => s + (+S.frexp[id].amt || 0), 0)) + ')?')) return;
+  if (await bulkEmit(ids.map(id => ({ k: 'frexp', eid: id, p: { del: true } })), 'Deleted ' + ids.length)) { ui.expSel = new Set(); vExp(); }
 }
 // the year chosen on the page (or the current one); 'all' → every year, one section each
 function expRepYears(F) { const ys = [...new Set(F.expenses.map(x => x.hy))].filter(y => y <= curHY()).sort((a, b) => b - a); return ui.expY === 'all' ? ys : [ys.includes(+ui.expY) ? +ui.expY : (ys[0] || expYearOf(todayS()))]; }
