@@ -170,7 +170,9 @@ function taskPhoto() { taskForm(); const i = $('#tpf'); if (i) i.click(); }
 
 // ---------- FUNDRAISER ACCOUNTS ----------
 const RH5787 = '2026-09-12';
-function fundCalc() {
+// skipFrom (v2.40): treat that already-sent period as not sent – today's numbers, for sending its office e-mail again
+function fundCalc(skipFrom) {
+  const FM = skipFrom ? Object.assign({}, S.frmail, { [skipFrom]: {} }) : S.frmail;
   const s = SET(), pct = s.frPct != null ? +s.frPct : 40, start = s.frStart || RH5787, t = todayS();
   const income = [];
   if (JD) JD.payments.forEach(p => { if (validD(p[2]) && p[2] >= start && p[2] <= t && !p[9]) income.push({ d: p[2], amt: p[3], code: p[1], num: p[0], src: 'JLS' }); });
@@ -184,7 +186,7 @@ function fundCalc() {
     const n = Math.floor(daysBetween(start, t) / 14);
     for (let k = 0; k <= n; k++) periods.push({ k, from: addDays(start, 14 * k), to: addDays(start, 14 * k + 13), income: 0, count: 0, ex: 0, exp: 0, owed: 0, paid: 0, bal: 0, late: 0, lateN: 0 });
   }
-  frPlace(income, periods, start, S.frmail);
+  frPlace(income, periods, start, FM);
   income.forEach(i => { const p = periods[i.pk]; if (p) { p.income += i.amt; p.count++; if (i.late) { p.late += i.amt; p.lateN++; } } });
   exempt.forEach(e => { const p = periods[Math.floor(daysBetween(start, e.date) / 14)]; if (p) p.ex += e.amt; });
   // Dinner expenses go by Jewish year: the year's income first covers that year's expenses,
@@ -195,7 +197,7 @@ function fundCalc() {
   periods.forEach(p => {
     p.hy = expYearOf(p.from);
     // v2.01: a settled (sent) period keeps the expenses it had when sent (frmail.exp); new expenses go to open periods
-    const m = S.frmail[p.from] || {}, base = p.income - p.ex, ded = m.sent && m.exp != null ? +m.exp || 0 : Math.max(0, Math.min(Math.max(base, 0), left[p.hy] || 0));
+    const m = FM[p.from] || {}, base = p.income - p.ex, ded = m.sent && m.exp != null ? +m.exp || 0 : Math.max(0, Math.min(Math.max(base, 0), left[p.hy] || 0));
     p.exp = ded; left[p.hy] = (left[p.hy] || 0) - ded;
     const Y = expYears[p.hy] || (expYears[p.hy] = { hy: p.hy, total: expByYear[p.hy] || 0, covered: 0 }); Y.covered += ded;
     p.owed = (base - ded) * pct / 100;
@@ -727,9 +729,10 @@ function frMailSheets(F, p) {
 }
 const frMailFile = p => 'Fundraisers-' + p.from + '-' + p.to + '.xlsx';
 // The sheets being sent (editable before sending) and an optional own file that replaces them
-let _fmSh = null, _fmFile = null, _fmK = null, _fmI = 0;
-function frMailSh(k) { if (_fmK !== k || !_fmSh) { const F = fundCalc(), p = F.periods[k]; _fmSh = p ? frMailSheets(F, p) : []; _fmK = k; _fmI = 0; } return _fmSh; }
-function frMailXls(k) { const p = fundCalc().periods[k]; if (!p) return; if (_fmFile && _fmK === k) { const a = document.createElement('a'); a.href = URL.createObjectURL(_fmFile); a.download = _fmFile.name; a.click(); return; } xlsx(frMailSh(k), frMailFile(p)); }
+let _fmSh = null, _fmFile = null, _fmK = null, _fmI = 0, _fmRe = null;
+const frMF = () => fundCalc(_fmRe);   // the numbers the open office e-mail form works with
+function frMailSh(k) { if (_fmK !== k || !_fmSh) { const F = frMF(), p = F.periods[k]; _fmSh = p ? frMailSheets(F, p) : []; _fmK = k; _fmI = 0; } return _fmSh; }
+function frMailXls(k) { const p = frMF().periods[k]; if (!p) return; if (_fmFile && _fmK === k) { const a = document.createElement('a'); a.href = URL.createObjectURL(_fmFile); a.download = _fmFile.name; a.click(); return; } xlsx(frMailSh(k), frMailFile(p)); }
 // 👁️ Show the attached Excel inside the e-mail form: one tab per sheet; every cell can be changed,
 // rows deleted (✕) or added – the office gets the file as it looks here
 function frMailPeek(k, i) {
@@ -760,14 +763,21 @@ function frMailOwn(k, inp) {
   if ($('#fmpv').innerHTML) frMailPeek(k, _fmI);
 }
 const frMailOwnTag = k => _fmFile ? `📎 ${esc(_fmFile.name)} <button class="btn ghost sm" onclick="_fmFile = null; $('#fmown').innerHTML = ''; if ($('#fmpv').innerHTML) frMailPeek(${k}, _fmI)">✕</button>` : '';
-function frMailForm(k) {
-  const F = fundCalc();
+// asSent (v2.40): for a period already sent, the form shows TODAY's numbers (JLS / expenses as they are now, so it can be
+// sent again updated) unless asSent = true, which shows the numbers as they were sent
+function frMailForm(k, asSent) {
+  let F = fundCalc();
   if (k == null) k = Math.max(0, F.periods.length - 2);   // the last finished 2 weeks
-  _fmSh = null; _fmFile = null; _fmK = null;
-  const p = F.periods[k]; if (!p) { toast('נאך נישט קיין 2 וואכן'); return; }
+  _fmSh = null; _fmFile = null; _fmK = null; _fmRe = null;
+  let p = F.periods[k]; if (!p) { toast('נאך נישט קיין 2 וואכן'); return; }
   const s = SET(), sent = S.frmail[p.from];
+  if (sent && sent.sent && !asSent) { _fmRe = p.from; F = fundCalc(_fmRe); p = F.periods[k]; }
+  const reBox = sent && sent.sent ? (_fmRe
+    ? `<div class="box" style="background:#eef6ff;border-color:#7aa7d8">🔄 די נומערן זענען <b>פון היינט</b> (מיט אלע ענדערונגען אין JLS און די חשבונות). געשיקט ${fmtD(sent.sent)}: <b>${money(sent.amount || 0)}</b> → היינט: <b>${money(p.owed)}</b>. ווען איר שיקט, ווערט די 2 וואכן דערהיינטיגט. <button class="btn ghost sm" onclick="frMailForm(${k}, true)">Show as sent</button></div>`
+    : `<div class="box">📋 די נומערן ווי זיי זענען געשיקט געווארן ${fmtD(sent.sent)}. <button class="btn sm" onclick="frMailForm(${k})">🔄 Update to today's numbers</button></div>`) : '';
   modal(`<h2>✉️ אימעיל צום אפיס – טשעקס פאר די פאנדרעיזערס</h2>
    <p class="sub">${fmtD(p.from)} – ${fmtD(p.to)} · אריינגעקומען ${money(p.income)} · ${F.pct}% = <b>${money(p.owed)}</b>${sent && sent.sent ? ` · <span class="tag ok">✉️ שוין געשיקט ${fmtD(sent.sent)}</span>` : ''}</p>
+   ${reBox}
    ${jlsFresh(p) ? '' : `<div class="box" style="background:#fdecea;border-color:#e57373">⚠️ JLS איז נאך נישט דערהיינטיגט נאך די 2 וואכן (לעצטע דערהיינטיגונג: ${JD && JD.importedAt ? engDT(JD.importedAt) : '—'}). דערהיינטיגט ערשט פון JLS, כדי אלע באצאלונגען זאלן זיין דערין.</div>`}
    <div class="grid2"><label class="f" style="grid-column:1/-1">צו (אפיס) – עטליכע מיט קאמעס<input id="fmt" style="direction:ltr" value="${esc(s.frOffice || '')}" placeholder="office@example.com"></label>
    <label class="f" style="grid-column:1/-1">CC – נאך אימעילס (אפציאנאל), עטליכע מיט קאמעס<input id="fmc" style="direction:ltr" value="${esc(s.frCc || '')}" placeholder="name@example.com, other@example.com"></label>
@@ -779,7 +789,7 @@ function frMailForm(k) {
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" id="fmgo" onclick="frMailGo(${k})">✉️ Send</button></div>`, 'narrow');
 }
 async function frMailGo(k) {
-  const F = fundCalc(), p = F.periods[k], to = $('#fmt').value.trim(), cc = $('#fmc').value.trim();
+  const F = frMF(), p = F.periods[k], to = $('#fmt').value.trim(), cc = $('#fmc').value.trim();
   const okList = v => v.split(/[,;\s]+/).filter(Boolean).every(x => /^\S+@\S+\.\S+$/.test(x));
   if (!to || !okList(to)) { toast('⚠️ שרייבט דעם אימעיל פון אפיס'); return; }
   if (cc && !okList(cc)) { toast('⚠️ א CC אימעיל איז נישט ריכטיג'); return; }
