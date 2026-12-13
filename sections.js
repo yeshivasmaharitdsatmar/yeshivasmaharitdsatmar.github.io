@@ -726,22 +726,44 @@ function frMailSheets(F, p) {
     { name: 'באצאלונגען', rows: incomeRows(F, L) }];
 }
 const frMailFile = p => 'Fundraisers-' + p.from + '-' + p.to + '.xlsx';
-function frMailXls(k) { const F = fundCalc(), p = F.periods[k]; if (p) xlsx(frMailSheets(F, p), frMailFile(p)); }
-// 👁️ Show the attached Excel's sheets right inside the e-mail form (tabs, one table per sheet)
+// The sheets being sent (editable before sending) and an optional own file that replaces them
+let _fmSh = null, _fmFile = null, _fmK = null, _fmI = 0;
+function frMailSh(k) { if (_fmK !== k || !_fmSh) { const F = fundCalc(), p = F.periods[k]; _fmSh = p ? frMailSheets(F, p) : []; _fmK = k; _fmI = 0; } return _fmSh; }
+function frMailXls(k) { const p = fundCalc().periods[k]; if (!p) return; if (_fmFile && _fmK === k) { const a = document.createElement('a'); a.href = URL.createObjectURL(_fmFile); a.download = _fmFile.name; a.click(); return; } xlsx(frMailSh(k), frMailFile(p)); }
+// 👁️ Show the attached Excel inside the e-mail form: one tab per sheet; every cell can be changed,
+// rows deleted (✕) or added – the office gets the file as it looks here
 function frMailPeek(k, i) {
   const box = $('#fmpv'); if (!box) return;
   if (i == null && box.innerHTML) { box.innerHTML = ''; return; }
-  const F = fundCalc(), p = F.periods[k]; if (!p) return;
-  const sh = frMailSheets(F, p); i = i || 0;
-  const isM = (h, lab) => /סכום|סך הכל|%/.test(h) && lab !== 'באצאלונגען';
-  const cell = (v, j, r) => typeof v === 'number' ? `<td class="num">${isM(String(rows[0][j]), r[0]) ? money(v) : v}</td>` : `<td>${esc(/^\d{4}-\d\d-\d\d$/.test(v) ? engD(v) : String(v == null ? '' : v))}</td>`;
-  const rows = sh[i].rows;
-  box.innerHTML = `<div class="row" style="gap:6px;margin:8px 0">${sh.map((x, j) => `<button class="btn ${j === i ? '' : 'ghost'} sm" onclick="frMailPeek(${k}, ${j})">${esc(x.name)}${j ? ' (' + (x.rows.length - 1) + ')' : ''}</button>`).join('')}<button class="btn ghost sm" onclick="frMailXls(${k})">⬇ Open in Excel</button><button class="btn ghost sm" onclick="frMailPeek(${k})">Close</button></div>
-   <div class="scroll" style="max-height:340px;overflow:auto;border:1px solid #ddd;border-radius:8px"><table><thead><tr>${rows[0].map(h => `<th>${esc(String(h))}</th>`).join('')}</tr></thead><tbody>${rows.slice(1).map(r => `<tr>${r.map((v, j) => cell(v, j, r)).join('')}</tr>`).join('') || `<tr><td colspan="${rows[0].length}" class="empty">גארנישט</td></tr>`}</tbody></table></div>`;
+  const sh = frMailSh(k); if (!sh.length) return;
+  if (i != null) _fmI = i; i = _fmI;
+  const rows = sh[i].rows, w = rows[0].length;
+  const show = v => typeof v === 'number' ? String(v) : (/^\d{4}-\d\d-\d\d$/.test(v) ? engD(v) : String(v == null ? '' : v));
+  const td = (v, r, c) => `<td contenteditable="true" class="${typeof v === 'number' ? 'num' : ''}" style="min-width:40px" oninput="frMailCell(${r},${c},this)">${esc(show(v))}</td>`;
+  box.innerHTML = `${_fmFile ? `<div class="box" style="margin-top:8px">📎 עס גייט מיט אייער אייגענע פייל: <b>${esc(_fmFile.name)}</b> (נישט די טאבעלע אונטן)</div>` : ''}
+   <div class="row" style="gap:6px;margin:8px 0">${sh.map((x, j) => `<button class="btn ${j === i ? '' : 'ghost'} sm" onclick="frMailPeek(${k}, ${j})">${esc(x.name)}${j ? ' (' + (x.rows.length - 1) + ')' : ''}</button>`).join('')}<button class="btn ghost sm" onclick="frMailAdd(${k})">+ Add row</button><button class="btn ghost sm" onclick="_fmSh = null; _fmK = null; frMailPeek(${k}, ${i})" title="צוריק ווי עס איז געווען פון JLS">↺ Reset</button><button class="btn ghost sm" onclick="frMailPeek(${k})">Close</button></div>
+   <p class="sub" style="margin:0 0 6px">✏️ קליקט אויף א פלאץ צו טוישן · ✕ מעקט אויס א שורה · אזוי ווי עס זעט אויס דא, אזוי באקומט עס די אפיס</p>
+   <div class="scroll" style="max-height:340px;overflow:auto;border:1px solid #ddd;border-radius:8px"><table><thead><tr><th></th>${rows[0].map((h, c) => `<th contenteditable="true" oninput="frMailCell(0,${c},this)">${esc(String(h))}</th>`).join('')}</tr></thead><tbody>${rows.slice(1).map((r, n) => `<tr><td><button class="btn ghost sm" title="Delete row" onclick="frMailDel(${k},${n + 1})">✕</button></td>${Array.from({ length: w }, (_, c) => td(r[c], n + 1, c)).join('')}</tr>`).join('') || `<tr><td colspan="${w + 1}" class="empty">גארנישט</td></tr>`}</tbody></table></div>`;
 }
+function frMailCell(r, c, el) {
+  const t = el.textContent.trim(), row = _fmSh[_fmI].rows[r], old = row[c];
+  const d = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
+  row[c] = d ? (d[3].length === 2 ? '20' + d[3] : d[3]) + '-' + d[1].padStart(2, '0') + '-' + d[2].padStart(2, '0')
+    : (r > 0 && t !== '' && (typeof old === 'number' || old === '' || old == null) && /^-?\$?[\d,]*\.?\d+$/.test(t)) ? +t.replace(/[$,]/g, '') : t;
+}
+function frMailDel(k, r) { _fmSh[_fmI].rows.splice(r, 1); frMailPeek(k, _fmI); }
+function frMailAdd(k) { const R = _fmSh[_fmI].rows; R.push(R[0].map(() => '')); frMailPeek(k, _fmI); const b = $('#fmpv .scroll'); if (b) b.scrollTop = b.scrollHeight; }
+// 📎 Attach my own file instead (e.g. after changing the Excel in Excel itself)
+function frMailOwn(k, inp) {
+  const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+  _fmFile = f; _fmK = k; const n = $('#fmown'); if (n) n.innerHTML = frMailOwnTag(k);
+  if ($('#fmpv').innerHTML) frMailPeek(k, _fmI);
+}
+const frMailOwnTag = k => _fmFile ? `📎 ${esc(_fmFile.name)} <button class="btn ghost sm" onclick="_fmFile = null; $('#fmown').innerHTML = ''; if ($('#fmpv').innerHTML) frMailPeek(${k}, _fmI)">✕</button>` : '';
 function frMailForm(k) {
   const F = fundCalc();
   if (k == null) k = Math.max(0, F.periods.length - 2);   // the last finished 2 weeks
+  _fmSh = null; _fmFile = null; _fmK = null;
   const p = F.periods[k]; if (!p) { toast('נאך נישט קיין 2 וואכן'); return; }
   const s = SET(), sent = S.frmail[p.from];
   modal(`<h2>✉️ אימעיל צום אפיס – טשעקס פאר די פאנדרעיזערס</h2>
@@ -752,7 +774,7 @@ function frMailForm(k) {
    <label class="f" style="grid-column:1/-1">סאבדזשעקט<input id="fms" value="${esc(frFill(s.frMailSubject || FR_SUBJ_DEF, F, p))}"></label>
    <label class="f" style="grid-column:1/-1">דער בריוו<textarea id="fmb" rows="12">${esc(frFill(s.frMailBody || FR_BODY_DEF, F, p))}</textarea></label></div>
    <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px"><input type="checkbox" id="fmx" checked> לייג צו אן Excel: די נדבנים מיט זייערע נדבות פון די 2 וואכן, און אלע באצאלונגען</label>
-   <div class="row" style="gap:6px;margin-top:6px"><button class="btn ghost sm" onclick="frMailPeek(${k})">👁️ Look at the attachment</button><button class="btn ghost sm" onclick="frMailXls(${k})">⬇ Open in Excel</button></div>
+   <div class="row" style="gap:6px;margin-top:6px"><button class="btn ghost sm" onclick="frMailPeek(${k})">👁️ Look at the attachment</button><button class="btn ghost sm" onclick="frMailXls(${k})">⬇ Open in Excel</button><label class="btn ghost sm" title="למשל נאכן טוישן אין Excel – די פייל גייט מיט אנשטאט">📎 Attach my own file<input type="file" accept=".xlsx,.xls,.csv,.pdf" style="display:none" onchange="frMailOwn(${k}, this)"></label><span id="fmown"></span></div>
    <div id="fmpv"></div>
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" id="fmgo" onclick="frMailGo(${k})">✉️ Send</button></div>`, 'narrow');
 }
@@ -765,8 +787,9 @@ async function frMailGo(k) {
   $('#fmgo').disabled = true;
   try {
     busy('שיקט...');
-    const blob = $('#fmx').checked ? XLSX.make(frMailSheets(F, p)) : null;
-    await mailSend(to, $('#fms').value.trim(), mailHtml($('#fmb').value), blob, frMailFile(p), 'fund-' + p.from, cc);
+    const own = _fmFile && _fmK === k ? _fmFile : null;
+    const blob = own || ($('#fmx').checked ? XLSX.make(frMailSh(k)) : null);
+    await mailSend(to, $('#fms').value.trim(), mailHtml($('#fmb').value), blob, own ? own.name : frMailFile(p), 'fund-' + p.from, cc);
     await emit('frmail', p.from, { sent: todayS(), to, cc, amount: r2(p.owed), by: me, nums: frNums(F, k), late: r2(p.late), exp: r2(p.exp) });
     if (to !== (SET().frOffice || '') || cc !== (SET().frCc || '')) await emit('settings', 's', { frOffice: to, frCc: cc });
     for (const [id, x] of Object.entries(S.task)) if (x.fm && x.fm.from === p.from && !x.done) await emitTask(id, { done: true, doneAt: todayS() });
