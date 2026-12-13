@@ -717,6 +717,28 @@ function frFill(t, F, p) {
   const v = { from: frDay(p.from), to: frDay(p.to), count: p.count, income: money(p.income), exempt: money(p.ex), expenses: money(p.exp || 0), pct: F.pct, amount: money(p.owed), paid: money(p.paid), balance: money(F.balance), late: p.late ? '\nדערינען ' + money(p.late) + ' (' + p.lateN + ' באצאלונגען) מיט א דאטום פון פריער, וואס זענען ערשט שפעטער אריין אין JLS' : '' };
   return t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
 }
+// The Excel that goes with the office e-mail (also opened from the form to look it over first)
+function frMailSheets(F, p) {
+  const L = F.income.filter(i => i.pk === p.k).sort((a, b) => a.d.localeCompare(b.d));
+  return [
+    { name: 'סך הכל', rows: [['', 'סכום'], ['פון', p.from], ['ביז', p.to], ['באצאלונגען', p.count], ['אריינגעקומען', r2(p.income)], ['אן פראצענט', r2(p.ex)], ['דינער עקספענסעס (אראפגערעכנט)', r2(p.exp || 0)], [F.pct + '% פאר די פאנדרעיזערס', r2(p.owed)], ['שוין באצאלט פאר די 2 וואכן', r2(p.paid)], ['נאך שולדיג ביז היינט', r2(F.balance)]], widths: [32, 18] },
+    { name: 'נדבנים', rows: donorRows(F, L) },
+    { name: 'באצאלונגען', rows: incomeRows(F, L) }];
+}
+const frMailFile = p => 'Fundraisers-' + p.from + '-' + p.to + '.xlsx';
+function frMailXls(k) { const F = fundCalc(), p = F.periods[k]; if (p) xlsx(frMailSheets(F, p), frMailFile(p)); }
+// 👁️ Show the attached Excel's sheets right inside the e-mail form (tabs, one table per sheet)
+function frMailPeek(k, i) {
+  const box = $('#fmpv'); if (!box) return;
+  if (i == null && box.innerHTML) { box.innerHTML = ''; return; }
+  const F = fundCalc(), p = F.periods[k]; if (!p) return;
+  const sh = frMailSheets(F, p); i = i || 0;
+  const isM = (h, lab) => /סכום|סך הכל|%/.test(h) && lab !== 'באצאלונגען';
+  const cell = (v, j, r) => typeof v === 'number' ? `<td class="num">${isM(String(rows[0][j]), r[0]) ? money(v) : v}</td>` : `<td>${esc(/^\d{4}-\d\d-\d\d$/.test(v) ? engD(v) : String(v == null ? '' : v))}</td>`;
+  const rows = sh[i].rows;
+  box.innerHTML = `<div class="row" style="gap:6px;margin:8px 0">${sh.map((x, j) => `<button class="btn ${j === i ? '' : 'ghost'} sm" onclick="frMailPeek(${k}, ${j})">${esc(x.name)}${j ? ' (' + (x.rows.length - 1) + ')' : ''}</button>`).join('')}<button class="btn ghost sm" onclick="frMailXls(${k})">⬇ Open in Excel</button><button class="btn ghost sm" onclick="frMailPeek(${k})">Close</button></div>
+   <div class="scroll" style="max-height:340px;overflow:auto;border:1px solid #ddd;border-radius:8px"><table><thead><tr>${rows[0].map(h => `<th>${esc(String(h))}</th>`).join('')}</tr></thead><tbody>${rows.slice(1).map(r => `<tr>${r.map((v, j) => cell(v, j, r)).join('')}</tr>`).join('') || `<tr><td colspan="${rows[0].length}" class="empty">גארנישט</td></tr>`}</tbody></table></div>`;
+}
 function frMailForm(k) {
   const F = fundCalc();
   if (k == null) k = Math.max(0, F.periods.length - 2);   // the last finished 2 weeks
@@ -730,6 +752,8 @@ function frMailForm(k) {
    <label class="f" style="grid-column:1/-1">סאבדזשעקט<input id="fms" value="${esc(frFill(s.frMailSubject || FR_SUBJ_DEF, F, p))}"></label>
    <label class="f" style="grid-column:1/-1">דער בריוו<textarea id="fmb" rows="12">${esc(frFill(s.frMailBody || FR_BODY_DEF, F, p))}</textarea></label></div>
    <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px"><input type="checkbox" id="fmx" checked> לייג צו אן Excel: די נדבנים מיט זייערע נדבות פון די 2 וואכן, און אלע באצאלונגען</label>
+   <div class="row" style="gap:6px;margin-top:6px"><button class="btn ghost sm" onclick="frMailPeek(${k})">👁️ Look at the attachment</button><button class="btn ghost sm" onclick="frMailXls(${k})">⬇ Open in Excel</button></div>
+   <div id="fmpv"></div>
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" id="fmgo" onclick="frMailGo(${k})">✉️ Send</button></div>`, 'narrow');
 }
 async function frMailGo(k) {
@@ -741,15 +765,8 @@ async function frMailGo(k) {
   $('#fmgo').disabled = true;
   try {
     busy('שיקט...');
-    let blob = null;
-    if ($('#fmx').checked) {
-      const L = F.income.filter(i => i.pk === p.k).sort((a, b) => a.d.localeCompare(b.d));
-      blob = XLSX.make([
-        { name: 'סך הכל', rows: [['', 'סכום'], ['פון', p.from], ['ביז', p.to], ['באצאלונגען', p.count], ['אריינגעקומען', r2(p.income)], ['אן פראצענט', r2(p.ex)], ['דינער עקספענסעס (אראפגערעכנט)', r2(p.exp || 0)], [F.pct + '% פאר די פאנדרעיזערס', r2(p.owed)], ['שוין באצאלט פאר די 2 וואכן', r2(p.paid)], ['נאך שולדיג ביז היינט', r2(F.balance)]], widths: [32, 18] },
-        { name: 'נדבנים', rows: donorRows(F, L) },
-        { name: 'באצאלונגען', rows: incomeRows(F, L) }]);
-    }
-    await mailSend(to, $('#fms').value.trim(), mailHtml($('#fmb').value), blob, 'Fundraisers-' + p.from + '-' + p.to + '.xlsx', 'fund-' + p.from, cc);
+    const blob = $('#fmx').checked ? XLSX.make(frMailSheets(F, p)) : null;
+    await mailSend(to, $('#fms').value.trim(), mailHtml($('#fmb').value), blob, frMailFile(p), 'fund-' + p.from, cc);
     await emit('frmail', p.from, { sent: todayS(), to, cc, amount: r2(p.owed), by: me, nums: frNums(F, k), late: r2(p.late), exp: r2(p.exp) });
     if (to !== (SET().frOffice || '') || cc !== (SET().frCc || '')) await emit('settings', 's', { frOffice: to, frCc: cc });
     for (const [id, x] of Object.entries(S.task)) if (x.fm && x.fm.from === p.from && !x.done) await emitTask(id, { done: true, doneAt: todayS() });
