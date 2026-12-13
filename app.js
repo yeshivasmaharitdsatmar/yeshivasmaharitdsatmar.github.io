@@ -538,7 +538,9 @@ function wire() {
 function setArea(a, keepView) {
   AREA = a; try { sessionStorage.setItem('yg_area', a); } catch (e) { }
   document.body.classList.toggle('area-tu', a === 'tu');
-  $('#logoTxt').innerHTML = a === 'tu' ? 'שכר לימוד<small>Tuition · v1.95</small>' : 'YG Fund<small>פאנדרעיזינג סיסטעם · v1.95</small>';
+  // the version comes from <meta name="app-version"> (one place), so the label can never stay behind (was fixed at v1.95)
+  const ver = (document.querySelector('meta[name=app-version]') || {}).content || '';
+  $('#logoTxt').innerHTML = a === 'tu' ? `שכר לימוד<small>Tuition · ${ver}</small>` : `YG Fund<small>פאנדרעיזינג סיסטעם · ${ver}</small>`;
   $('#btnArea').style.display = canFund() && canView('tuition') ? '' : 'none';
   $('#btnArea').textContent = a === 'tu' ? '⇄ צו פאנדרעיזינג' : '⇄ צו שכר לימוד';
   setupUser();
