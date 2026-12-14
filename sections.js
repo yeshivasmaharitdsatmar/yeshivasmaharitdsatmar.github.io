@@ -189,16 +189,17 @@ function fundCalc(skipFrom) {
   frPlace(income, periods, start, FM);
   income.forEach(i => { const p = periods[i.pk]; if (p) { p.income += i.amt; p.count++; if (i.late) { p.late += i.amt; p.lateN++; } } });
   exempt.forEach(e => { const p = periods[Math.floor(daysBetween(start, e.date) / 14)]; if (p) p.ex += e.amt; });
-  // Dinner expenses go by Jewish year: the year's income first covers that year's expenses,
-  // and only what comes in after them earns the fundraisers' % (2-week periods belong to the year they start in).
+  // v2.43 (owner): each dinner expense is deducted in the 2 weeks of its date (frExpPlace); one that comes in for a
+  // period already sent goes to the next not-yet-sent period. What a period's income cannot cover carries on to the next.
   const expByYear = {}; expenses.forEach(e => { expByYear[e.hy] = (expByYear[e.hy] || 0) + e.ded; });   // v1.74: only the part to deduct (`ded`)
-  const left = Object.assign({}, expByYear), expYears = {};
-  let cumO = 0, cumP = 0;
+  const expK = frExpPlace(expenses, periods, start, FM), expYears = {};
+  let cumO = 0, cumP = 0, carry = 0;
   periods.forEach(p => {
     p.hy = expYearOf(p.from);
-    // v2.01: a settled (sent) period keeps the expenses it had when sent (frmail.exp); new expenses go to open periods
-    const m = FM[p.from] || {}, base = p.income - p.ex, ded = m.sent && m.exp != null ? +m.exp || 0 : Math.max(0, Math.min(Math.max(base, 0), left[p.hy] || 0));
-    p.exp = ded; left[p.hy] = (left[p.hy] || 0) - ded;
+    const m = FM[p.from] || {}, base = p.income - p.ex, avail = carry + (expK[p.k] || 0);
+    // a settled (sent) period keeps the expenses it had when sent (frmail.exp)
+    const ded = m.sent && m.exp != null ? +m.exp || 0 : Math.max(0, Math.min(Math.max(base, 0), avail));
+    p.exp = ded; p.expIn = expK[p.k] || 0; carry = Math.max(0, avail - ded);
     const Y = expYears[p.hy] || (expYears[p.hy] = { hy: p.hy, total: expByYear[p.hy] || 0, covered: 0 }); Y.covered += ded;
     p.owed = (base - ded) * pct / 100;
     p.paid = paid.filter(x => x.date >= p.from && x.date <= p.to).reduce((s, x) => s + (+x.amt || 0), 0);
@@ -226,13 +227,32 @@ function frPlace(income, periods, start, frmail) {
     if (snapK.has(k)) { i.pk = nextOpen(k); i.late = i.pk !== k; }
   });
 }
+// v2.43 (owner): dinner expenses by date. Each expense counts in the 2 weeks of its date (before the start → the first,
+// after today → the current). A sent period's `xids` = the expenses it held when sent; an expense dated in a sent period but
+// not in its xids (entered later) goes to the first not-yet-sent period after it. Sent periods from before v2.43 (no xids):
+// if they took off expenses (exp > 0) they hold the ones dated in them; with exp 0 they hold none.
+// Sets e.pk on every expense; returns the amount (ded) per period index. Same code in the fundmail function.
+function frExpPlace(expenses, periods, start, frmail) {
+  const out = {}, n = periods.length; if (!n) return out;
+  const sentK = new Set(), xin = new Map(), legacy = new Set();
+  periods.forEach(p => { const m = frmail[p.from]; if (m && m.sent) { sentK.add(p.k); if (Array.isArray(m.xids)) m.xids.forEach(id => xin.set(String(id), p.k)); else if (+m.exp > 0) legacy.add(p.k); } });
+  const nextOpen = k => { for (let j = k + 1; j < n; j++) if (!sentK.has(j)) return j; return n - 1; };
+  expenses.forEach(e => {
+    let k = Math.min(n - 1, Math.max(0, Math.floor(daysBetween(start, e.date) / 14)));
+    if (xin.has(String(e.id))) k = xin.get(String(e.id));
+    else if (sentK.has(k) && !legacy.has(k)) k = nextOpen(k);
+    e.pk = k; out[k] = (out[k] || 0) + e.ded;
+  });
+  return out;
+}
+const frXids = (F, k) => F.expenses.filter(e => e.pk === k).map(e => e.id);
 // The JLS PaymentNums counted in period k (saved with the office e-mail, see frPlace)
 const frNums = (F, k) => F.income.filter(i => i.src === 'JLS' && i.pk === k).map(i => i.num);
 // Sent periods from before v2.00 have no `nums` yet: save what they hold now, once (the best we know)
 async function frSnapFix() {
   if (!JD) return;
   const F = fundCalc();
-  for (const p of F.periods) { const m = S.frmail[p.from]; if (m && m.sent && (!Array.isArray(m.nums) || m.exp == null)) await emit('frmail', p.from, Object.assign(Array.isArray(m.nums) ? {} : { nums: frNums(F, p.k) }, m.exp == null ? { exp: r2(p.exp) } : {})); }
+  for (const p of F.periods) { const m = S.frmail[p.from]; if (m && m.sent && (!Array.isArray(m.nums) || m.exp == null || !Array.isArray(m.xids))) await emit('frmail', p.from, Object.assign(Array.isArray(m.nums) ? {} : { nums: frNums(F, p.k) }, m.exp == null ? { exp: r2(p.exp) } : {}, Array.isArray(m.xids) ? {} : { xids: frXids(F, p.k) })); }
 }
 // v2.01 (owner): the 2-week to-do shows the period's numbers live (new donations / dinner expenses update it) until it is sent
 function frTaskLive(x) {
@@ -800,7 +820,7 @@ async function frMailGo(k) {
     const own = _fmFile && _fmK === k ? _fmFile : null;
     const blob = own || ($('#fmx').checked ? XLSX.make(frMailSh(k)) : null);
     await mailSend(to, $('#fms').value.trim(), mailHtml($('#fmb').value), blob, own ? own.name : frMailFile(p), 'fund-' + p.from, cc);
-    await emit('frmail', p.from, { sent: todayS(), to, cc, amount: r2(p.owed), by: me, nums: frNums(F, k), late: r2(p.late), exp: r2(p.exp) });
+    await emit('frmail', p.from, { sent: todayS(), to, cc, amount: r2(p.owed), by: me, nums: frNums(F, k), xids: frXids(F, k), late: r2(p.late), exp: r2(p.exp) });
     if (to !== (SET().frOffice || '') || cc !== (SET().frCc || '')) await emit('settings', 's', { frOffice: to, frCc: cc });
     for (const [id, x] of Object.entries(S.task)) if (x.fm && x.fm.from === p.from && !x.done) await emitTask(id, { done: true, doneAt: todayS() });
     busy(false); closeM(); render(); toast('✓ Sent to the office');

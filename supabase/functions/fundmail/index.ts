@@ -65,6 +65,20 @@ function frPlace(income: any[], periods: any[], start: string, frmail: any) {   
     if (snapK.has(k)) { i.pk = nextOpen(k); i.late = i.pk !== k; }
   });
 }
+function frExpPlace(expenses: any[], periods: any[], start: string, frmail: any) {   // same as frExpPlace in sections.js
+  const out: Record<number, number> = {}, n = periods.length; if (!n) return out;
+  const sentK = new Set<number>(), xin = new Map<string, number>(), legacy = new Set<number>();
+  periods.forEach(p => { const m = frmail[p.from]; if (m && m.sent) { sentK.add(p.k); if (Array.isArray(m.xids)) m.xids.forEach((id: any) => xin.set(String(id), p.k)); else if (+m.exp > 0) legacy.add(p.k); } });
+  const nextOpen = (k: number) => { for (let j = k + 1; j < n; j++) if (!sentK.has(j)) return j; return n - 1; };
+  expenses.forEach(e => {
+    let k = Math.min(n - 1, Math.max(0, Math.floor(daysBetween(start, e.date) / 14)));
+    if (xin.has(String(e.id))) k = xin.get(String(e.id))!;
+    else if (sentK.has(k) && !legacy.has(k)) k = nextOpen(k);
+    e.pk = k; out[k] = (out[k] || 0) + e.ded;
+  });
+  return out;
+}
+const frXids = (F: any, k: number) => F.expenses.filter((e: any) => e.pk === k).map((e: any) => e.id);
 const frNums = (F: any, k: number) => F.income.filter((i: any) => i.src === 'JLS' && i.pk === k).map((i: any) => i.num);
 const nyDay = (t: string) => t ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t)) : '';
 function fundCalc(JD: any, S: any) {   // same rules as fundCalc() in sections.js
@@ -73,20 +87,22 @@ function fundCalc(JD: any, S: any) {   // same rules as fundCalc() in sections.j
   JD.payments.forEach((p: any) => { if (validD(p[2]) && p[2] >= start && p[2] <= t && !p[9]) income.push({ d: p[2], amt: p[3], code: p[1], num: p[0], src: 'JLS' }); });
   Object.values(S.frin).forEach((x: any) => { if (!x.del && x.date >= start) income.push({ d: x.date, amt: +x.amt || 0, note: x.note, src: 'app' }); });
   const exempt = Object.values(S.frex).filter((x: any) => !x.del && x.date >= start) as any[];
-  const expenses = Object.values(S.frexp).filter((x: any) => !x.del && validD(x.date)) as any[];   // dinner expenses, by Jewish year
+  const expenses = Object.entries(S.frexp).filter(([, x]: any) => !x.del && validD(x.date)).map(([id, x]: any) => ({ ...x, id })) as any[];   // dinner expenses
   const paid = Object.values(S.fr).filter((x: any) => !x.del) as any[];
   const periods: any[] = [];
   if (t >= start) { const n = Math.floor(daysBetween(start, t) / 14); for (let k = 0; k <= n; k++) periods.push({ k, from: addDays(start, 14 * k), to: addDays(start, 14 * k + 13), income: 0, count: 0, ex: 0, exp: 0, owed: 0, paid: 0, late: 0, lateN: 0 }); }
   frPlace(income, periods, start, S.frmail);
   income.forEach(i => { const p = periods[i.pk]; if (p) { p.income += i.amt; p.count++; if (i.late) { p.late += i.amt; p.lateN++; } } });
   exempt.forEach(e => { const p = periods[Math.floor(daysBetween(start, e.date) / 14)]; if (p) p.ex += +e.amt || 0; });
-  // the year's income first covers that year's dinner expenses (same as fundCalc in sections.js)
-  const left: Record<number, number> = {};
-  expenses.forEach(e => { const y = +e.hy || hebYear(e.date), a = +e.amt || 0, d = e.ded == null || e.ded === '' ? a : Math.max(0, Math.min(+e.ded || 0, a)); left[y] = (left[y] || 0) + d; });   // v1.74: `ded` = part to deduct
-  // v2.01: a sent period keeps its expenses (frmail.exp)
-  periods.forEach(p => { const m = S.frmail[p.from] || {}, y = hebYear(p.from), base = p.income - p.ex, ded = m.sent && m.exp != null ? +m.exp || 0 : Math.max(0, Math.min(Math.max(base, 0), left[y] || 0)); p.exp = ded; left[y] = (left[y] || 0) - ded; p.owed = (base - ded) * pct / 100; p.paid = paid.filter(x => x.date >= p.from && x.date <= p.to).reduce((a, x) => a + (+x.amt || 0), 0); });
+  // v2.43: each dinner expense is deducted in the 2 weeks of its date; entered after that period was sent → next unsent
+  // period; what a period's income cannot cover carries on (same as fundCalc in sections.js)
+  expenses.forEach(e => { const a = +e.amt || 0; e.ded = e.ded == null || e.ded === '' ? a : Math.max(0, Math.min(+e.ded || 0, a)); });   // v1.74: `ded` = part to deduct
+  const expK = frExpPlace(expenses, periods, start, S.frmail);
+  let carry = 0;
+  // a sent period keeps its expenses (frmail.exp)
+  periods.forEach(p => { const m = S.frmail[p.from] || {}, base = p.income - p.ex, avail = carry + (expK[p.k] || 0), ded = m.sent && m.exp != null ? +m.exp || 0 : Math.max(0, Math.min(Math.max(base, 0), avail)); p.exp = ded; carry = Math.max(0, avail - ded); p.owed = (base - ded) * pct / 100; p.paid = paid.filter(x => x.date >= p.from && x.date <= p.to).reduce((a, x) => a + (+x.amt || 0), 0); });
   const totPaid = paid.reduce((a, x) => a + (+x.amt || 0), 0);
-  return { pct, start, income, periods, balance: periods.reduce((a, p) => a + p.owed, 0) - totPaid };
+  return { pct, start, income, expenses, periods, balance: periods.reduce((a, p) => a + p.owed, 0) - totPaid };
 }
 const SUBJ_DEF = 'טשעקס פאר די פאנדרעיזערס – {from} ביז {to}: {amount}';
 const BODY_DEF = 'שלום,\n\nביטע מאכט טשעקס פאר די פאנדרעיזערס פאר די 2 וואכן {from} ביז {to}:\n\nאריינגעקומען: {income} ({count} באצאלונגען){late}\nאן פראצענט: {exempt}\nדינער עקספענסעס: {expenses}\n{pct}% פאר די פאנדרעיזערס: {amount}\n\nשוין באצאלט פאר די 2 וואכן: {paid}\nסך הכל נאך שולדיג ביז היינט: {balance}\n\nבייגעלייגט איז אן Excel מיט די נדבנים און זייערע נדבות פון די 2 וואכן.\n\nא דאנק,\nYG Fund';
@@ -124,7 +140,7 @@ async function handle(req: Request): Promise<Response> {
     const post = (ev: any[]) => rest('/rest/v1/events', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(ev) });
     let F = fundCalc(JD, S);
     // sent periods from before v2.00: save the payments they hold now, once
-    const fix = F.periods.filter((p: any) => { const m = S.frmail[p.from] || {}; return m.sent && (!Array.isArray(m.nums) || m.exp == null); }).map((p: any) => { const m = S.frmail[p.from]; return { k: 'frmail', eid: p.from, p: { ...(Array.isArray(m.nums) ? {} : { nums: frNums(F, p.k) }), ...(m.exp == null ? { exp: r2(p.exp) } : {}) }, by: '⏰ אויטאמאטיש' }; });
+    const fix = F.periods.filter((p: any) => { const m = S.frmail[p.from] || {}; return m.sent && (!Array.isArray(m.nums) || m.exp == null || !Array.isArray(m.xids)); }).map((p: any) => { const m = S.frmail[p.from]; return { k: 'frmail', eid: p.from, p: { ...(Array.isArray(m.nums) ? {} : { nums: frNums(F, p.k) }), ...(m.exp == null ? { exp: r2(p.exp) } : {}), ...(Array.isArray(m.xids) ? {} : { xids: frXids(F, p.k) }) }, by: '⏰ אויטאמאטיש' }; });
     if (fix.length && !dry) { await post(fix); fix.forEach(e => Object.assign(S.frmail[e.eid], e.p)); F = fundCalc(JD, S); }
     const n = F.periods.length;
     if (n < 2) return json({ skipped: 'no finished 2-week period yet' });
@@ -161,7 +177,7 @@ async function handle(req: Request): Promise<Response> {
       { name: 'באצאלונגען', rows }]);
     const html = '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222">' + esc(body).replace(/\n/g, '<br>') + '</div>';
     await send(s.frOffice, s.frCc || '', subject, html, { filename: 'Fundraisers-' + p.from + '-' + p.to + '.xlsx', content: b64(new Uint8Array(await blob.arrayBuffer())) });
-    const ev = [{ k: 'frmail', eid: p.from, p: { sent: t, to: s.frOffice, cc: s.frCc || '', amount: r2(p.owed), by: '⏰ אויטאמאטיש', auto: true, nums: frNums(F, p.k), late: r2(p.late), exp: r2(p.exp || 0) }, by: '⏰ אויטאמאטיש' }];
+    const ev = [{ k: 'frmail', eid: p.from, p: { sent: t, to: s.frOffice, cc: s.frCc || '', amount: r2(p.owed), by: '⏰ אויטאמאטיש', auto: true, nums: frNums(F, p.k), xids: frXids(F, p.k), late: r2(p.late), exp: r2(p.exp || 0) }, by: '⏰ אויטאמאטיש' }];
     if (S.task['frmail-' + p.from] && !S.task['frmail-' + p.from].done) ev.push({ k: 'task', eid: 'frmail-' + p.from, p: { done: true, doneAt: t } as any, by: '⏰ אויטאמאטיש' });
     await post(ev);
     return json({ sent: true, ...info });
