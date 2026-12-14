@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>צעטל פאר א טאג נדבה</title>
+<meta name="claude:search" content="A printable black-and-white donation notice for a yeshiva day sponsorship, in Hebrew/Yiddish. Fill in the sponsor and memorial names in a form and the landscape sign updates live, then print it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bellefair&family=David+Libre:wght@400;700&family=Frank+Ruhl+Libre:wght@400;700;900&family=Heebo:wght@400;700;900&family=Noto+Rashi+Hebrew:wght@400;700&family=Noto+Serif+Hebrew:wght@400;700;900&family=Secular+One&family=Suez+One&display=swap" rel="stylesheet">
+<style>
+:root{--ui:#f2f1ee;--ink:#111}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--ui);color:var(--ink);font:16px/1.5 "Segoe UI",Arial,sans-serif}
+.app{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;padding:20px;max-width:1600px;margin:auto}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+form{background:#fff;border:1px solid #d6d4ce;border-radius:10px;padding:18px;align-self:start}
+form h1{font-size:22px;margin:0 0 4px}
+.slots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:8px}
+.slots button{min-height:52px;padding:4px 8px;background:#fff;color:#111;border:1px solid #c9c6bf;text-align:right;font-weight:400;font-size:13px;line-height:1.25}
+.slots button b{display:block;font-size:14px}
+.slots button.on{border:2px solid #111;background:#f2f1ee}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;color:#111;margin:10px 0 0}
+.chk input{width:20px;height:20px}
+.gal{max-height:360px;overflow:auto;border:1px solid #d6d4ce;border-radius:6px;margin-top:6px}
+.gal button{display:block;width:100%;min-height:44px;background:#fff;color:#111;border:0;border-bottom:1px solid #eee;border-radius:0;text-align:right;padding:6px 10px;font-weight:400;content-visibility:auto;contain-intrinsic-size:auto 64px}
+.gal button:hover,.gal button.on{background:#f2f1ee}
+.gal .s{display:block;font-size:26px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gal small{display:block;font:12px "Segoe UI",Arial,sans-serif;color:#666;direction:ltr;text-align:right}
+.gcount{font-size:13px;color:#555;margin-top:4px}
+form p.hint{margin:0 0 14px;color:#555;font-size:14px}
+fieldset{border:0;border-top:1px solid #e3e1dc;margin:0;padding:12px 0 4px}
+legend{font-weight:700;padding:0 0 4px;font-size:15px}
+label{display:block;font-size:13px;color:#444;margin:8px 0 3px}
+input,textarea,select{width:100%;font:16px/1.4 "Segoe UI",Arial,sans-serif;padding:9px 10px;border:1px solid #c9c6bf;border-radius:6px;background:#fff;color:#111}
+textarea{resize:vertical;min-height:70px}
+input:focus,textarea:focus{outline:2px solid #111;outline-offset:1px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;position:sticky;bottom:0;background:#fff;padding-top:8px}
+button{min-height:44px;padding:0 18px;font:600 16px "Segoe UI",Arial,sans-serif;border-radius:6px;border:1px solid #111;background:#111;color:#fff;cursor:pointer}
+button.alt{background:#fff;color:#111}
+button:focus-visible{outline:3px solid #888;outline-offset:2px}
+.stage{position:relative}
+.wrap{transform-origin:top right;width:11in;height:8.5in}
+
+/* ---------- the printed sheet ---------- */
+.sheet{width:11in;height:8.5in;background:#fff;color:#000;padding:.32in;box-shadow:0 2px 14px rgba(0,0,0,.18);
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.frame{height:100%;border:5px double #000;padding:4px}
+.inner{height:100%;border:1.5px solid #000;padding:.12in .3in .16in;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;text-align:center;overflow:hidden;position:relative;font-size:16px;line-height:1.12}
+.bsd{position:absolute;top:.08in;right:.14in;font:13px "EFT_Tefilot","Frank Ruhl Libre",serif}
+.k{position:absolute;width:.42in;height:.42in}
+.k svg{width:100%;height:100%}
+.k.tl{top:4px;left:4px}.k.tr{top:4px;right:4px;transform:scaleX(-1)}.k.bl{bottom:4px;left:4px;transform:scaleY(-1)}.k.br{bottom:4px;right:4px;transform:scale(-1,-1)}
+.line{white-space:nowrap}
+.banner{display:inline-flex;align-items:center;gap:.6em;background:#000;color:#fff;padding:.16em 1.1em .2em;font:2.5em/1.15 var(--fh);font-weight:var(--wh);
+  clip-path:polygon(.55em 0,calc(100% - .55em) 0,100% 50%,calc(100% - .55em) 100%,.55em 100%,0 50%)}
+.banner i{font-style:normal;font-size:.5em}
+.cas{font-family:var(--fc)}
+.intro{font-size:2.3em}
+.donor{font-size:3em}
+.donor b{font-size:1.65em;font-weight:var(--wh);margin:0 .12em}
+.sons{font-size:2.5em;font-weight:var(--wh)}
+.ln{width:100%;border:4px solid #000;outline:1px solid #000;outline-offset:3px;padding:.25em .5em .35em;margin:.25em 0;font-family:var(--fb)}
+.ln .p{font-size:2.1em}
+.ln .a{font-size:1.9em}
+.ln .a b{font:3.4em/1 var(--fh);font-weight:var(--wh);margin:0 .1em}
+.ln .d{font-size:2.3em;margin-top:.1em}
+.orn{display:flex;align-items:center;justify-content:center;gap:.6em;margin:.25em auto;width:55%}
+.orn::before,.orn::after{content:"";flex:1;border-top:1.5px solid #000}
+.orn span{font-size:.9em}
+.ln .y{font:1.75em var(--fh);font-weight:var(--wh)}
+.simcha{font:1.55em/1.3 var(--fs)}
+.simcha div:first-child{font-weight:700}
+.simcha b{font-size:1.15em}
+.bracha{font:1.9em/1.3 var(--fb)}
+.hide{display:none!important}
+
+@page{size:letter landscape;margin:0}
+@media print{
+  body{background:#fff}
+  form{display:none}
+  .app{display:block;padding:0;max-width:none}
+  .wrap{transform:none!important;height:auto}
+  .stage{height:auto!important}
+  .sheet{box-shadow:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<form id="f" autocomplete="off">
+  <h1>צעטל פאר א טאג נדבה</h1>
+  <p class="hint">שרייבט אריין די פרטים, דער צעטל טוישט זיך גלייך. ליידיג → די שורה פאלט אוועק. א ווארט צווישן *שטערנדלעך* ווערט דיק.</p>
+
+  <fieldset><legend>שריפט</legend>
+    <label for="font">קלויבט א שריפט</label><select id="font"></select>
+    <div id="custom" class="hide">
+      <div class="slots" id="slots"></div>
+      <label class="chk"><input type="checkbox" id="cbold"> די נעמען דיק</label>
+      <label for="fq">זוכט א שריפט</label><input id="fq" placeholder="למשל EFT, Guttman, Vilna">
+      <div class="gcount" id="gcount"></div>
+      <div class="gal" id="gal"></div>
+      <input type="hidden" id="cfh"><input type="hidden" id="cfc"><input type="hidden" id="cfb"><input type="hidden" id="cfs">
+    </div>
+  </fieldset>
+
+  <fieldset><legend>טאג</legend>
+    <label for="day">טאג און פרשה</label><input id="day">
+  </fieldset>
+
+  <fieldset><legend>דער וואס האט מנדב געווען</legend>
+    <label for="intro">ערשטע שורה</label><input id="intro">
+    <div class="row">
+      <div><label for="dpre">טיטל פארנט</label><input id="dpre"></div>
+      <div><label for="dsuf">טיטל הינטן</label><input id="dsuf"></div>
+    </div>
+    <label for="dname">נאמען</label><input id="dname">
+    <label for="sons">צווייטע שורה (ובניו...)</label><input id="sons">
+  </fieldset>
+
+  <fieldset><legend>לעילוי נשמת (ליידיג = נישטא)</legend>
+    <label for="lpre">פארנט</label><input id="lpre">
+    <div class="row">
+      <div><label for="lname">נאמען פונעם נפטר</label><input id="lname"></div>
+      <div><label for="lfather">טאטע'ס נאמען</label><input id="lfather"></div>
+    </div>
+    <div class="row">
+      <div><label for="lbr">צווישן (ב"ר / בת)</label><input id="lbr"></div>
+      <div><label for="lsuf">הינטן (ע"ה / ז"ל)</label><input id="lsuf"></div>
+    </div>
+    <label for="ldesc">באשרייבונג</label><input id="ldesc">
+    <label for="lyz">יארצייט שורה</label><input id="lyz">
+  </fieldset>
+
+  <fieldset><legend>שמחה (אפציאנאל)</legend>
+    <label for="simcha">יעדע שורה באזונדער</label><textarea id="simcha" rows="4"></textarea>
+  </fieldset>
+
+  <fieldset><legend>ברכה</legend>
+    <label for="bracha">יעדע שורה באזונדער</label><textarea id="bracha" rows="3"></textarea>
+  </fieldset>
+
+  <div class="btns">
+    <button type="button" id="print">דרוקן</button>
+    <button type="button" class="alt" id="clear">ליידיגע צעטל</button>
+    <button type="button" class="alt" id="sample">ביישפיל</button>
+    <div id="msg" role="status" style="width:100%;font-size:14px;color:#333"></div>
+  </div>
+</form>
+
+<div class="stage" id="stage">
+ <div class="wrap" id="wrap">
+  <div class="sheet"><div class="frame"><div class="inner" id="inner">
+    <div class="k tl"></div><div class="k tr"></div><div class="k bl"></div><div class="k br"></div>
+    <div class="bsd">בס"ד</div>
+    <div class="banner line" id="o-day-box"><i>◆</i><span id="o-day"></span><i>◆</i></div>
+    <div class="cas intro line" id="o-intro"></div>
+    <div class="cas donor line" id="o-donor"></div>
+    <div class="cas sons line" id="o-sons"></div>
+    <div class="ln" id="o-ln">
+      <div class="p line" id="o-lp"></div>
+      <div class="a line" id="o-la"></div>
+      <div class="d line" id="o-ld"></div>
+      <div class="orn" id="o-orn"><span>◆</span></div>
+      <div class="y line" id="o-ly"></div>
+    </div>
+    <div class="simcha" id="o-simcha"></div>
+    <div class="orn" id="o-orn2" style="width:40%"><span>❖</span></div>
+    <div class="bracha" id="o-bracha"></div>
+  </div></div></div>
+ </div>
+</div>
+</div>
+
+<script>
+{
+const FONTS=[
+  {n:'אייערע שריפטן (נאר אויף אייער קאמפיוטער)',fh:'"EFT_Devash Heavy","Frank Ruhl Libre",serif',fc:'"BA Casablanca Regular","Frank Ruhl Libre",serif',fb:'"EFT_Devash","Frank Ruhl Libre",serif',fs:'"OskarRegular.eb","Frank Ruhl Libre",serif',wh:900},
+  {n:'פראנק רוהל – קלאסיש',fh:'"Frank Ruhl Libre",serif',fc:'"Frank Ruhl Libre",serif',fb:'"Frank Ruhl Libre",serif',fs:'"Frank Ruhl Libre",serif',wh:900},
+  {n:'סועץ + דוד – שווער און שיין',fh:'"Suez One",serif',fc:'"Suez One",serif',fb:'"David Libre",serif',fs:'"David Libre",serif',wh:400},
+  {n:'נאטא סעריף – ריין',fh:'"Noto Serif Hebrew",serif',fc:'"Noto Serif Hebrew",serif',fb:'"Noto Serif Hebrew",serif',fs:'"Noto Serif Hebrew",serif',wh:900},
+  {n:'בעלפער – עלעגאנט',fh:'"Frank Ruhl Libre",serif',fc:'"Bellefair",serif',fb:'"Bellefair",serif',fs:'"Bellefair",serif',wh:900},
+  {n:'סעקולאר + העבא – מאדערן',fh:'"Secular One",sans-serif',fc:'"Secular One",sans-serif',fb:'"Heebo",sans-serif',fs:'"Heebo",sans-serif',wh:400},
+  {n:'רש"י שריפט פאר די שורות',fh:'"Frank Ruhl Libre",serif',fc:'"Frank Ruhl Libre",serif',fb:'"Noto Rashi Hebrew",serif',fs:'"Noto Rashi Hebrew",serif',wh:900},
+  {n:'אייגענע – קלויבט פון די שריפטן אויף אייער קאמפיוטער',custom:true}
+];
+const LOCAL=["Aharoni","Ahava","AhavaFullDot","AhavaOutDot","Ahla","AhlaB","Ahroni","Alaska","Alima","Amraheb","Ankol","AnkolB","ANS broken glass","Ashkenazy","Avshalom","AvtalaMF","Azula","AzulaB","AzulaBlack","BA Casablanca","BA Franknatan","BA Franknatan Classic","BA Franknatan Decor","BA Franknatan Old Blur","BA Franknatan Old Blur II","BA Hacorech Bullet","BA Harova Hayehudi","BA HaYetzira","BA Kiriat Kodesh","BA ladino Le-Be Old","BA Le-Be","BA Lemberg","BA Lemberg Old","BA Slavita","BA Slavita Old","BA Tag","BA Zefat","BA Ziporen Plus","Bag","BagB","BAT SHAVA","Baznat","BerachMoshe","Betzefer","BN Alon","BN Alon Bold","BN Attic","BN Damagia","BN Halomot Behakizith","BN Manson Nights (Hebrew)","BN Sheqel","Caligraph","Campus","CampusMedium","Carizma","CarizmaLight","CarizmaMedium","Chabad","Chedva","Cinema","ComicSence","ComicSenceBold","Complet","CompletLight","David","Davidg","David-g","Davidgl","DavidMF","DBS-Calligraphic","Dbs-David","Dbs-Kolmus","Dbs-Miryam","Dbs-Rashi","Dbs-Torah","Dbs-Zevi","DL Adva","DL Apollo","DL ApolloBlack","DL Bicycle","DL Bilbi","DL Conquer","DL Fontboy","DL Guznik","DL Kipur","DL Modeler","DL Painter","Dybbuk","EFT_Application","EFT_Application Design","EFT_Application Mono","EFT_Atara","EFT_Authentica","EFT_AvodaAravit","EFT_Beigale","EFT_Besimches","EFT_Chakika","EFT_Chamomile","EFT_Devash","EFT_Electrobotica","EFT_EretsHazvi","EFT_EvenBazelet","EFT_Frankfurt","EFT_Hazorfim","EFT_Kadilak","EFT_Mesora","EFT_Netsach Neria","EFT_Noyvirt PeleOT","EFT_Office","EFT_Office Mid","EFT_PilpelHarif","EFT_Pnina","EFT_Pnina Decor","EFT_Sharvit","EFT_Shifnuk","EFT_Skup","EFT_Stam Ari","EFT_Stam BeitYosef","EFT_Studentit","EFT_SufatAlim","EFT_Tamar","EFT_Tefilot","EFT_Textina","EFT_Zarka","EFT_Zecharya","EFT_Zrima","Eleganti","Element","ElementHeavy","Emeq","Extazi","ExtaziB","Extrim","ExtrimBlack","Fb AdamaBook","Fb Avuka","Fb Baznat","Fb Dinamika","Fb Efrat","Fb Eliphelet","Fb FRealBeletBook","Fb Grotesk","Fb Gushpanka","Fb Hamakor","Fb Hashomer","Fb Keisar","Fb Lapid","Fb Matbeot","Fb Matritsa","Fb MiryamNew","Fb Omer","Fb Parmesan","Fb Poetika","Fb ShlagerShpiz","Fb Vayikra","Fb VayikraDisplay","Fb VayikraDisplay Decor","Fb VayikraSlabserif","Fb Vilna","FbAdamaBook","FbAlexander","FbAlphaRegular","FbAltikalisher","FbAmeraldRegular","FbAnkol","FbAshkenazi","FbAspaklarya","FbAvtipusRegular","FbAvtipustBold","FbBarcelona","FbBotanikaRegular","FbCaligraph","FbCaligraphDecor","FbCaligraphMedium","FbCampus","FbCaryolaRegular","FbCinema","FbCoffee","FbDiploma","FbDvashVeHalav","FbDvashVeHalav Halul","FbEgotriPinSet1","FbEgotriPinSet2","FbElementRegular","FbEliphelet","FbEmpatica","FbExtrim","FbEzmel","FbFlamingo","FbFontext","FbFrankReal","FbFrankRealLight","FbHaCh_Cabarne","FbHachaluzim","FbHaim","FbHamahapecha","FbIsraelRegular","FbKidush","FbKshatotRegular","FbLiddar","FbLiddarBold","FbLiddarRegular","FbLivorna","FbMazal","FbMenifa","FbMetropolis","FbMetropoliSans","FbMoshe","FbNoga","FbOfekRegular","FbOktava","FbOptimum","FbPlonterNRegular","FbProza","FbRashi","FbReformaLight","FbRiflexRegular","FbRimona","FbRimonaEng","FbSfaradi","FbShefa","FbShefa BoldItalic","FbShlomo","FbTako","FbTehila","FbTehilaMedium","FbTeva","FbThila","FbTolia","FbTozeretHarez","FbTypographTagRegular","FbVilna","FbYamHamelach","FbZamenhof","FbZigota","FD","FixWilna","FixWilnaKaved","Flic","FontbitDavid","FontbitLivorna","FontbitPoza","Fontext","FontextLight","FrankReal","FrankRealMedium","Frankril","FrankRuehl","FrankRuehl Backslanted","FrankRuehl Breslov","Frankruhl B Light","Frankruhl Bold 2","GenuzotMF","Gisha","Gnuzot Regular","Gorme","GormeB","GormeLight","GormeOblique","GormeObliqueLight","Guttman Calligraphic","Guttman David","Guttman Drogolin","Guttman Frank","Guttman Frnew","Guttman Haim","Guttman Haim-Condensed","Guttman Hatzvi","Guttman Hodes","Guttman Keren","Guttman Mantova","Guttman Mantova Decorat","Guttman Mantova-Decor","Guttman Miryam","Guttman Myamfix","Guttman Prague","Guttman Raizel","Guttman Raizel-Decor","Guttman Rashi","Guttman Rimon-Bold","Guttman Soncino","Guttman Soncino-Light","Guttman Stam","Guttman Stam1","Guttman Toledo","Guttman Tzvi","Guttman Vilna","Guttman Yad","Guttman Yad-Brush","Guttman Yad-Light","Guttman-CourMir","Guttman-Soncino","Guttman-Toledo","H ZURECH","Hachaluzim","HadasaNew","HadasaNewBlack","HadasaNewLight","Hadassah BT","Hadassah College","Haddar","HaddarOutline","HaHaluzim","HaHaluzimBlack","HaHaluzimMedium","HarelMF","Hatzvh","Hatzvi","Hebrew","Hebrew Condenst","Hebrew light","hebrew new 1","Hebrew_bold","HerzelMF","Hisachdus","Hummus Chips Salat","Ilana","Ilanit","IW_Vered","Ksav modern","KSAV YAD","KSAV YAD2","Ktifa","Levenim MT","Livorna","Maarav","Mazal","MazalMedium","Mechonat Ktiva","Miriam","Miriam Fixed","MMargaliyot","MMiryamx","MNarkisim","MNarkisTal","MNarkisTam","MNrakisTam","Moshe","Moshe Light","MosheB","MosheLight","Nark","Narkisim","Narkisim Bold Shatter","NarkisimMF","NarkissGazitMF","NarkisTam","NarkisTam Light","OLemberg","Oskar","OskarRegular.eb","OTifereth","OWilna News","OYoelTovia","Parpar","PFT_Vilna","PGefen","Philosof","PhilosofBlack","Politext","Rashi","Rashi new","Rashi1","Rashi-WP","Retros","RetrosBlack","Rimona","RimonaB","RimonaBlack","RmzDavid","RmzFrank","RmzGaled","RmzRashi","Rod","Rotshild.eb","Rubik Wet Paint","SaCalligraphyH","Sfarady","SfaradyMedium","Shefa","ShefaClassic","Shlomo","S-Margalot","S-Meir","S-Meir-Out","S-Mirym","S-Mirym-M","Snapir","SnapirBlack","S-Rashe","S-Rogel","S-Roglin-Out","S-Round","S-Round1","S-SAfer","S-SAfer-Out","S-Script","S-Scripty","S-SfaradN","S-Sfard","S-SimCha","S-SimCha-Out","S-Stam","S-Stam-Out","S-Vered","S-Vilna-New","S-Wilna","S-wilna kaved","S-Wilna-Con","S-Wilna-Kaved","S-Wilna-Out","Taamimn","Tarbut","Tefila","Tefile New","Tehila","TehilaMedium","Teva","Toledo","toledoinline","Touring","Typograph","TypographBlack","Tzeva Tari","Tznobar","Vilna","Vilna bold","Vilna Bold New","Vilna Bold Newest","Vilna ex Bold","Vilna Light","Vilna New","VILNA NIKUD","Vlina1b","Wolf 1side","Wolf 2side","Wolf 3side","wolf center","X-Aharoni","X-aharoni2 sml","X-aharonil","X-Akron","X-akron-small","X-Ashcnz Bold","X-Ashcnz Normal","X-asirit","X-asirit3","X-asirit3-bold","X-asirit4","X-asirit5 notag","X-asirit5 tagim","X-asirit-bold","X-asirit-tnoim","X-blue","X-cahna bold","X-cahna normal","X-cana light","X-chaim bld","X-chaim nor","X-david - bold","X-david reg","X-dolor","X-dor","X-dor bold","X-frankrul bold","X-frankrul reg","X-hadasa - bold","X-hadasa - reg","X-hadasa2 - reg","X-hadasa2 bld","X-heb2 bold","X-heb2 reg","X-hebfine","X-Hebrew Hand1","X-hebrew hand12","X-hebrew hand13","X-hebrew hand2","X-hebrew hand3","X-hebrew hand4","X-hebrew hand5","X-hebrew hand6","X-hebrew hand7l","X-hebrew hand7n","X-hebrew hand8l","X-hebrew hand8n","X-hebrew hand8ot","X-hebrew hand9","X-hebtik","X-hebtin","X-Holoyoke","X-hvenzi bold","X-hvenzi lite","X-hvenzi Normal","X-koren","X-koren bold","X-Kulmus Bold","X-Kulmus Normal","X-limon","X-MAmar","X-MAmar Bold","X-Mant-mis","X-Mant-mis Bold","X-Mantova Bold","X-MantovaN1","X-Mantovd Deco","X-MArbel Bold","X-MArbel Normal","X-Margaliyot Bold","X-Margaliyot Normal","X-Mayim","X-Meir","X-Meir Outline","X-Miryamx Bold","X-narkis bold","X-narkis reg","X-Nast - Bold","X-nast - condenst","X-nast lite","X-nast normal","X-neir bold","X-neir light","X-nuchem","X-nuchem bold","X-nuchem hulel","X-nuchem2 normal","X-Pasim Bold","X-Pasim Normal","X-Prat Bold","X-Prat Normal","X-Pratl Light","X-rosh","X-roshi old","X-roshold","X-safard","X-sapir","X-shmeil","X-shmiel","X-Shoken Normal","Yiddishkeit AlefAlefAlef"];
+const SAMPLE={font:'1',cfh:'EFT_Devash',cfc:'BA Casablanca',cfb:'EFT_Devash',cfs:'OskarRegular.eb',cbold:true,
+  day:"יום ה' פרשת ויגש",
+  intro:'נתנדב ע"י ידידינו הרבני הנכבד',
+  dpre:'הרה"ח ר\'', dname:'אהרן יוסף הכהן לאנדא', dsuf:'שליט"א',
+  sons:"ובניו החשובים שיחי'",
+  lpre:'לעילוי נשמת אביו הרה"ח ר\'', lname:'דוב', lbr:'ב"ר', lfather:'שמעון מאיר הכהן', lsuf:'ע"ה',
+  ldesc:'מחשובי תלמידי רביה"ק זי"ע בעיר סאטמאר ופה בברוקלין',
+  lyz:"יארצייט חל ביום ה' ויגש, ז' טבת, נא להזכיר קודם התפלה והלימוד, ת. נ. צ. ב. ה.",
+  simcha:'וגם לרבות לרגל השמחה במעונו בנישואי נכדו למזל טוב בשטומ"צ\nהחתן בן בנו מוה"ר *בנציון* שיחי\', שיתקיים ברצו"ה ביום ה\' ויגש בשטומ"צ\nויהא רעוא מן קדם שהזיווג יעלה יפה בקשר של קיימא ובנין עדי עד אמן.',
+  bracha:'זכות מרן רביה"ק זי"ע וזכות החזקת התורה בטהרה\nיעמוד לו ולזרעו להתברך בבני חיי ומזוני וכל מילי דמיטב, אמן'
+};
+const BLANK={...SAMPLE,day:"",dname:"",sons:"",lname:"",lfather:"",ldesc:"",lyz:"",simcha:""};
+const KEY='tzetl-nedavas-yom-v1';
+const ids=Object.keys(SAMPLE);
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>esc(s).replace(/\*(.+?)\*/g,'<b>$1</b>');
+const lines=s=>s.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>'<div class="line">'+fmt(x)+'</div>').join('');
+
+// corner ornament, drawn once
+const corner='<svg viewBox="0 0 40 40" fill="none" stroke="#000" stroke-width="2"><path d="M2 38V8a6 6 0 0 1 6-6h30"/><path d="M8 38V14a6 6 0 0 1 6-6h24" stroke-width="1"/><circle cx="16" cy="16" r="3" fill="#000" stroke="none"/></svg>';
+document.querySelectorAll('.k').forEach(k=>k.innerHTML=corner);
+
+$('font').innerHTML=FONTS.map((f,i)=>'<option value="'+i+'">'+esc(f.n)+'</option>').join('');
+function load(){
+  let d=SAMPLE;
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s)d={...SAMPLE,...s}}catch(e){}
+  fill(d);
+}
+function fill(d){ids.forEach(i=>{const e=$(i);if(e.type==='checkbox')e.checked=!!d[i];else e.value=d[i]??''});render()}
+function data(){const d={};ids.forEach(i=>{const e=$(i);d[i]=e.type==='checkbox'?e.checked:e.value});return d}
+
+function render(){
+  const d=data();
+  let F=FONTS[+d.font]||FONTS[0];const sh=document.querySelector('.sheet');
+  const cust=!!F.custom;$('custom').classList.toggle('hide',!cust);
+  if(cust){const q=n=>'"'+String(n).replace(/["\\]/g,'')+'","Frank Ruhl Libre",serif';F={fh:q(d.cfh),fc:q(d.cfc),fb:q(d.cfb),fs:q(d.cfs),wh:d.cbold?700:400};slots()}
+  ['fh','fc','fb','fs','wh'].forEach(k=>sh.style.setProperty('--'+k,F[k]));
+  try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}
+  const t=(id,html,show)=>{$(id).innerHTML=html;$(id).classList.toggle('hide',!show)};
+  $('o-day').innerHTML=fmt(d.day);$('o-day-box').classList.toggle('hide',!d.day.trim());
+  t('o-intro',fmt(d.intro),d.intro.trim());
+  t('o-donor',(d.dpre?fmt(d.dpre)+' ':'')+'<b>'+fmt(d.dname)+'</b>'+(d.dsuf?' '+fmt(d.dsuf):''),d.dname.trim());
+  t('o-sons',fmt(d.sons),d.sons.trim());
+  const hasLn=d.lname.trim();
+  $('o-ln').classList.toggle('hide',!hasLn);
+  t('o-lp',fmt(d.lpre),d.lpre.trim());
+  $('o-la').innerHTML='<b>'+fmt(d.lname)+'</b>'+(d.lfather.trim()?' '+fmt(d.lbr)+' <b>'+fmt(d.lfather)+'</b>':'')+' '+fmt(d.lsuf);
+  t('o-ld',fmt(d.ldesc),d.ldesc.trim());
+  t('o-ly',fmt(d.lyz),d.lyz.trim());
+  $('o-orn').classList.toggle('hide',!(d.lyz.trim()));
+  t('o-simcha',lines(d.simcha),d.simcha.trim());
+  $('o-orn2').classList.toggle('hide',!(d.simcha.trim()&&d.bracha.trim()));
+  t('o-bracha',lines(d.bracha),d.bracha.trim());
+  fit();
+}
+
+// shrink text until everything fits on the page
+function fit(){
+  const el=$('inner');
+  let size=16;el.style.fontSize=size+'px';
+  const over=()=>{
+    if(el.scrollHeight>el.clientHeight+1)return true;
+    for(const l of el.querySelectorAll('.line'))if(l.scrollWidth>el.clientWidth-20)return true;
+    return false;
+  };
+  while(over()&&size>6){size-=.25;el.style.fontSize=size+'px'}
+}
+
+// scale the preview to the space on screen
+function scale(){
+  const st=$('stage'),w=$('wrap');
+  const s=Math.min(1,st.clientWidth/w.offsetWidth);
+  w.style.transform='scale('+s+')';
+  st.style.height=(w.offsetHeight*s)+'px';
+}
+const ro=new ResizeObserver(scale);ro.observe($('stage'));
+
+$('f').addEventListener('input',render);
+// On the claude.ai link the page can't open the print dialog itself,
+// so it saves a ready-to-print file that opens the print dialog by itself.
+let dl=null;
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(x=>dl=x).catch(()=>{});
+function printFile(){
+  const css=document.querySelector('style').textContent;
+  const sheet=document.querySelector('.sheet').outerHTML;
+  return '<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>צעטל</title>'+
+    '<link href="https://fonts.googleapis.com/css2?family=Bellefair&family=David+Libre:wght@400;700&family=Frank+Ruhl+Libre:wght@400;700;900&family=Heebo:wght@400;700;900&family=Noto+Rashi+Hebrew:wght@400;700&family=Noto+Serif+Hebrew:wght@400;700;900&family=Secular+One&family=Suez+One&display=swap" rel="stylesheet">'+
+    '<style>'+css+'body{background:#fff}.sheet{box-shadow:none;margin:auto}</style></head><body>'+sheet+
+    '<scr'+'ipt>addEventListener("load",()=>setTimeout(()=>print(),400))</scr'+'ipt></body></html>';
+}
+$('print').addEventListener('click',async()=>{
+  const msg=$('msg');msg.textContent='';
+  if(dl){
+    try{
+      const name='צעטל '+($('day').value.trim()||'נדבה').replace(/[\\/:*?"<>|]/g,'')+'.html';
+      await dl.save({filename:name,data:new Blob([printFile()],{type:'text/html'})});
+      msg.textContent='דער פייל איז אראפגעלאדן. עפנט אים, און דאס דרוק-פענסטער עפנט זיך פון זיך אליין.';
+    }catch(e){msg.textContent='עס האט נישט געקלאפט אראפצולאדן. פרובירט נאכאמאל.'}
+  }else{
+    try{window.print()}catch(e){}
+    if(window.claude)msg.textContent='אויב עס האט זיך נישט געעפנט קיין דרוק-פענסטער, עפנט דעם צעטל-פייל אויף אייער קאמפיוטער און דרוקט פון דארט.';
+  }
+});
+$('clear').addEventListener('click',()=>{fill({...BLANK,font:$('font').value});$('day').focus()});
+$('sample').addEventListener('click',()=>fill({...SAMPLE,font:$('font').value}));
+if(document.fonts)document.fonts.ready.then(fit);
+$('font').addEventListener('change',()=>{render();if(document.fonts)document.fonts.ready.then(fit)});
+// ---- font gallery: only fonts installed on this computer ----
+const SLOTS=[['cfh','נעמען און באנער'],['cfc','נדבן שורות'],['cfb','לעילוי נשמת און ברכה'],['cfs','שמחה']];
+let slot='cfh';
+function slots(){
+  $('slots').innerHTML='';
+  for(const [id,lab] of SLOTS){
+    const b=document.createElement('button');b.type='button';b.className=id===slot?'on':'';
+    const t=document.createElement('b');t.textContent=lab;const n=document.createElement('span');n.textContent=$(id).value;n.style.fontFamily='"'+$(id).value+'"';
+    b.append(t,n);b.onclick=()=>{slot=id;slots();mark()};$('slots').append(b);
+  }
+}
+const cv=document.createElement('canvas').getContext('2d');
+const W=fam=>{cv.font='40px '+fam;return cv.measureText('אבגדהוזחטיכלמנסעפצקרשת שלום').width};
+const base=[W('monospace'),W('serif'),W('sans-serif')];
+const have=n=>{const q='"'+n+'"';return !(W(q+',monospace')===base[0]&&W(q+',serif')===base[1]&&W(q+',sans-serif')===base[2])};
+let avail=null;
+function gallery(){
+  if(!avail)avail=LOCAL.filter(have);
+  const q=$('fq').value.trim().toLowerCase();
+  const list=avail.filter(n=>n.toLowerCase().includes(q));
+  $('gcount').textContent=avail.length?list.length+' שריפטן':'אויף דעם קאמפיוטער זענען נישטא קיין פון די שריפטן. קלויבט א שריפט פון דער ליסטע אויבן.';
+  const g=$('gal');g.innerHTML='';
+  for(const n of list){
+    const b=document.createElement('button');b.type='button';b.dataset.n=n;
+    const s=document.createElement('span');s.className='s';s.textContent=$('dname').value.trim()||'אהרן יוסף הכהן';s.style.fontFamily='"'+n+'"';
+    const m=document.createElement('small');m.textContent=n;b.append(s,m);
+    b.onclick=()=>{$(slot).value=n;render()};g.append(b);
+  }
+  mark();
+}
+function mark(){const v=$(slot).value;for(const b of $('gal').children)b.classList.toggle('on',b.dataset.n===v)}
+$('fq').addEventListener('input',e=>{e.stopPropagation();gallery()});
+$('font').addEventListener('change',()=>{if(FONTS[+$('font').value].custom)gallery()});
+load();
+if(FONTS[+$('font').value].custom)gallery();
+}
+</script>
+</body>
+</html>

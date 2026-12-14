@@ -559,22 +559,31 @@ function render() {
   impInfo();
   const sb = document.querySelector('nav [data-v=settings]'); if (sb) sb.style.display = isAdmin() ? '' : 'none';
   if (view === 'settings' && !isAdmin()) view = 'home';
-  if (AREA === 'tu' && (view === 'home' || (!TU_VIEWS.includes(view) && !['todo', 'settings', 'col', 'calling', 'done', 'smsc'].includes(view)))) view = 'thome';
+  if (AREA === 'tu' && (view === 'home' || (!TU_VIEWS.includes(view) && !['todo', 'settings', 'col', 'calling', 'done', 'smsc', 'tzetl'].includes(view)))) view = 'thome';
   if (AREA === 'fund' && TU_VIEWS.includes(view)) view = 'home';
   if (!canView(view)) view = AREA === 'tu' ? 'thome' : 'home';
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.v === view && (!x.dataset.a || x.dataset.a === AREA)));
   if (!JD) { vWelcome(); return; }
   counts();
-  ({ home: vHome, done: vDone, col: vCol, calling: vCalling, thome: vTuHome, tubill: vTuBill, tustmt: vTuStmt, tuition: vTuition, rcpt: vRcpt, jrep: vJrep, todo: vTodo, fund: vFund, exp: vExp, smsc: vSmsc, shuls: vShuls, today: vToday, pledges: vPledges, accounts: vAccounts, reports: vReports, settings: vSettings }[view] || vHome)();
+  ({ home: vHome, done: vDone, col: vCol, calling: vCalling, thome: vTuHome, tubill: vTuBill, tustmt: vTuStmt, tuition: vTuition, rcpt: vRcpt, jrep: vJrep, todo: vTodo, fund: vFund, exp: vExp, smsc: vSmsc, tzetl: vTzetl, shuls: vShuls, today: vToday, pledges: vPledges, accounts: vAccounts, reports: vReports, settings: vSettings }[view] || vHome)();
   applyPerms();
   colNav();
   initDateFields($('#main'));   // date boxes on a page (e.g. "רוף צוריק אום" in Calling mode), not only in windows
   notifyCheck();
 }
+// ---------- 🖨️ פרנס פאוסטער (v2.45, owner): the sponsor-of-the-day sign, tzetl.html, inside the app ----------
+// The page is the owner's own stand-alone file; it keeps its fields in localStorage 'tzetl-nedavas-yom-v1'.
+// The iframe is made once: polls re-render every 15 s and must not wipe what is being typed.
+function vTzetl() {
+  if ($('#tzf') && $('#main').contains($('#tzf'))) return;
+  $('#main').innerHTML = `<div class="row"><h2>🖨️ פרנס פאוסטער</h2><div class="spacer"></div><a class="btn ghost" href="tzetl.html?${APPV()}" target="_blank" rel="noopener">↗ Open in new tab</a></div>
+    <iframe id="tzf" src="tzetl.html?${APPV()}" title="פרנס פאוסטער" style="width:100%;height:calc(100vh - var(--hdr, 60px) - 110px);min-height:600px;border:1px solid #d6d4ce;border-radius:10px;background:#f2f1ee"></iframe>`;
+}
+const APPV = () => (document.querySelector('meta[name=app-version]') || {}).content || '';
 // ---------- which main sections each user may open (team.perms; null = everything; admins always everything) ----------
 const SECTIONS = [['accounts', '👥 אלע אקאונטס'], ['rcpt', '🧾 רעסיטס/סטעיטמענטס'], ['todo', '🗂️ אפיס ארבעט'], ['fund', '💵 פאנדרעיזינג חשבונות'], ['shuls', '🕍 שולן'], ['today', '📋 היינט צו בעטן'], ['pledges', '📞 פלעדזשעס'], ['reports', '📊 באריכטן'], ['jrep', '📑 רופארטס'], ['col', '📞 פאנדרעיזינג קאלעקשען'], ['tuition', '🎓 שכר לימוד (גאנצער טייל)']];
 const myPerms = () => { const t = TEAM.find(a => a.email.toLowerCase() === myEmail.toLowerCase()); return t && !t.is_admin && Array.isArray(t.perms) ? t.perms : null; };
-const canView = v => { if (v === 'smsc') return isAdmin(); if (v === 'calling') v = 'col'; if (v === 'exp') v = 'fund'; if (TU_VIEWS.includes(v) || (AREA === 'tu' && v === 'col')) v = 'tuition'; return v === 'home' || v === 'settings' || v === 'done' || !myPerms() || myPerms().includes(v); };
+const canView = v => { if (v === 'smsc') return isAdmin(); if (v === 'calling') v = 'col'; if (v === 'exp') v = 'fund'; if (TU_VIEWS.includes(v) || (AREA === 'tu' && v === 'col')) v = 'tuition'; return v === 'home' || v === 'settings' || v === 'done' || v === 'tzetl' || !myPerms() || myPerms().includes(v); };
 const canFund = () => !myPerms() || myPerms().some(v => v !== 'tuition');
 function applyPerms() {
   document.querySelectorAll('nav [data-v]').forEach(b => { if (b.dataset.v !== 'settings') b.style.display = canView(b.dataset.v) && (!b.dataset.a || b.dataset.a === AREA) ? '' : 'none'; });
