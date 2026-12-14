@@ -294,9 +294,10 @@ function stNeedOk(c) {
 }
 function stRows() {
   if (!ui.st) ui.st = { camp: '', need: '', due: 'now', min: 0, hide: true, sel: {} };
-  const out = [];
+  const out = [], V = qVars(ui.st.q || '');
   IDX.pl.forEach((g, c) => {
     if (!IDX.by.has(c) || !stNeedOk(c) || (!ui.st.cov && stPayM(c))) return;
+    if (V.length && !qHit(V, IDX.by.get(c)._s || '')) return; // v2.44 (owner): search box
     const L = stLines(c), bal = L.reduce((s, x) => s + x[5], 0);
     if (bal > 0.009 && bal >= (+ui.st.min || 0) && (!ui.st.hide || !stSentNow(c))) out.push({ c, a: IDX.by.get(c), L, bal });
   });
@@ -319,7 +320,8 @@ function vStmt() {
    <label class="f">וועלכע<select onchange="ui.st.due=this.value;ui.st.sel={};vStmt()"><option value="now" ${st.due === 'now' ? 'selected' : ''}>וואס איז שוין פעליג (ביז סוף חודש)</option><option value="all" ${st.due === 'all' ? 'selected' : ''}>אלע אפענע, אויך שפעטערדיגע</option></select></label>
    <label class="f">מינימום באלאנס $<input type="number" value="${esc(st.min || '')}" style="width:110px" onchange="ui.st.min=+this.value||0;ui.st.sel={};vStmt()"></label>
    <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${st.hide ? 'checked' : ''} onchange="ui.st.hide=this.checked;vStmt()"> באהאלט וואס איז שוין געשיקט דעם חודש</label>
-   <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${st.cov ? 'checked' : ''} onchange="ui.st.cov=this.checked;ui.st.sel={};vStmt()"> 💳 אויך מיט Credit card / Held checks</label></div></div>
+   <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${st.cov ? 'checked' : ''} onchange="ui.st.cov=this.checked;ui.st.sel={};vStmt()"> 💳 אויך מיט Credit card / Held checks</label></div>
+   <div class="row" style="margin:10px 0 0"><input id="stq" type="search" placeholder="🔍 Search… (name / phone / #account)" value="${esc(st.q || '')}" style="flex:1;max-width:420px">${st.q ? `<button class="btn ghost sm" onclick="ui.st.q='';ui.st.sel={};vStmt()">✕ Clear</button>` : ''}</div></div>
   <div class="row"><b>${sel.length} סטעיטמענטס אויסגעקליבן · ${money(tot)}</b><div class="spacer"></div>
    <button class="btn ghost sm" onclick="stAll(true)">Select all</button><button class="btn ghost sm" onclick="stAll(false)">None</button>
    <button class="btn gold" ${sel.length ? '' : 'disabled'} onclick="stPrint()">🖨️ Print ${sel.length} statements</button></div>
@@ -329,8 +331,11 @@ function vStmt() {
    <td style="font-size:13px">${r.a.a ? `<span class="ltr">${esc(r.a.a)}</span>` : '<span class="tag late">⚠️ קיין אדרעס</span>'}</td>
    <td style="font-size:12.5px">${r.L.slice(0, 3).map(x => `${esc(JD.campaigns[x[6]] || x[7] || '')}: <b class="num">${money(x[5])}</b>`).join('<br>')}${r.L.length > 3 ? '<br>…' : ''}</td>
    <td class="num bal">${money(r.bal)}</td><td style="font-size:13px">${stSent(r.c) ? `<span class="tag ${stSentNow(r.c) ? 'ok' : ''}" title="${stSentNow(r.c) ? 'דעם חודש' : 'א פריערדיגער חודש'}">✓ ${fmtD(stSent(r.c))}</span>` : ''}</td>
-   <td><button class="btn ghost sm" title="קוק אן" onclick="stPreview(${i})">👁</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">קיינער מיט אן אפענעם באלאנס</td></tr>'}
+   <td><button class="btn ghost sm" title="קוק אן" onclick="stPreview(${i})">👁</button></td></tr>`).join('') || `<tr><td colspan="7" class="empty">${st.q ? 'קיינער געפונען' + (st.hide ? ' (אפשר שוין געשיקט דעם חודש – נעמט אראפ "באהאלט וואס איז שוין געשיקט")' : '') : 'קיינער מיט אן אפענעם באלאנס'}</td></tr>`}
   </tbody></table>`;
+  const qi = $('#stq');
+  if (st._focus) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); st._focus = false; }
+  let tm; qi.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { st.q = qi.value; st.sel = {}; st._focus = true; vStmt(); }, 300); };
 }
 function stAll(v) { stRows().forEach(r => { ui.st.sel[r.c] = v; }); vStmt(); }
 // Letterhead (the owner's Word template "BW", letterhead.jpg) behind every statement page – fundraising and tuition.
