@@ -355,7 +355,7 @@ function vCalling() {
     <div class="cmmain">
      <div class="cmcard">
       <div class="cmtags">${r.f ? tuStChip(r.f, false) : ''}<span class="tag gray acode">JLS #${code}</span>${s.hold ? '<span class="tag purple">⏸ On hold</span>' : ''}${s.cb ? `<span class="tag orange">🔁 ${fmtD(s.cb)}</span>` : ''}${typeof tagsOf === 'function' ? tagsOf(code).map(x => `<span class="tag custom">${esc(x)}</span>`).join('') : ''}</div>
-      <div class="cmtop"><div><div class="cmname cmlink" title="Open account" onclick="${r.f || AREA === 'tu' ? `tuOpen(${code})` : `openAcct(${code})`}">${esc(a.h || a.n)}</div><div class="cmeng">${esc(a.h ? a.n : '')}</div><div class="cmaddr">📍 <span class="ltr">${esc(a.a || '—')}</span></div>${whoLine(code, 1).replace('cmqa', 'cmqa cmkin')}
+      <div class="cmtop"><div><div class="cmname cmlink" title="Open account" onclick="${r.f || AREA === 'tu' ? `tuOpen(${code})` : `openAcct(${code})`}">${esc(a.h || a.n)}</div><div class="cmeng">${esc(a.h ? a.n : '')}</div><div class="cmaddr">📍 ${mapA(a.a)}</div>${whoLine(code, 1).replace('cmqa', 'cmqa cmkin')}
         <div class="cmaddr">לעצטע באצאלונג: ${last ? fmtD(last) : '—'}${r.f && r.f.st && r.f.st.mo != null ? ` (לפני ${r.f.st.mo} חדשים)` : ''}</div></div>
        <div class="cmbal">${isJr && !(r.amt > 0.009) ? `<small>לעצטע נדבה</small><b style="color:#9fe0b4">${money((IDX.yg.get(code) || {}).lastAmt || 0)}</b><small>YG ס"ה ${money((IDX.yg.get(code) || {}).total || 0)}</small>` : `<small>${r.f ? 'שולדיג יעצט' : 'פעליג'}</small><b>${money(r.amt)}</b>`}${r.bal > r.amt + 0.5 ? `<small>${money(r.bal)} באלאנס</small>` : ''}</div></div>
       <div class="cmphones">${a.ph.slice(0, 4).map(p => { const d = callNum(p[1]); return `<a class="cmcall" href="tel:+${d}" data-n="${d}" onclick="return dial(this,${code})">📞 ${esc(p[0] || 'Phone')}<br><b dir="ltr" class="phn">${esc(p[1])}</b></a>`; }).join('') || '<span class="dim">קיין טעלעפאן</span>'}</div>
@@ -363,14 +363,14 @@ function vCalling() {
      <div class="cmpin" onclick="colPin(${code})">📌 ${s.pin ? `<b>${esc(s.pin)}</b>` : '<span class="dim">Pin א נאטיץ וואס אלע זען, למשל "באצאלט צוויי מאל א יאר: אדר און תשרי"</span>'}</div>
      ${info}
      <div class="cmout">${COL_OUT.map(([k, l]) => `<button class="chip big ${ui.cmOut === k ? 'on' : ''}" onclick="ui.cmOut='${k}';document.querySelectorAll('.cmout .chip').forEach(b=>b.classList.toggle('on',b===this))">${l}</button>`).join('')}</div>
-     <div class="grid2" style="margin-top:8px"><label class="f" style="grid-column:1/-1">נאטיץ<textarea id="cmnote" rows="2" placeholder="וואס האט ער געזאגט?"></textarea></label>
+     <div class="grid2" style="margin-top:8px"><label class="f" style="grid-column:1/-1">נאטיץ<textarea id="cmnote" rows="2" placeholder="וואס האט ער געזאגט?"></textarea></label><div style="grid-column:1/-1">${micBar('cmnote', code)}</div>
       <label class="f">🔁 רוף צוריק אום${dateField('cmcb', '', { clear: true })}</label>
       <label style="display:flex;gap:8px;align-items:center;font-size:14px;align-self:end"><input type="checkbox" id="cmhold" ${s.hold ? 'checked' : ''}> ⏸ On hold</label>
       <label class="f" style="grid-column:1/-1">🗂️ שיק צו אפיס ארבעט (ליידיג = נישט)<input id="cmtask" placeholder="למשל: שיקן א רעסיט, רופן צוריק די ווייב…"></label>
       <div class="f"><span>פאר וועמען (מען קען קלייבן אפאר)</span>${whoPick('cmtwho', [me])}</div>
       <label class="f">ביז ווען${dateField('cmtdue', todayS())}</label></div>
      <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" onclick="ui.cm.i++;vCalling()">Skip</button><button class="btn gold" onclick="colSave(${code})">✓ Save & next</button></div>
-     <h3 style="margin-top:16px">📝 נאטיצן</h3>${hist.map(h => `<div class="cmh">💬 ${esc(h.text)} <small class="dim">– ${userChip(h.by || '')} · ${fmtD((h.at || '').slice(0, 10))}${h.edAt ? ' (טוישט)' : ''}</small>${histBtns(h._id, 'closeM();render()')}</div>`).join('') || '<p class="dim">—</p>'}
+     <h3 style="margin-top:16px">📝 נאטיצן</h3>${hist.map(h => `<div class="cmh">💬 ${esc(h.text)}${voiceTag(h)} <small class="dim">– ${userChip(h.by || '')} · ${fmtD((h.at || '').slice(0, 10))}${h.edAt ? ' (טוישט)' : ''}</small>${histBtns(h._id, 'closeM();render()')}</div>`).join('') || '<p class="dim">—</p>'}
     </div>
     <div class="cmside"><div class="cmsh">UP NEXT <span class="cnt blue">${codes.length}</span></div>
      ${codes.map((c, j) => { const rr = map.get(c) || { amt: 0 }, aa = IDX.by.get(c) || {}, dn = (colSt(c).outAt || '').slice(0, 10) === t; return `<div class="cmli${j === cm.i ? ' on' : ''}${dn ? ' done' : ''}" onclick="ui.cm.i=${j};vCalling()"><span>${j + 1}</span><b>${esc(aa.h || aa.n || '#' + c)}</b><i>${money(isJr && !(rr.amt > 0.009) ? (IDX.yg.get(c) || {}).total || 0 : rr.amt)}</i></div>`; }).join('')}
@@ -508,7 +508,7 @@ function bulkWho(k, who) {
   return bulkEmit(C.map(c => ({ k: 'acct', eid: String(c), p: f === 'assigned' ? asgP(who ? [who] : []) : { [f]: who } })), C.length + ' – ' + (who || 'נישט צוגעטיילט'));
 }
 function bulkNoteForm(k) {
-  modal(`<h2>📝 נאטיץ פאר ${selSet(k).size} אקאונטס</h2><label class="f">די נאטיץ<textarea id="bkn" rows="3"></textarea></label>
+  modal(`<h2>📝 נאטיץ פאר ${selSet(k).size} אקאונטס</h2><label class="f">די נאטיץ<textarea id="bkn" rows="3"></textarea></label>${micBar('bkn')}
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="bulkNote('${k}')">Save</button></div>`, 'narrow');
   setTimeout(() => $('#bkn').focus(), 50);
 }

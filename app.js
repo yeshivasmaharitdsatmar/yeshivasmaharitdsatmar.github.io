@@ -2,6 +2,8 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// every address opens Google Maps in a new tab (v2.46, owner)
+const mapA = (addr, none = '—') => { const s = String(addr || '').trim(); return s ? `<a class="ltr maplnk" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(s)}" target="_blank" rel="noopener" title="Open in Google Maps" onclick="event.stopPropagation()">${esc(s)}</a>` : none; };
 const money = n => { const v = Math.round(Number(n || 0) * 100) / 100, c = Math.round(Math.abs(v) * 100) % 100 !== 0; return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: c ? 2 : 0, maximumFractionDigits: 2 }); };   // cents shown when there are any
 const pad = n => String(n).padStart(2, '0');
 const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -100,7 +102,7 @@ function histForm(id, back) {
   const h = S.hist[id]; if (!h) return;
   window._hback = back || 'closeM()';
   modal(`<h2>✏️ נאטיץ – ${esc(acctName(h.code))}</h2><p class="sub">${esc(h.by || '')} · ${fmtD((h.at || '').slice(0, 10))}${h.edAt ? ' · טוישט ' + fmtD(h.edAt.slice(0, 10)) + (h.edBy ? ' (' + esc(h.edBy) + ')' : '') : ''}</p>
-   <label class="f">נאטיץ<textarea id="hed" rows="4">${esc(h.text || '')}</textarea></label>
+   <label class="f">נאטיץ<textarea id="hed" rows="4">${esc(h.text || '')}</textarea></label>${micBar('hed')}${voiceTag(h)}
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn red" onclick="histDel('${id}')">Delete</button><div class="spacer"></div><button class="btn ghost" onclick="histBack()">Back</button><button class="btn" onclick="histSave('${id}')">Save</button></div>`, 'narrow');
   setTimeout(() => $('#hed').focus(), 50);
 }
@@ -210,7 +212,7 @@ const kinNm = c => { const a = IDX.by.get(c); return a ? (a.h || a.n) : ''; };
 function whoLine(c, noAddr) {
   c = +c; const a = IDX && IDX.by.get(c); if (!a) return '';
   const L = IDX.lk && IDX.lk.get(c), f = L && L.f[0] ? kinNm(L.f[0]) : '', fl = L && L.fl[0] ? kinNm(L.fl[0]) : '';
-  const parts = [!noAddr && a.a ? `📍 <span class="ltr">${esc(a.a)}</span>` : '', f ? `טאטע: ${esc(f)}` : '', fl ? `שווער: ${esc(fl)}` : ''].filter(Boolean);
+  const parts = [!noAddr && a.a ? `📍 ${mapA(a.a)}` : '', f ? `טאטע: ${esc(f)}` : '', fl ? `שווער: ${esc(fl)}` : ''].filter(Boolean);
   return parts.length ? `<div class="cmqa">${parts.join(' · ')}</div>` : '';
 }
 const acctName = c => { const a = IDX.by.get(c); return a ? (a.h || a.n || ('#' + c)) : '#' + c; };
@@ -426,12 +428,12 @@ const histOk = h => { const a = histArea(h); return AREA === 'tu' ? a !== 'fund'
 function lastNotes() { const m = new Map(); Object.values(S.hist).forEach(h => { if (!histOk(h)) return; const c = +h.code; if (!m.has(c) || (h.at || '') > (m.get(c).at || '')) m.set(c, h); }); return m; }
 function lastNoteHTML(code, br) {
   const h = code && window._ln ? window._ln.get(+code) : null; if (!h) return '';
-  return `${br ? '<br>' : ''}<span class="lnote" title="${esc(h.text)}">💬 ${esc(h.text.length > 70 ? h.text.slice(0, 70) + '…' : h.text)} <small>– ${esc(h.by || '')}, ${fmtD((h.at || '').slice(0, 10))}</small></span>`;
+  return `${br ? '<br>' : ''}<span class="lnote" title="${esc(h.text)}">💬 ${esc(h.text.length > 70 ? h.text.slice(0, 70) + '…' : h.text)} <small>– ${esc(h.by || '')}, ${fmtD((h.at || '').slice(0, 10))}</small></span>${voiceTag(h)}`;
 }
 function noteForm(code) {
   const a = IDX.by.get(+code), st = S.acct[code] || {};
   modal(`<h2>📝 נאטיץ: ${esc(a.h || a.n)}</h2><p class="sub">${a.ph.slice(0, 3).map(p => callBtn(p[1], code) + ' ' + esc(p[0] + ' ' + p[1])).join(' · ')}</p>
-   <label class="f">וואס האט ער געענטפערט?<textarea id="nn" rows="3"></textarea></label>
+   <label class="f">וואס האט ער געענטפערט?<textarea id="nn" rows="3"></textarea></label>${micBar('nn', code)}
    <div class="grid2" style="margin-top:10px"><div class="f"><span>ווער קאלט אים ווייטער (מען קען קלייבן אפאר)</span>${whoPick('nw', acctWhos(st))}</div>
    <label class="f">רימיינד ווידער (אפציאנאל)${dateField('nd', '', { clear: true })}</label></div>
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="saveNote(${+code})">Save</button></div>`, 'narrow');
@@ -684,7 +686,7 @@ function askForm(code) {
   <label class="f">סכום (אויב געגעבן/צוגעזאגט)<input id="amt" type="number" placeholder="$"></label>
   <label class="f">ווי אפט בעטן<select id="fq">${Object.entries(FREQ).map(([kk, v]) => `<option value="${kk}" ${kk === k.freq ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
   <label class="f">ווייטער בעטן${dateField('nx', '', { clear: true })}</label></div>
-  <label class="f" style="margin-top:10px">נאטיץ<textarea id="nt" rows="2"></textarea></label>
+  <label class="f" style="margin-top:10px">נאטיץ<textarea id="nt" rows="2"></textarea></label>${micBar('nt', code)}
   <p class="sub" style="margin-top:8px">💡 באצאלונגען זעלבסט פארשרייבט מען ווייטער אין JLS. דא איז נאר א נאטיץ.</p>
   <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="saveAsk(${code})">Save</button></div>`, 'narrow');
 }
@@ -810,7 +812,7 @@ function vAccounts() {
   <table class="acclist"><thead><tr><th>${selAllBox('acc')}</th><th>#</th><th>נאמען</th><th>טעלעפאן</th><th>אדרעס</th><th>YG סך הכל</th><th>לעצטע</th><th>באלאנס</th><th>ווייטער בעטן</th><th>שול</th><th>🏷️ Flag type</th></tr></thead><tbody>
   ${L.slice(0, ui.accN).map(a => { const g = IDX.yg.get(a.c), p = IDX.pl.get(a.c), k = ask(a.c), st = S.acct[a.c] || {}; return `<tr><td>${selBox('acc', a.c)}</td>
    <td class="num acode" style="color:var(--muted)">${a.c}</td><td><a class="name" onclick="openAcct(${a.c})">${esc(a.h || a.n)}</a> <button class="nbtn" title="📝 נאטיץ" onclick="noteForm(${a.c})">📝</button> ${a.x ? '<span class="tag gray">נישט אקטיוו</span>' : ''}<div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(a.c, 1)}</td>
-   <td class="num" style="font-size:13px">${a.ph[0] ? callBtn(a.ph[0][1], a.c) + ' ' + esc(a.ph[0][1]) : ''}</td><td style="font-size:13px"><span class="ltr">${esc(a.a)}</span></td>
+   <td class="num" style="font-size:13px">${a.ph[0] ? callBtn(a.ph[0][1], a.c) + ' ' + esc(a.ph[0][1]) : ''}</td><td style="font-size:13px">${mapA(a.a)}</td>
    <td class="num">${g ? money(g.total) : ''}</td><td class="num" style="font-size:13px">${g && g.last ? fmtD(g.last) : ''}</td>
    <td class="num ${p && p.open > 0.009 ? 'bal' : ''}">${p && p.open > 0.009 ? money(p.open) : ''}</td>
    <td style="font-size:13px">${k.next ? (k.next <= todayS() ? '<span class="tag late">היינט</span>' : fmtDual(k.next)) : ''}</td><td style="font-size:13px">${esc(shulName(st.shul))}</td><td style="font-size:12px">${tagChips(a.c)}</td></tr>`; }).join('') || '<tr><td colspan="11" class="empty">נישט געפונען</td></tr>'}
@@ -900,7 +902,7 @@ function openAcct(code) {
   const tabBody = {
     gen: `<div class="cols"><div class="box acb-blue"><div class="k">📞 טעלעפאן · 🏠 אדרעס</div>
    ${a.ph.map(x => `<div class="ph"><span>${esc(x[0] || 'טעלעפאן')}</span><span class="num"><span class="phn">${esc(x[1])}</span> ${callBtn(x[1], code)}</span></div>`).join('') || '<div class="sub">קיין טעלעפאן</div>'}
-   <div style="margin:8px 0 4px">🏠 <span class="ltr">${esc(a.a || '—')}</span></div>
+   <div style="margin:8px 0 4px">🏠 ${mapA(a.a)}</div>
    ${a.w || a.wh ? `<div style="margin:4px 0">👩 <b>${esc(a.wh || a.w)}</b> <span class="heb">${esc(a.wh ? a.w : '')}</span></div>` : ''}
    ${(a.em || []).map(e => `<div style="margin:4px 0">✉️ <span class="ltr">${esc(e)}</span></div>`).join('')}
    ${a.co ? `<div class="sub" style="margin-top:6px">${esc(a.co)}</div>` : ''}
@@ -912,7 +914,7 @@ function openAcct(code) {
    <label class="f" style="grid-column:1/-1">✉️ אימעיל<input id="aem" type="email" style="direction:ltr" value="${esc(emailOf(code))}" placeholder="${esc((a.em || [])[0] || 'name@example.com')}"></label>
    <div class="f"><span>אחראי (מען קען קלייבן אפאר)</span>${whoPick('aa', acctWhos(st))}</div>
    <label class="f">🕍 געטראפן אין שול${shulSel('ash', st.shul || '')}</label>
-   <label class="f" style="grid-column:1/-1">נאטיצן<textarea id="ao" rows="2">${esc(st.notes || '')}</textarea></label></div>
+   <label class="f" style="grid-column:1/-1">נאטיצן<textarea id="ao" rows="2">${esc(st.notes || '')}</textarea></label><div style="grid-column:1/-1">${micBar('ao')}</div></div>
    <div class="row" style="margin:8px 0 0;justify-content:flex-end"><button class="btn gold sm" onclick="askForm(${code})">✓ Asked</button><button class="btn sm" onclick="saveAcct(${code})">Save</button></div></div></div>
   <div style="margin-top:14px">${goalBox(code)}</div>`,
     lk: acctLinked(code),
@@ -922,7 +924,7 @@ function openAcct(code) {
      <tfoot><tr class="tot"><td colspan="3"><b>סך הכל (${p.list.length})</b></td><td class="num"><b>${money(plTot[0])}</b></td><td class="num"><b>${money(plTot[1])}</b></td><td class="num ${plTot[2] > 0.009 ? 'bal' : 'zero'}"><b>${money(plTot[2])}</b></td><td colspan="2"></td></tr></tfoot></table>` : '<div class="empty">קיין פלעדזשעס</div>',
     pay: chgBox(code) + acctFuture(code) + (g ? `<table class="actbl paytbl"><thead><tr><th>טאג</th><th>סכום</th><th>קאמפעין</th><th>סארט</th><th>טשעק</th><th>סאליסיטאר</th><th>נאטיץ</th><th>רעסיט</th></tr></thead><tbody>${g.list.map(x => `<tr><td class="num">${fmtD(x[2])}</td><td class="num">${money(x[3])}${x[9] ? ' <span class="tag late">ריפאנד</span>' : ''}</td><td>${esc(camp(x[6]))}</td><td>${esc(x[4])}</td><td class="num">${esc(x[5])}${x[10] && x[10].slice(0, 10) !== (x[2] || '').slice(0, 10) ? `<br><small class="dim">טשעק דעיט ${fmtD(x[10])}</small>` : ''}</td><td style="font-size:12px">${esc(x[7])}</td><td style="font-size:12px">${esc(x[8] || '')}</td><td>${x[9] ? '' : `<button class="btn ghost sm" title="פרינט א רעסיט פאר די באצאלונג" onclick="rcPrintPay('${esc(String(x[0]))}')">🖨️</button>${rcPrinted(x) ? ` <small class="dim">✓ ${fmtD(rcPrinted(x))}</small>` : ''}`}</td></tr>`).join('')}</tbody>
      <tfoot><tr class="tot"><td><b>סך הכל (${g.count})</b></td><td class="num"><b>${money(g.total)}</b></td><td colspan="6"></td></tr></tfoot></table>` : '<div class="empty">קיין באצאלונגען צו ' + esc(JD.companyName) + '</div>'),
-    hist: `<div class="row"><input id="hn" placeholder="שרייבט א נאטיץ..." style="flex:1"><button class="btn" onclick="addNote(${code})">Add</button></div><div class="hist">${hist.map(h => `<div><small>${fmtD(h.d)} · ${esc(h.by || '')} ${h.src === 'JLS' ? '<span class="tag gray">JLS</span>' : ''}${h.ed ? ' <span class="dim">(טוישט)</span>' : ''}${h.id ? histBtns(h.id, `openAcct(${code})`) : ''}</small><br>${esc(h.t)}</div>`).join('') || '<div class="sub">נאך קיין היסטאריע</div>'}</div>`,
+    hist: `<div class="row"><input id="hn" placeholder="שרייבט א נאטיץ..." style="flex:1"><button class="btn" onclick="addNote(${code})">Add</button></div>${micBar('hn', code, `acctTab='hist';openAcct(${code})`)}<div class="hist">${hist.map(h => `<div><small>${fmtD(h.d)} · ${esc(h.by || '')} ${h.src === 'JLS' ? '<span class="tag gray">JLS</span>' : ''}${h.ed ? ' <span class="dim">(טוישט)</span>' : ''}${h.id ? histBtns(h.id, `openAcct(${code})`) : ''}</small><br>${esc(h.t)}${h.id ? voiceTag(S.hist[h.id]) : ''}</div>`).join('') || '<div class="sub">נאך קיין היסטאריע</div>'}</div>`,
     all: led.length ? `<table class="actbl"><thead><tr><th>דאטום</th><th>סארט</th><th>קאמפעין</th><th>באשרייבונג</th><th class="num">פלעדזש</th><th class="num">באצאלט</th><th class="num">באלאנס</th></tr></thead><tbody>
     ${led.map(r => { const x = r.x; return r.k === 'c'
       ? `<tr style="${x[9] ? 'opacity:.55' : ''}"><td class="num">${fmtD(r.d)}</td><td>📝 Pledge</td><td>${esc(camp(x[6]))}</td><td style="font-size:12px">${esc(x[7])}${x[9] ? ' <span class="tag gray">Hold</span>' : ''}${x[8] ? ` <span class="dim">· ${esc(x[8])}</span>` : ''}</td><td class="num">${money(x[3])}</td><td></td><td class="num ${x[5] > 0.009 ? 'bal' : 'zero'}">${money(x[5])}</td></tr>`
@@ -941,7 +943,7 @@ function openAcct(code) {
   };
   const ph0 = a.ph[0];
   modal(`<div class="achead"><div class="acname"><h2>${esc(a.h || a.n)}${a.sf ? ` <small>${esc(a.sf)}</small>` : ''}</h2><div class="aceng">${esc(a.h ? a.n : '')}</div>
-    <div class="acquick">${ph0 ? `<span>📞 <span class="phn">${esc(ph0[1])}</span> ${callBtn(ph0[1], code)}</span>` : ''}${a.a ? `<span>📍 <span class="ltr">${esc(a.a)}</span></span>` : ''}${a.x ? '<span class="tag gray">נישט אקטיוו אין JLS</span>' : ''}</div>
+    <div class="acquick">${ph0 ? `<span>📞 <span class="phn">${esc(ph0[1])}</span> ${callBtn(ph0[1], code)}</span>` : ''}${a.a ? `<span>📍 ${mapA(a.a)}</span>` : ''}${a.x ? '<span class="tag gray">נישט אקטיוו אין JLS</span>' : ''}</div>
     ${tagsOf(code).length ? `<div class="acflags">${tagChips(code)}</div>` : ''}${crmPills(code) ? `<div class="acflags">${crmPills(code)}</div>` : ''}</div>
    <div class="acbtns"><span class="accode">#${code}</span><button class="btn gold sm" onclick="crmForm(${code})">⏰ Remind me</button><button class="btn gold sm" onclick="chgForm(${code})">💳 Charge</button><button class="btn ghost sm" onclick="acctMail(${code})">✉️ Email</button><button class="btn ghost sm" onclick="xlsAcct(${code})">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">✕</button></div></div>
   <div class="stats acstats">
@@ -1394,7 +1396,7 @@ async function checkUpdate() {
     if (!m || m[1] === APP_VER) return;
     _newVer = m[1];
   } catch (e) { return; }
-  const busy = $('#ov').classList.contains('on') || $('#busy').classList.contains('on') || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '') || Date.now() - _lastUse < 20000 || view === 'calling';
+  const busy = $('#ov').classList.contains('on') || $('#busy').classList.contains('on') || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '') || Date.now() - _lastUse < 20000 || view === 'calling' || window._micBusy || !!_mic.dict;
   if (!busy) { appReload(); return; }
   if (!$('#updBtn')) { const b = document.createElement('button'); b.id = 'updBtn'; b.className = 'btn gold'; b.onclick = appReload; b.textContent = '🔄 נייע ווערסיע – דריקט צו דערהיינטיגן'; document.body.appendChild(b); }
 }

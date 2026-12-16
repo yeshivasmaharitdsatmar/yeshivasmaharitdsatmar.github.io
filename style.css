@@ -529,3 +529,14 @@ tr.tot td{background:#f4f6fa;border-top:2px solid var(--navy)}
 .chgcard{margin-top:12px;padding:12px;border:1px solid #e3dccb;border-radius:10px;background:#fbf8f1}
 .chgerr{color:#c62828;font-size:13px;min-height:16px;margin-top:6px;display:block}
 label.chk{display:flex;align-items:center;gap:6px;font-size:13px;margin-top:8px}
+/* addresses → Google Maps (v2.46) */
+a.maplnk{color:inherit;text-decoration:underline dotted;text-underline-offset:2px;cursor:pointer}
+a.maplnk:hover{color:#1d5fbf;text-decoration:underline}
+/* 🎤 dictation + 🎙️ voice notes (v2.46) */
+.micbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 4px}
+.micbar .mic{padding:3px 10px;font-size:12.5px}
+.micbar .mic.on{background:#c62828;color:#fff;border-color:#c62828;animation:micp 1.2s ease-in-out infinite}
+.micbar .mici{font-size:12.5px;font-style:italic}
+@keyframes micp{0%,100%{box-shadow:0 0 0 0 rgba(198,40,40,.5)}50%{box-shadow:0 0 0 6px rgba(198,40,40,0)}}
+.vplay{padding:1px 8px;font-size:12px;margin-inline-start:6px}
+audio.vaudio{height:32px;vertical-align:middle;max-width:260px;margin-inline-start:6px}
