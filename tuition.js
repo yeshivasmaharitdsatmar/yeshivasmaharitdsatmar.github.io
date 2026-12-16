@@ -161,7 +161,7 @@ function tuLinkRow(c) {
   const ph = (a.ph || [])[0], isFam = tuCalc().L.some(x => x.code === c);
   return `<div class="lkrow">${isFam ? `<a class="name" onclick="tuFamily(${c})">${esc(a.h || a.n)}</a>` : `<b>${esc(a.h || a.n)}</b>`} <span class="heb dim">${esc(a.h ? a.n : '')}</span>
    <span class="num dim acode" style="font-size:12px">#${c}</span>${isFam ? ' <span class="tag blue">🎓</span>' : ''}
-   <div class="sub" style="margin:2px 0 0">${a.a ? `🏠 <span class="ltr">${esc(a.a)}</span>` : ''}${ph ? ` · <span class="phn">${esc(ph[1])}</span> ${callBtn(ph[1], c)}` : ''}</div></div>`;
+   <div class="sub" style="margin:2px 0 0">${a.a ? `🏠 ${mapA(a.a)}` : ''}${ph ? ` · <span class="phn">${esc(ph[1])}</span> ${callBtn(ph[1], c)}` : ''}</div></div>`;
 }
 function tuFamily(code) {
   code = +code;
@@ -198,7 +198,7 @@ function tuFamily(code) {
   const body = {
     gen: `<div class="cols"><div class="box acb-blue"><div class="k">📞 טעלעפאן · 🏠 אדרעס</div>
    ${(a.ph || []).map(x => `<div class="ph"><span>${esc(x[0] || 'טעלעפאן')}</span><span class="num"><span class="phn">${esc(x[1])}</span> ${callBtn(x[1], code)}</span></div>`).join('') || '<div class="sub">קיין טעלעפאן</div>'}
-   <div style="margin:8px 0 4px">🏠 <span class="ltr">${esc(a.a || '—')}</span></div>
+   <div style="margin:8px 0 4px">🏠 ${mapA(a.a)}</div>
    ${a.w || a.wh ? `<div style="margin:4px 0">👩 <b>${esc(a.wh || a.w)}</b> <span class="heb">${esc(a.wh ? a.w : '')}</span></div>` : ''}
    ${(a.em || []).map(e => `<div style="margin:4px 0">✉️ <span class="ltr">${esc(e)}</span></div>`).join('')}
    ${a.x ? '<span class="tag gray">נישט אקטיוו אין JLS</span>' : ''}</div>
@@ -221,7 +221,7 @@ function tuFamily(code) {
     pay: pay.length ? (ys = null, `<table class="actbl paytbl"><thead><tr><th>דאטום</th><th class="num">סכום</th><th>ווי</th><th>שעק #</th><th>Period</th><th>תלמיד</th><th>רעסיט #</th><th>נאטיץ</th></tr></thead><tbody>
     ${pay.map(p => { const y = tuSY(p[2]); const sep = y !== ys ? (ys = y, yrRow(y, 8)) : ''; return sep + `<tr style="${p[7] ? 'opacity:.5' : ''}"><td class="num">${fmtD(p[2])}</td><td class="num">${money(p[3])}${p[7] ? ` <span class="tag late">ריפאנד ${money(p[7])}</span>` : ''}</td><td>${esc(p[4])}</td><td class="num">${esc(p[5])}</td><td style="font-size:12px">${esc(p[8] || '')}</td><td style="font-size:13px">${esc(kidOf(p[9]))}</td><td class="num" style="font-size:12px">${esc(p[10] || '')}</td><td style="font-size:12px">${esc(p[6])}</td></tr>`; }).join('')}</tbody>
      <tfoot><tr class="tot"><td><b>סך הכל (${pay.length})</b></td><td class="num"><b>${money(Math.round(pay.reduce((s, p) => s + (+p[3] || 0) - (+p[7] || 0), 0) * 100) / 100)}</b></td><td colspan="6"></td></tr></tfoot></table>`) : '<div class="empty">קיין באצאלונגען</div>',
-    hist: `<div class="row"><input id="tuhn" placeholder="שרייבט א נאטיץ..." style="flex:1" onkeydown="if(event.key==='Enter')tuAddNote(${code})"><button class="btn" onclick="tuAddNote(${code})">Add</button></div><div class="hist">${hist.map(h => `<div><small>${fmtD((h.at || '').slice(0, 10))} · ${esc(h.by || '')}${h.edAt ? ' <span class="dim">(טוישט)</span>' : ''}${histBtns(h._id, `tuFamily(${code})`)}</small><br>${esc(h.text)}</div>`).join('') || '<div class="sub">נאך קיין נאטיצן</div>'}</div>`,
+    hist: `<div class="row"><input id="tuhn" placeholder="שרייבט א נאטיץ..." style="flex:1" onkeydown="if(event.key==='Enter')tuAddNote(${code})"><button class="btn" onclick="tuAddNote(${code})">Add</button></div>${micBar('tuhn', code, `tuTab='hist';tuFamily(${code})`)}<div class="hist">${hist.map(h => `<div><small>${fmtD((h.at || '').slice(0, 10))} · ${esc(h.by || '')}${h.edAt ? ' <span class="dim">(טוישט)</span>' : ''}${histBtns(h._id, `tuFamily(${code})`)}</small><br>${esc(h.text)}${voiceTag(h)}</div>`).join('') || '<div class="sub">נאך קיין נאטיצן</div>'}</div>`,
     all: led.length ? `<table class="actbl"><thead><tr><th>דאטום</th><th>סארט</th><th>באשרייבונג</th><th>קינד</th><th class="num">טשארדזש</th><th class="num">באצאלט</th><th class="num">באלאנס</th></tr></thead><tbody>
     ${led.map(r => { const x = r.x; return r.k === 'c'
       ? `<tr style="${x[7] ? 'opacity:.55' : ''}"><td class="num">${fmtD(r.d)}</td><td>🧾 Charge</td><td>${esc(x[6])}${x[7] ? ' <span class="tag gray">Hold</span>' : ''}</td><td style="font-size:13px">${esc(kidOf(x[10]))}</td><td class="num">${money(x[3])}</td><td></td><td class="num">${tuBal(r.bal)}</td></tr>`
@@ -238,7 +238,7 @@ function tuFamily(code) {
   };
   const ph0 = (a.ph || [])[0];
   modal(`<div class="achead"><div class="acname"><h2>🎓 ${esc(a.h || a.n)}${a.sf ? ` <small>${esc(a.sf)}</small>` : ''}</h2><div class="aceng">${esc(a.h ? a.n : '')}</div>
-    <div class="acquick">${ph0 ? `<span>📞 <span class="phn">${esc(ph0[1])}</span> ${callBtn(ph0[1], code)}</span>` : ''}${a.a ? `<span>📍 <span class="ltr">${esc(a.a)}</span></span>` : ''}${tuStChip(f, false)}</div>${crmPills(code) ? `<div class="acflags">${crmPills(code)}</div>` : ''}</div>
+    <div class="acquick">${ph0 ? `<span>📞 <span class="phn">${esc(ph0[1])}</span> ${callBtn(ph0[1], code)}</span>` : ''}${a.a ? `<span>📍 ${mapA(a.a)}</span>` : ''}${tuStChip(f, false)}</div>${crmPills(code) ? `<div class="acflags">${crmPills(code)}</div>` : ''}</div>
    <div class="acbtns"><span class="accode">#${code}</span><button class="btn gold sm" onclick="crmForm(${code})">⏰ Remind me</button><button class="btn ghost sm" onclick="tuStOpen([${code}],false)">📄 Statement</button><button class="btn ghost sm" onclick="tuMailForm(${code})">✉️ Email</button><button class="btn ghost sm" onclick="tuFamXls(${code})">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">✕</button></div></div>
   <div class="stats acstats">
    <div class="stat ${f.due > 0.5 ? 's-red' : 's-ok'}"><i>⏰</i><b>${tuStatN(f.due)}</b><span>שולדיג יעצט</span></div>
