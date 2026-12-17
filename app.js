@@ -582,6 +582,27 @@ function vTzetl() {
     <iframe id="tzf" src="tzetl.html?${APPV()}" title="פרנס פאוסטער" style="width:100%;height:calc(100vh - var(--hdr, 60px) - 110px);min-height:600px;border:1px solid #d6d4ce;border-radius:10px;background:#f2f1ee"></iframe>`;
 }
 const APPV = () => (document.querySelector('meta[name=app-version]') || {}).content || '';
+// 📠 Fax (v2.49, owner): tzetl.html (iframe) calls parent.tzFax / parent.tzFaxStatus – function declarations are
+// window properties, app.js's const sb is not. Edge Function "fax" sends through FAXAGE (secrets only there).
+async function fnCall(name, body) {
+  const { data, error } = await sb.functions.invoke(name, { body });
+  if (!error) return data;
+  let m = error.message || String(error);
+  try { const j = await error.context.json(); if (j && j.error) m = j.error === 'nologin' ? 'nologin' : j.error; } catch (e) { }
+  throw new Error(m);
+}
+async function tzFax(blob, to, name, filename) {
+  const path = 'fax/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.bin';
+  let up;
+  for (let k = 1; k <= 3; k++) {
+    up = await sb.storage.from('jls').upload(path, blob, { contentType: 'application/octet-stream', upsert: true });
+    if (!up.error) break;
+    if (k < 3) await new Promise(r => setTimeout(r, 1500 * k));
+  }
+  if (up.error) throw new Error('upload: ' + up.error.message);
+  return fnCall('fax', { action: 'send', to, name, path, filename });
+}
+async function tzFaxStatus(jobid) { return fnCall('fax', { action: 'status', jobid }); }
 // ---------- which main sections each user may open (team.perms; null = everything; admins always everything) ----------
 const SECTIONS = [['accounts', '👥 אלע אקאונטס'], ['rcpt', '🧾 רעסיטס/סטעיטמענטס'], ['todo', '🗂️ אפיס ארבעט'], ['fund', '💵 פאנדרעיזינג חשבונות'], ['shuls', '🕍 שולן'], ['today', '📋 היינט צו בעטן'], ['pledges', '📞 פלעדזשעס'], ['reports', '📊 באריכטן'], ['jrep', '📑 רופארטס'], ['col', '📞 פאנדרעיזינג קאלעקשען'], ['tuition', '🎓 שכר לימוד (גאנצער טייל)']];
 const myPerms = () => { const t = TEAM.find(a => a.email.toLowerCase() === myEmail.toLowerCase()); return t && !t.is_admin && Array.isArray(t.perms) ? t.perms : null; };
