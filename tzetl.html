@@ -75,6 +75,10 @@ button:focus-visible{outline:3px solid #888;outline-offset:2px}
 .simcha b{font-size:1.15em}
 .bracha{font:1.9em/1.3 var(--fb)}
 .hide{display:none!important}
+.signbox{width:100%;border:1px solid #c9c6bf;border-radius:8px;padding:8px 10px;font-size:14px;background:#f7f7f4}
+.sbtns{display:flex;gap:8px;margin-top:6px}
+.sbtns button{flex:1;padding:0 8px}
+#signPrev{display:block;width:100%;margin-top:8px;border:1px solid #d6d4ce;border-radius:4px}
 
 @page{size:letter landscape;margin:0}
 @media print{
@@ -145,6 +149,14 @@ button:focus-visible{outline:3px solid #888;outline-offset:2px}
     <button type="button" id="print">דרוקן</button>
     <button type="button" class="alt" id="clear">ליידיגע צעטל</button>
     <button type="button" class="alt" id="sample">ביישפיל</button>
+    <div class="signbox">
+      <b>פרנס סיין</b> – דער צעטל אויפ'ן גרינעם סיין, אין קעסטל "פרנס היום"
+      <div class="sbtns">
+        <button type="button" class="alt" id="signJpg">🖼️ בילד (JPG)</button>
+        <button type="button" class="alt" id="signPdf">📄 PDF</button>
+      </div>
+      <img id="signPrev" alt="פרנס סיין" class="hide">
+    </div>
     <div id="msg" role="status" style="width:100%;font-size:14px;color:#333"></div>
   </div>
 </form>
@@ -329,6 +341,62 @@ $('fq').addEventListener('input',e=>{e.stopPropagation();gallery()});
 $('font').addEventListener('change',()=>{if(FONTS[+$('font').value].custom)gallery()});
 load();
 if(FONTS[+$('font').value].custom)gallery();
+
+// ---- פרנס סיין: the sheet placed on the green sign (parnes-bg.jpg), saved as a light JPG or a PDF ----
+// Position of the white sheet in the "פרנס היום" box, as parts of the background picture (2136×3300).
+const SIGN={src:'parnes-bg.jpg',x:748/2136,y:2077/3300,w:644/2136};
+let libP=null;
+function libs(){
+  if(libP)return libP;
+  const add=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>no(new Error(u));document.head.append(e)});
+  return libP=Promise.all([add('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),add('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]).catch(e=>{libP=null;throw e});
+}
+const pic=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error(src));i.src=src});
+async function signCanvas(){
+  await libs();if(document.fonts)await document.fonts.ready;
+  const bg=await pic(SIGN.src),W=bg.naturalWidth,H=bg.naturalHeight;
+  const tw=Math.round(SIGN.w*W),th=Math.round(tw*8.5/11),tx=Math.round(SIGN.x*W),ty=Math.round(SIGN.y*H);
+  // a copy of the sheet off screen, without the on-screen scaling
+  const host=document.createElement('div');host.style.cssText='position:fixed;left:-30000px;top:0';
+  const sh=document.querySelector('.sheet').cloneNode(true);sh.style.boxShadow='none';host.append(sh);document.body.append(host);
+  let c;try{c=await html2canvas(sh,{scale:2,backgroundColor:'#ffffff',logging:false,useCORS:true})}finally{host.remove()}
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  x.drawImage(bg,0,0);
+  x.save();x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=W*.012;x.shadowOffsetX=W*.003;x.shadowOffsetY=W*.005;x.fillStyle='#fff';x.fillRect(tx,ty,tw,th);x.restore();
+  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+  // shrink in two steps so the small letters stay sharp
+  const m=document.createElement('canvas');m.width=tw*2;m.height=th*2;const mx=m.getContext('2d');mx.imageSmoothingQuality='high';mx.drawImage(c,0,0,m.width,m.height);
+  x.drawImage(m,tx,ty,tw,th);
+  x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=Math.max(1,W/1000);x.strokeRect(tx,ty,tw,th);
+  return cv;
+}
+function scaled(cv,w){const k=w/cv.width,o=document.createElement('canvas');o.width=w;o.height=Math.round(cv.height*k);const x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(cv,0,0,o.width,o.height);return o}
+const signName=ext=>'parnes-sign-'+new Date().toISOString().slice(0,10)+'.'+ext;   // ASCII: some browsers drop a Hebrew download name
+async function saveBlob(blob,name){
+  if(dl){await dl.save({filename:name,data:blob});return}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+}
+async function signGo(kind){
+  const msg=$('msg'),b=$(kind==='pdf'?'signPdf':'signJpg');msg.textContent='מאכט דעם סיין…';b.disabled=true;
+  try{
+    const cv=await signCanvas();
+    const prev=$('signPrev');prev.src=scaled(cv,500).toDataURL('image/jpeg',.8);prev.classList.remove('hide');
+    if(kind==='pdf'){
+      const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'portrait',unit:'in',format:'letter'});
+      const h=11,w=h*cv.width/cv.height;
+      doc.addImage(cv.toDataURL('image/jpeg',.9),'JPEG',(8.5-w)/2,0,w,h);
+      await saveBlob(doc.output('blob'),signName('pdf'));
+    }else{
+      const small=scaled(cv,1500);
+      const blob=await new Promise(ok=>small.toBlob(ok,'image/jpeg',.85));
+      await saveBlob(blob,signName('jpg'));
+    }
+    msg.textContent='✓ דער פייל איז אראפגעלאדן.';
+  }catch(e){msg.textContent='עס האט נישט געקלאפט ('+(e.message||e)+'). פרובירט נאכאמאל.'}
+  finally{b.disabled=false}
+}
+$('signJpg').addEventListener('click',()=>signGo('jpg'));
+$('signPdf').addEventListener('click',()=>signGo('pdf'));
 }
 </script>
 </body>
