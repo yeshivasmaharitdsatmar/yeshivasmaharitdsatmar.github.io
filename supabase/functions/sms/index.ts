@@ -201,6 +201,7 @@ const HELP = 'נאמען = אלעס\n' +   // owner (2026-12): short, ~3 SMS par
   'ש שול · ה היינט · פ פלעדזשעס\n' +
   '+ טעקסט = To-Do · 📷 = אפיס\n' +
   'טשארדזש נאמען 180 = 💳 געשפארטע קארטל\n' +
+  'טשארדזש נאמען קארטל 12/28 180 = 💳 נייע\n' +
   'נ נאמען: טעקסט = נאטיץ\n' +
   'מער = נאך\n' +
   'ביישפיל: ב טענענבוים';
@@ -370,7 +371,27 @@ async function chgAdmins(fallback: string): Promise<string[]> {
 }
 let pendNew: any = null;
 const YES_W = /^(יא|יאָ|yes|y|ja|כן|אקעי|ok|okay)$/i;
-function chargeAsk(rest: string): string {
+// v2.53 (owner): a team member may also give a NEW card: "טשארדזש name 4111 1111 1111 1111 12/28 180". The card goes
+// straight to Sola (cc:save → token; only last4 kept), the text is deleted from Twilio (see handle), and "יא" charges
+// the token; on approval the card is saved on that account (event kind card), like the app's "Save card".
+const CHG_HOW = 'שרייבט: טשארדזש נאמען קארטל עקספייערי סכום\nלמשל: טשארדזש פייוויל ברעכער 4111 1111 1111 1111 12/28 180';
+async function chargeAskCard(pc: any): Promise<string> {
+  try {
+    if (pc.err) return String(pc.err).replace(DON_HOW, CHG_HOW);
+    const who = String(pc.other || '').trim();
+    if (!who) return '⚠️ עס פעלט דער נאמען.\n' + CHG_HOW;
+    const r = pickOne(who); if (!r.a) return r.msg!;
+    if (!ENV('SOLA_XKEY')) return '⚠️ SOLA_XKEY איז נישט אריינגעלייגט אין Supabase.';
+    const d = await solaSave(pc, 'sms team card save #' + r.a.c);
+    if (d.xResult !== 'A' || !d.xToken) return '❌ Sola האט נישט אנגענומען די קארטל' + (d.xError ? ': ' + String(d.xError).slice(0, 80) : '') + '\nקוקט איבער דעם נומער און די עקספייערי.';
+    const last4 = String(d.xMaskedCardNumber || '').slice(-4), type = String(d.xCardType || '');
+    pendNew = { code: r.a.c, amt: pc.amt, at: new Date().toISOString(), token: String(d.xToken), last4, type, exp: pc.exp, newCard: true };
+    return '💳 טשארדזשן ' + money(pc.amt) + ' אויף נייע ' + (type || 'קארטל') + ' ••' + last4 + '\nפאר ' + nm(r.a) + ' (#' + r.a.c + ')?\nענטפערט: יא';
+  } finally { pc.pan = ''; }
+}
+async function chargeAsk(rest: string): Promise<string> {
+  const pc = parseCardText(rest);
+  if (pc) return chargeAskCard(pc);
   const W = rest.split(' '), ai = W.map(w => w.replace(/[$,]/g, '')).findLastIndex(w => /^\d+(\.\d{1,2})?$/.test(w));
   if (ai < 0) return 'שרייבט: טשארדזש נאמען סכום\nלמשל: טשארדזש פייוויל ברעכער 180';
   const amt = Math.round(+W[ai].replace(/[$,]/g, '') * 100) / 100, who = W.filter((_, i) => i !== ai).join(' ');
@@ -382,7 +403,7 @@ function chargeAsk(rest: string): string {
   return '💳 טשארדזשן ' + money(amt) + ' אויף ' + (card.type || 'קארטל') + ' ••' + card.last4 + '\nפאר ' + nm(r.a) + ' (#' + r.a.c + ')?\nענטפערט: יא';
 }
 async function chargeDo(pd: any, m: any): Promise<string> {
-  const a = C.IDX.by.get(pd.code), card = (C.S.card || {})[pd.code];
+  const a = C.IDX.by.get(pd.code), card = pd.newCard ? { token: pd.token, last4: pd.last4, type: pd.type } : (C.S.card || {})[pd.code];
   if (!a || !card || !card.token || card.del) return '⚠️ די קארטל איז שוין נישט געשפארט.';
   if (!ENV('SOLA_XKEY')) return '⚠️ SOLA_XKEY איז נישט אריינגעלייגט אין Supabase.';
   const invoice = 'YG' + pd.code + '-' + Date.now().toString(36).toUpperCase();
@@ -395,12 +416,14 @@ async function chargeDo(pd: any, m: any): Promise<string> {
   if (d.xResult !== 'A') return '❌ ' + (d.xStatus || 'Declined') + (d.xError ? ': ' + d.xError : '') + '\n' + nm(a) + ' ' + money(pd.amt);
   const now = new Date().toISOString(), who = Array.isArray(SET().chgWho) && SET().chgWho.length ? SET().chgWho : await chgAdmins(m.name);
   const desc = money(pd.amt) + ' · ' + type + ' ••' + last4 + ' · Ref #' + ref + (d.xAuthCode ? ' · Auth ' + d.xAuthCode : '');
-  await addEvents([
-    { k: 'chg', eid: ref || invoice, p: { code: pd.code, amt: pd.amt, camp: 0, note: '📱 SMS', last4, type, ref, auth: d.xAuthCode || '', invoice, at: now, by: m.name, saved: true } },
-    { k: 'hist', eid: uid(), p: { code: pd.code, text: '💳 טשארדזשט (SMS) ' + desc } },
+  const ev: any[] = [
+    { k: 'chg', eid: ref || invoice, p: { code: pd.code, amt: pd.amt, camp: 0, note: '📱 SMS', last4, type, ref, auth: d.xAuthCode || '', invoice, at: now, by: m.name, saved: !pd.newCard } },
+    { k: 'hist', eid: uid(), p: { code: pd.code, text: '💳 טשארדזשט (SMS' + (pd.newCard ? ', נייע קארטל' : '') + ') ' + desc } },
     { k: 'task', eid: 'chg-' + (ref || invoice), p: { title: '💳 ענטער אין JLS: ' + nm(a) + ' #' + pd.code + ' – ' + desc + ' – טשארדזשט דורך ' + m.name, code: pd.code, cat: 'proj', pri: 'high', due: now.slice(0, 10), whos: who, who: who[0] || '', who2: who[1] || '', note: '📱 SMS\nInvoice ' + invoice, from: m.name, created: now, chg: ref || invoice, done: false, priv: false } },
-  ], m.name);
-  return '✅ Approved ' + money(pd.amt) + '\n' + nm(a) + ' · ' + type + ' ••' + last4 + '\nRef #' + ref + '\n🗂️ צוגעלייגט: ענטער אין JLS';
+  ];
+  if (pd.newCard) ev.push({ k: 'card', eid: String(pd.code), p: { token: pd.token, last4, type, exp: pd.exp || '', at: now, by: m.name, del: false } });   // v2.53: saved for next time
+  await addEvents(ev, m.name);
+  return '✅ Approved ' + money(pd.amt) + '\n' + nm(a) + ' · ' + type + ' ••' + last4 + '\nRef #' + ref + (pd.newCard ? '\n💾 קארטל געשפארט' : '') + '\n🗂️ צוגעלייגט: ענטער אין JLS';
 }
 
 // ---------- 💳 a DONOR texts a card (owner, v2.52) ----------
@@ -447,12 +470,22 @@ function parseCardText(body: string): any {
     if (/^(cvv|cvc|cvv2|cid|csc|code)\W*\d*$/i.test(rest[k])) { if (!/\d/.test(rest[k])) k++; continue; }   // a CVV: dropped
     R.push(rest[k]);
   }
-  const N = R.map(w => ({ d: /\$/.test(w), v: w.replace(/[^\d.]/g, '').replace(/\.$/, '') })).filter(x => /^\d+(\.\d{1,2})?$/.test(x.v));
+  // the amount; "#123" is an account number (team "טשארדזש #123 …"), never an amount
+  const N = R.map((w, k) => ({ k, d: /\$/.test(w), v: w.replace(/[^\d.]/g, '').replace(/\.$/, '') })).filter(x => !/^#\d+$/.test(R[x.k]) && /^\d+(\.\d{1,2})?$/.test(x.v));
   const D = N.filter(x => x.d), pick = D.length === 1 ? D[0] : (!D.length && N.length === 1 ? N[0] : null);
   if (!pick) return { err: N.length ? '⚠️ שרייבט דעם סכום מיט א $, למשל $180.' : '⚠️ עס פעלט דער סכום, למשל $180.\n' + DON_HOW };
   const amt = Math.round(+pick.v * 100) / 100;
   if (!(amt >= 1) || amt > DON_MAX_AMT) return { err: '⚠️ דער סכום איז נישט גוט: $' + pick.v };
-  return { pan: best.s, exp, amt };
+  return { pan: best.s, exp, amt, other: R.filter((_, k) => k !== pick.k).join(' ') };   // other = the rest of the words (a name)
+}
+// the card number → Sola's reusable token (cc:save); the number itself is never kept or logged
+async function solaSave(pc: any, tag: string) {
+  const r = await fetch('https://x1.cardknox.com/gatewayjson', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+    xKey: ENV('SOLA_XKEY'), xVersion: '5.0.0', xSoftwareName: 'YG Fund', xSoftwareVersion: '1.0', xCommand: 'cc:save', xCardNum: pc.pan, xExp: pc.exp }) });
+  pc.pan = '';
+  const d: any = await r.json().catch(() => ({}));
+  console.log(tag, JSON.stringify({ result: d.xResult, status: d.xStatus, error: d.xError }));
+  return d;
 }
 function acctByPhone(ph: string) {
   if (!C.IDX) return null;
@@ -504,11 +537,7 @@ async function donorText(params: URLSearchParams): Promise<string> {
     if (pc) {
       amt = pc.amt;
       if (!ENV('SOLA_XKEY')) { console.error('sms donor: SOLA_XKEY missing'); return '⚠️ מיר קענען יעצט נישט נעמען א קארטל. פרובירט שפעטער.'; }
-      const r = await fetch('https://x1.cardknox.com/gatewayjson', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-        xKey: ENV('SOLA_XKEY'), xVersion: '5.0.0', xSoftwareName: 'YG Fund', xSoftwareVersion: '1.0', xCommand: 'cc:save', xCardNum: pc.pan, xExp: pc.exp }) });
-      pc.pan = '';
-      const d: any = await r.json().catch(() => ({}));
-      console.log('sms donor save', JSON.stringify({ ph4: ph.slice(-4), result: d.xResult, status: d.xStatus, error: d.xError }));
+      const d = await solaSave(pc, 'sms donor save ' + ph.slice(-4));
       if (d.xResult !== 'A' || !d.xToken) return '⚠️ די קארטל איז נישט אנגענומען געווארן. קוקט איבער דעם נומער און די עקספייערי.';
       token = String(d.xToken); last4 = String(d.xMaskedCardNumber || '').slice(-4); type = String(d.xCardType || ''); exp = pc.exp;
     } else {
@@ -587,6 +616,8 @@ async function answer(text: string, member: any): Promise<string> {
   }
   if (cmd !== 'todo' && cmd !== 'note') rest = rest.split(' ').filter(w => !FILLER.test(w) && !(cmdOf(w) && w.length > 1)).join(' ');
   rest = rest.trim();
+  // v2.53: a card number outside "טשארדזש" is never searched or echoed back (an answer like "נישט געפונען: …" would repeat it)
+  if ((cmd !== 'charge' || isTuMember(member)) && parseCardText(t)) return isTuMember(member) ? '💳 א קארטל טשארדזשט מען פונעם קאמפיוטער.' : '💳 ' + CHG_HOW;
   if (isTuMember(member)) return tuAnswer(cmd, rest, member, all);
   const me = member.name, today = todayS();
   if (cmd === 'help') return HELP;
@@ -907,7 +938,11 @@ async function handle(req: Request): Promise<Response> {
       const bot = params.get('To') || '';   // the bot's own number, used to text call reminders (v2.17)
       if (/^\+1\d{10}$/.test(bot) && SET().twBot !== bot) { await addEvents([{ k: 'settings', eid: 's', p: { twBot: bot } }], BY_AUTO); C.S.settings.s = Object.assign(C.S.settings.s || {}, { twBot: bot }); }
       if (+(params.get('NumMedia') || 0) > 0) return twiml(clip(await mmsTask(params, m)));   // 📷 a picture → office work
-      return twiml(clip(await reply(params.get('Body') || '', params.get('From') || '', m)));
+      // v2.53: a team text with a card number in it is deleted from Twilio too, whatever it was meant for
+      const cardDel = parseCardText(params.get('Body') || '') ? twDeleteLater(params.get('MessageSid') || '', asid) : null;
+      const out = twiml(clip(await reply(params.get('Body') || '', params.get('From') || '', m)));
+      if (cardDel) await cardDel;
+      return out;
     }
     if (req.headers.get('x-textillion-signature')) {                  // ---- Textillion
       if (!(await textillionOk(req, raw))) return new Response('forbidden', { status: 403 });
