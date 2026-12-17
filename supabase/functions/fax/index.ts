@@ -9,7 +9,7 @@
 // does not always arrive from the owner's network – same as the e-mail receipts); this function reads it
 // with the service key, base64-encodes it for FAXAGE and deletes it.
 //
-// GET  (no params)                      -> which secrets are set (never their values)
+// GET  (no params)                      -> which secrets are set (never their values); ?check=1 also tests the login
 // POST {action:'send', to, name, path}  -> {ok, jobid} ; writes event kind fax (id = jobid)
 // POST {action:'status', jobid}         -> {ok, status: pending|success|failure, long, done}
 
@@ -62,7 +62,12 @@ async function faxage(fields: [string, string][]) {
 export async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const set = (k: string) => ENV(k) ? 'set' : 'missing';
-  if (req.method === 'GET') return json({ FAXAGE_USER: set('FAXAGE_USER'), FAXAGE_COMPANY: set('FAXAGE_COMPANY'), FAXAGE_PASSWORD: set('FAXAGE_PASSWORD') });
+  if (req.method === 'GET') {
+    const out: Record<string, unknown> = { FAXAGE_USER: set('FAXAGE_USER'), FAXAGE_COMPANY: set('FAXAGE_COMPANY'), FAXAGE_PASSWORD: set('FAXAGE_PASSWORD') };
+    // ?check=1: harmless status call for a job that does not exist – ERR06 = login works, ERR02 = login wrong. Sends nothing.
+    if (new URL(req.url).searchParams.has('check') && ENV('FAXAGE_USER')) { const r = await faxage([['operation', 'status'], ['jobid', '1']]); out.login = r.code === 'ERR02' ? 'wrong' : r.code === 'ERR06' || !r.err ? 'ok' : (r.code || r.err); }
+    return json(out);
+  }
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
   const auth = req.headers.get('authorization') || '';
   if (!auth.startsWith('Bearer ')) return json({ error: 'not logged in' }, 401);
