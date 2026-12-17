@@ -75,6 +75,12 @@ button:focus-visible{outline:3px solid #888;outline-offset:2px}
 .simcha b{font-size:1.15em}
 .bracha{font:1.9em/1.3 var(--fb)}
 .hide{display:none!important}
+.faxbook{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.faxbook span{display:inline-flex;align-items:center;gap:2px;border:1px solid #c9c6bf;border-radius:14px;background:#fff;font-size:12.5px}
+.faxbook button{min-height:0;padding:3px 8px;background:none;color:#111;border:0;font-weight:400;font-size:12.5px}
+.faxbook button.x{padding:3px 6px 3px 4px;color:#999}
+#faxTo{direction:ltr;text-align:left}
+#faxMsg{margin-top:6px}
 .signbox{width:100%;border:1px solid #c9c6bf;border-radius:8px;padding:8px 10px;font-size:14px;background:#f7f7f4}
 .sbtns{display:flex;gap:8px;margin-top:6px}
 .sbtns button{flex:1;padding:0 8px}
@@ -158,6 +164,18 @@ button:focus-visible{outline:3px solid #888;outline-offset:2px}
         <button type="button" class="alt" id="signPdf">📄 PDF</button>
       </div>
       <img id="signPrev" alt="פרנס סיין" class="hide">
+    </div>
+    <div class="signbox" id="faxBox">
+      <b>📠 פעקס</b> – שיקט גלייך דורך FAXAGE
+      <label for="faxWhat">וואס צו שיקן</label>
+      <select id="faxWhat"><option value="sheet">נאר דער צעטל (שווארץ-ווייס, בעסער פאר פעקס)</option><option value="sign">דער צעטל אויפ'ן פרנס סיין</option></select>
+      <label for="faxTo">פעקס נומער</label>
+      <input id="faxTo" inputmode="tel" placeholder="(845) 555-1234" autocomplete="off">
+      <label for="faxName">צו וועמען (אפציאנאל, אויף ענגליש)</label>
+      <input id="faxName" maxlength="32" autocomplete="off">
+      <div class="faxbook" id="faxBook"></div>
+      <div class="sbtns"><button type="button" id="faxSend">📠 Send fax</button></div>
+      <div id="faxMsg" role="status"></div>
     </div>
     <div id="msg" role="status" style="width:100%;font-size:14px;color:#333"></div>
   </div>
@@ -279,6 +297,7 @@ function scale(){
 const ro=new ResizeObserver(scale);ro.observe($('stage'));
 
 $('f').addEventListener('input',render);
+$('f').addEventListener('submit',e=>e.preventDefault());
 // On the claude.ai link the page can't open the print dialog itself,
 // so it saves a ready-to-print file that opens the print dialog by itself.
 let dl=null;
@@ -403,6 +422,74 @@ async function signGo(kind){
 }
 $('signJpg').addEventListener('click',()=>signGo('jpg'));
 $('signPdf').addEventListener('click',()=>signGo('pdf'));
+// ---- 📠 Fax (v2.49, owner): send the sheet (or the sign) straight through FAXAGE – via the app (parent.tzFax) ----
+const FBK='tzetl-fax-book';
+const fbook=()=>{try{return JSON.parse(localStorage.getItem(FBK))||[]}catch(e){return []}};
+const digits=v=>String(v||'').replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');
+const fmtFax=d=>d.length===10?'('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6):d;
+function fbookShow(){
+  const b=$('faxBook');b.innerHTML='';
+  for(const f of fbook()){
+    const s=document.createElement('span'),p=document.createElement('button'),x=document.createElement('button');
+    p.type=x.type='button';p.textContent=(f.name?f.name+' · ':'')+fmtFax(f.n);p.onclick=()=>{$('faxTo').value=fmtFax(f.n);$('faxName').value=f.name||''};
+    x.className='x';x.textContent='✕';x.title='Delete';x.onclick=()=>{try{localStorage.setItem(FBK,JSON.stringify(fbook().filter(y=>y.n!==f.n)))}catch(e){}fbookShow()};
+    s.append(p,x);b.append(s);
+  }
+}
+function fbookAdd(n,name){const l=fbook().filter(y=>y.n!==n);l.unshift({n,name});try{localStorage.setItem(FBK,JSON.stringify(l.slice(0,20)))}catch(e){}fbookShow()}
+['faxTo','faxName','faxWhat'].forEach(i=>{$(i).addEventListener('input',e=>e.stopPropagation());$(i).addEventListener('change',e=>e.stopPropagation())});
+try{$('faxWhat').value=localStorage.getItem('tzetl-fax-what')||'sheet'}catch(e){}
+$('faxWhat').addEventListener('change',()=>{try{localStorage.setItem('tzetl-fax-what',$('faxWhat').value)}catch(e){}});
+fbookShow();
+async function sheetCanvas(){
+  await libs();if(document.fonts)await document.fonts.ready;
+  const host=document.createElement('div');host.style.cssText='position:fixed;left:-30000px;top:0';
+  const sh=document.querySelector('.sheet').cloneNode(true);sh.style.boxShadow='none';host.append(sh);document.body.append(host);
+  try{return await html2canvas(sh,{scale:2,backgroundColor:'#ffffff',logging:false,useCORS:true})}finally{host.remove()}
+}
+async function faxPdf(){
+  const {jsPDF}=window.jspdf;
+  if($('faxWhat').value==='sign'){
+    const cv=await signCanvas(),doc=new jsPDF({orientation:'portrait',unit:'in',format:'letter'});
+    const h=11,w=h*cv.width/cv.height;doc.addImage(cv.toDataURL('image/jpeg',.9),'JPEG',(8.5-w)/2,0,w,h);return doc.output('blob');
+  }
+  const cv=await sheetCanvas(),doc=new jsPDF({orientation:'landscape',unit:'in',format:'letter'});
+  doc.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,11,8.5);return doc.output('blob');
+}
+const app=()=>{try{return window.parent!==window&&typeof window.parent.tzFax==='function'?window.parent:null}catch(e){return null}};
+let faxTimer=null;
+function faxWatch(job,to,tries){
+  clearTimeout(faxTimer);
+  faxTimer=setTimeout(async()=>{
+    const m=$('faxMsg');
+    try{
+      const r=await app().tzFaxStatus(job);
+      if(r.status==='success'){m.textContent='✅ דער פעקס איז אנגעקומען צו '+to+'.';return}
+      if(r.status==='failure'){m.textContent='❌ דער פעקס איז נישט אדורך'+(r.long?' ('+r.long+')':'')+'. פרובירט נאכאמאל.';return}
+      m.textContent='⏳ שיקט… (Job #'+job+(r.long?' – '+r.long:'')+')';
+    }catch(e){}
+    if(tries<40)faxWatch(job,to,tries+1);
+    else $('faxMsg').textContent+=' – קוקט שפעטער אויף faxage.com > status.';
+  },tries?20000:15000);
+}
+$('faxSend').addEventListener('click',async()=>{
+  const m=$('faxMsg'),b=$('faxSend'),n=digits($('faxTo').value),name=$('faxName').value.trim();
+  if(!app()){m.textContent='פעקס ארבעט נאר אינעווייניג אין דער אפ (🖨️ פרנס פאוסטער), נישט אין א באזונדערן טאב.';return}
+  if(n.length!==10){m.textContent='שרייבט א פעקס נומער מיט 10 ציפערן.';$('faxTo').focus();return}
+  if(!confirm('שיקן דעם פעקס צו '+fmtFax(n)+(name?' ('+name+')':'')+'?'))return;
+  b.disabled=true;clearTimeout(faxTimer);m.textContent='מאכט דעם PDF…';
+  try{
+    const pdf=await faxPdf();
+    m.textContent='שיקט צו FAXAGE…';
+    const r=await app().tzFax(pdf,n,name||'Fax',$('faxWhat').value==='sign'?'parnes-sign.pdf':'parnes.pdf');
+    fbookAdd(n,name);
+    m.textContent='✓ FAXAGE האט עס באקומען (Job #'+r.jobid+'). ווארט אויף "אנגעקומען"…';
+    faxWatch(r.jobid,fmtFax(n),0);
+  }catch(e){
+    const t=e.message||String(e);
+    m.textContent=t==='nologin'?'דער FAXAGE לאגין איז נאך נישט אריינגעלייגט אין Supabase (Secrets). פרעגט Claude פאר די סטעפס.':'עס האט נישט געקלאפט: '+t;
+  }finally{b.disabled=false}
+});
 }
 </script>
 </body>
