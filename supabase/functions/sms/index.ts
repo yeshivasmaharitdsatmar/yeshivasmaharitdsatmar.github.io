@@ -2,7 +2,8 @@
 // The owner texts from a basic (kosher) phone; this answers with donor info and adds to-dos.
 // Works with Textillion (JSON webhook with an HMAC signature, reply through the Textillion REST API), Telnyx (JSON
 // webhook, reply through the Telnyx API) or Twilio (form webhook, TwiML reply).
-// Only team members whose phone is saved in table `team` get an answer.
+// Only team members whose phone is saved in table `team` get an answer – except a donor who texts a card (v2.52, Twilio
+// only; see "a DONOR texts a card").
 //
 // Secrets (Supabase > Edge Functions > Secrets), never in the repo:
 //   Textillion: TEXTILLION_API_KEY (tx_live_…, scope messages:send), TEXTILLION_WEBHOOK_SECRET (the webhook's signing secret)
@@ -54,7 +55,7 @@ async function rest(path: string, init: RequestInit = {}) {
 }
 
 // ---------- data cache (kept while the function stays warm) ----------
-const C: any = { jlsVer: -1, JD: null, IDX: null, lastId: 0, S: { acct: {}, task: {}, call: {}, hist: {}, shul: {}, smsmore: {}, card: {}, smschg: {}, crm: {}, settings: { s: { defFreq: 'm12', maxYears: 5 } } } };
+const C: any = { jlsVer: -1, JD: null, IDX: null, lastId: 0, S: { acct: {}, task: {}, call: {}, hist: {}, shul: {}, smsmore: {}, card: {}, smschg: {}, smsdon: {}, crm: {}, settings: { s: { defFreq: 'm12', maxYears: 5 } } } };
 async function load() {
   const meta = await (await rest('/rest/v1/jls_meta?id=eq.1&select=version')).json();
   const ver = meta[0] ? meta[0].version : 0;
@@ -402,6 +403,176 @@ async function chargeDo(pd: any, m: any): Promise<string> {
   return '✅ Approved ' + money(pd.amt) + '\n' + nm(a) + ' · ' + type + ' ••' + last4 + '\nRef #' + ref + '\n🗂️ צוגעלייגט: ענטער אין JLS';
 }
 
+// ---------- 💳 a DONOR texts a card (owner, v2.52) ----------
+// A number that is not on the team texts: card number, expiry, amount, e.g. "4111 1111 1111 1111 12/28 $500". No CVV
+// (Sola agreed, per the owner); a CVV sent anyway is dropped and never used. The card number goes straight to Sola
+// (cc:save → reusable xToken) and is never written anywhere – not in events, not in the logs; only last4 is kept.
+// Afterwards the text itself is deleted from Twilio (DELETE Messages/<sid>). A donor whose phone is on an account
+// with a saved card may text just the amount ("$500"). Each request is event kind `smsdon` (id = uid, p {ph, code,
+// amt, token, last4, type, exp, at, n, st open|busy|done|decl|no}); every admin with a phone gets "… ענטפערט 1";
+// "1" (or "1 n" when more are open) charges it, "0" / "0 n" cancels. Open for 24 hours. At most 3 per phone a day
+// (against card testing). Campaign: setting smsDonCamp (number), else none.
+const DON_TTL = 24 * 3600e3, DON_MAX_DAY = 3, DON_MAX_AMT = 25000, BY_DONOR = '📱 נדבן (SMS)';
+const DON_HOW = 'צו געבן א נדבה, שיקט: קארטל נומער, עקספייערי, סכום\nלמשל: 4111 1111 1111 1111 12/28 $180';
+const fmtPh = (d: string) => d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : d;
+function luhn(s: string) {
+  let sum = 0, alt = false;
+  for (let i = s.length - 1; i >= 0; i--) { let d = s.charCodeAt(i) - 48; if (alt) { d *= 2; if (d > 9) d -= 9; } sum += d; alt = !alt; }
+  return sum % 10 === 0;
+}
+// null = not a card text; {err} = a card text with a problem (the answer); else {pan, exp MMYY, amt}
+function parseCardText(body: string): any {
+  const t = String(body || '').replace(/[‎‏‪-‮]/g, ' ').replace(/(\d),(\d{3})(?!\d)/g, '$1$2')
+    .replace(/\$\s+/g, '$').replace(/\s*\/\s*/g, '/');
+  const W = t.split(/\s+/).map(w => w.replace(/^[,;:]+|[,;:.]+$/g, '')).filter(Boolean);
+  const isD = (w: string) => /^\d+(-\d+)*$/.test(w), pri = [16, 15, 14, 13, 19, 17, 18];
+  const EXP = /^(?:exp\W*)?(0?[1-9]|1[0-2])[\/.\-](\d{2}|20\d{2})$/i;
+  let best: any = null;
+  for (let i = 0; i < W.length; i++) {
+    let s = '';
+    for (let j = i; j < W.length && isD(W[j]); j++) {
+      s += W[j].replace(/-/g, ''); if (s.length > 19) break;
+      if (s.length >= 13 && luhn(s)) { const r = pri.indexOf(s.length); if (!best || r < best.r) best = { i, j, s, r }; }
+    }
+  }
+  if (!best) return /\d{13,}/.test(t.replace(/[ -]/g, '')) && W.some(w => EXP.test(w)) ? { err: '⚠️ דער קארטל נומער איז נישט ריכטיג.\n' + DON_HOW } : null;
+  const rest = W.filter((_, k) => k < best.i || k > best.j);
+  const expK = rest.findIndex(w => EXP.test(w));
+  if (expK < 0) return { err: '⚠️ עס פעלט די עקספייערי (חודש/יאר).\n' + DON_HOW };
+  const e = rest[expK].match(EXP)!, exp = e[1].padStart(2, '0') + e[2].slice(-2), now = new Date();
+  if ((2000 + +exp.slice(2)) * 12 + +exp.slice(0, 2) < now.getFullYear() * 12 + now.getMonth() + 1) return { err: '⚠️ די קארטל איז שוין עקספייערט (' + exp.slice(0, 2) + '/' + exp.slice(2) + ').' };
+  const R: string[] = [];
+  for (let k = 0; k < rest.length; k++) {
+    if (k === expK) continue;
+    if (/^(cvv|cvc|cvv2|cid|csc|code)\W*\d*$/i.test(rest[k])) { if (!/\d/.test(rest[k])) k++; continue; }   // a CVV: dropped
+    R.push(rest[k]);
+  }
+  const N = R.map(w => ({ d: /\$/.test(w), v: w.replace(/[^\d.]/g, '').replace(/\.$/, '') })).filter(x => /^\d+(\.\d{1,2})?$/.test(x.v));
+  const D = N.filter(x => x.d), pick = D.length === 1 ? D[0] : (!D.length && N.length === 1 ? N[0] : null);
+  if (!pick) return { err: N.length ? '⚠️ שרייבט דעם סכום מיט א $, למשל $180.' : '⚠️ עס פעלט דער סכום, למשל $180.\n' + DON_HOW };
+  const amt = Math.round(+pick.v * 100) / 100;
+  if (!(amt >= 1) || amt > DON_MAX_AMT) return { err: '⚠️ דער סכום איז נישט גוט: $' + pick.v };
+  return { pan: best.s, exp, amt };
+}
+function acctByPhone(ph: string) {
+  if (!C.IDX) return null;
+  let hit: any = null;
+  for (const a of C.IDX.by.values()) if (a.ph.some((p: any) => digits10(p[1]) === ph)) {
+    const card = (C.S.card || {})[a.c]; if (card && card.token && !card.del) return a;   // prefer the account with a saved card
+    hit = hit || a;
+  }
+  return hit;
+}
+const openDons = () => (Object.entries(C.S.smsdon || {}) as [string, any][]).filter(([, x]) => x.st === 'open' && Date.now() - Date.parse(x.at) < DON_TTL).sort((a, b) => a[1].at < b[1].at ? -1 : 1);
+async function donApprovers() {
+  const team = await (await rest('/rest/v1/team?select=name,phone,is_admin')).json().catch(() => []);
+  return (Array.isArray(team) ? team : []).filter((t: any) => t.is_admin && t.phone)
+    .map((t: any) => ({ name: String(t.name), ph: String(t.phone).split(/[,;\/]+/).map(digits10).find((d: string) => d.length === 10) || '' })).filter((x: any) => x.ph);
+}
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+// delete the donor's text (it has the card number) from Twilio; runs after the answer is sent when the runtime allows
+function twDeleteLater(msid: string, acct: string) {
+  const sid = acct || ENV('TWILIO_ACCOUNT_SID') || SET().twSid || '', tok = ENV('TWILIO_AUTH_TOKEN');
+  if (!sid || !tok || !/^(SM|MM)[0-9a-f]{32}$/i.test(msid)) { console.error('sms donor: cannot delete text, no SID/token'); return Promise.resolve(); }
+  const job = (async () => {
+    for (let i = 0; i < 5; i++) {
+      await sleep(i ? 4000 : 2500);
+      const r = await fetch('https://api.twilio.com/2010-04-01/Accounts/' + sid + '/Messages/' + msid + '.json', { method: 'DELETE', headers: { Authorization: 'Basic ' + btoa(sid + ':' + tok) } }).catch(() => null);
+      if (r && (r.ok || r.status === 404)) return;
+    }
+    console.error('sms donor: Twilio delete failed', msid);
+  })();
+  const ER = (globalThis as any).EdgeRuntime;
+  if (ER && ER.waitUntil) { ER.waitUntil(job); return Promise.resolve(); }
+  return job;
+}
+async function donorText(params: URLSearchParams): Promise<string> {
+  const ph = digits10(params.get('From') || ''), body = (params.get('Body') || '').trim();
+  if (ph.length !== 10) return '';
+  const pc = parseCardText(body);
+  const amtOnly = !pc && /^\$?\d[\d,]*(\.\d{1,2})?\$?$/.test(body.replace(/\s+/g, ''));
+  if (!pc && !amtOnly) return '';                                      // anything else from outside the team: no answer
+  let del: Promise<void> | null = null;
+  if (pc) del = twDeleteLater(params.get('MessageSid') || '', params.get('AccountSid') || '');
+  try {
+    await load();
+    const recent = Object.values(C.S.smsdon || {}).filter((x: any) => x.ph === ph && Date.now() - Date.parse(x.at) < 86400e3).length;
+    if (recent >= DON_MAX_DAY) return '';
+    if (pc && pc.err) return pc.err;
+    const a = acctByPhone(ph);
+    let amt: number, token: string, last4: string, type: string, exp: string, saved = false;
+    if (pc) {
+      amt = pc.amt;
+      if (!ENV('SOLA_XKEY')) { console.error('sms donor: SOLA_XKEY missing'); return '⚠️ מיר קענען יעצט נישט נעמען א קארטל. פרובירט שפעטער.'; }
+      const r = await fetch('https://x1.cardknox.com/gatewayjson', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        xKey: ENV('SOLA_XKEY'), xVersion: '5.0.0', xSoftwareName: 'YG Fund', xSoftwareVersion: '1.0', xCommand: 'cc:save', xCardNum: pc.pan, xExp: pc.exp }) });
+      pc.pan = '';
+      const d: any = await r.json().catch(() => ({}));
+      console.log('sms donor save', JSON.stringify({ ph4: ph.slice(-4), result: d.xResult, status: d.xStatus, error: d.xError }));
+      if (d.xResult !== 'A' || !d.xToken) return '⚠️ די קארטל איז נישט אנגענומען געווארן. קוקט איבער דעם נומער און די עקספייערי.';
+      token = String(d.xToken); last4 = String(d.xMaskedCardNumber || '').slice(-4); type = String(d.xCardType || ''); exp = pc.exp;
+    } else {
+      const card = a && (C.S.card || {})[a.c];
+      if (!card || !card.token || card.del) return DON_HOW;
+      amt = Math.round(+body.replace(/[^\d.]/g, '') * 100) / 100;
+      if (!(amt >= 1) || amt > DON_MAX_AMT) return '⚠️ דער סכום איז נישט גוט.';
+      token = card.token; last4 = card.last4 || ''; type = card.type || ''; exp = card.exp || ''; saved = true;
+    }
+    const used = new Set(openDons().map(([, x]) => x.n));
+    let n = ''; do n = String(100 + Math.floor(Math.random() * 900)); while (used.has(n));
+    const id = uid(), p = { ph, code: a ? a.c : 0, amt, token, last4, type, exp, saved, at: new Date().toISOString(), n, st: 'open' };
+    await addEvents([{ k: 'smsdon', eid: id, p }], BY_DONOR); C.S.smsdon[id] = p;
+    const msg = '💳 נדבה דורך SMS: ' + money(amt) + '\n' + (type ? type + ' ' : '') + '••' + last4 + (saved ? ' (געשפארט)' : '') +
+      '\nפון ' + fmtPh(ph) + (a ? '\n' + nm(a) + ' #' + a.c : '\nנישט באקאנט') + '\nענטפערט 1 צו טשארדזשן, 0 צו אפזאגן\n(#' + n + ')';
+    const ap = await donApprovers();
+    for (const x of ap) { try { await twSend(x.ph, msg); } catch (e) { console.error('sms donor notify', x.name, String((e as any)?.message || e)); } }
+    if (!ap.length) { try { await mailAdmins('💳 נדבה דורך SMS ' + money(amt), '<div dir="rtl" style="font-family:Arial">' + msg.replace(/[<>&]/g, '').replace(/\n/g, '<br>') + '<br>(קיין אדמין האט נישט קיין טעלעפאן אין team)</div>'); } catch (e) { console.error('sms donor mail', String((e as any)?.message || e)); } }
+    return 'א דאנק! מיר האבן באקומען ' + money(amt) + ' אויף קארטל ••' + last4 + '.\nאיר וועט באקומען א מעסעדזש ווען עס איז דורכגעפירט.';
+  } finally { if (del) await del; }
+}
+// an admin answers "1" / "0" (optionally with the #n); '' = nothing open, so the text is a normal question
+async function donDecide(yes: boolean, n: string, m: any): Promise<string> {
+  const open = openDons(); if (!open.length) return '';
+  const pick = n ? open.filter(([, x]) => x.n === n) : open;
+  if (!pick.length) return 'נישטא קיין אפענע נדבה #' + n;
+  if (pick.length > 1) return 'עס זענען דא ' + pick.length + ' אפענע:\n' + pick.map(([, x]) => '#' + x.n + ' ' + money(x.amt) + ' ••' + x.last4 + ' ' + fmtPh(x.ph)).join('\n') + '\nענטפערט: ' + (yes ? '1' : '0') + ' נומער, למשל ' + (yes ? '1 ' : '0 ') + pick[0][1].n;
+  const [id, x] = pick[0], now = new Date().toISOString();
+  x.st = yes ? 'busy' : 'no';
+  await addEvents([{ k: 'smsdon', eid: id, p: { st: x.st, dBy: m.name, dAt: now } }], m.name);
+  if (!yes) return '❌ אפגעזאגט: ' + money(x.amt) + ' ••' + x.last4 + ' ' + fmtPh(x.ph);
+  if (!ENV('SOLA_XKEY')) return '⚠️ SOLA_XKEY איז נישט אריינגעלייגט אין Supabase.';
+  const a = x.code ? C.IDX.by.get(x.code) : null, camp = Math.trunc(+SET().smsDonCamp || 0);
+  const invoice = 'YG' + (x.code || 'S') + '-' + Date.now().toString(36).toUpperCase();
+  const r = await fetch('https://x1.cardknox.com/gatewayjson', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+    xKey: ENV('SOLA_XKEY'), xVersion: '5.0.0', xSoftwareName: 'YG Fund', xSoftwareVersion: '1.0', xCommand: 'cc:sale',
+    xAmount: (+x.amt).toFixed(2), xToken: x.token, xInvoice: invoice, xCustom01: String(x.code || ''), xCustom02: String(m.name).slice(0, 40),
+    xCustom03: camp ? String(camp) : '', xBillPhone: x.ph, xDescription: 'YG Fund (SMS donor)' }) });
+  const d: any = await r.json().catch(() => ({}));
+  const ref = String(d.xRefNum || ''), last4 = String(d.xMaskedCardNumber || '').slice(-4) || x.last4 || '', type = d.xCardType || x.type || '';
+  console.log('sms donor charge', JSON.stringify({ id, code: x.code, amt: x.amt, by: m.name, result: d.xResult, status: d.xStatus, error: d.xError, ref }));
+  if (d.xResult !== 'A') {
+    await addEvents([{ k: 'smsdon', eid: id, p: { st: 'decl', err: String(d.xError || d.xStatus || '').slice(0, 120) } }], m.name); x.st = 'decl';
+    try { await twSend(x.ph, 'די קארטל ••' + last4 + ' איז נישט דורכגעגאנגען. ביטע שיקט אן אנדערע קארטל.'); } catch (e) { console.error('sms donor decl text', String((e as any)?.message || e)); }
+    return '❌ ' + (d.xStatus || 'Declined') + (d.xError ? ': ' + d.xError : '') + '\n' + money(x.amt) + ' ••' + last4 + ' ' + fmtPh(x.ph);
+  }
+  const who = Array.isArray(SET().chgWho) && SET().chgWho.length ? SET().chgWho : await chgAdmins(m.name);
+  const desc = money(x.amt) + ' · ' + type + ' ••' + last4 + ' · Ref #' + ref + (d.xAuthCode ? ' · Auth ' + d.xAuthCode : '');
+  const whoTxt = a ? nm(a) + ' #' + x.code : 'נישט באקאנט ' + fmtPh(x.ph) + ' (צוטיילן צו אן אקאונט)';
+  const ev: any[] = [
+    { k: 'smsdon', eid: id, p: { st: 'done', ref } },
+    { k: 'chg', eid: ref || invoice, p: { code: x.code || 0, amt: x.amt, camp, note: '📱 SMS נדבן ' + fmtPh(x.ph), last4, type, ref, auth: d.xAuthCode || '', invoice, at: now, by: m.name, saved: !!x.saved } },
+    { k: 'task', eid: 'chg-' + (ref || invoice), p: { title: '💳 ענטער אין JLS: ' + whoTxt + ' – ' + desc + ' – SMS נדבן, באשטעטיגט דורך ' + m.name, code: x.code || '', cat: 'proj', pri: 'high', due: now.slice(0, 10), whos: who, who: who[0] || '', who2: who[1] || '', note: '📱 SMS ' + fmtPh(x.ph) + '\nקאמפעין: ' + (camp || '—') + '\nInvoice ' + invoice, from: m.name, created: now, chg: ref || invoice, done: false, priv: false } },
+  ];
+  if (x.code) {
+    ev.push({ k: 'hist', eid: uid(), p: { code: x.code, text: '💳 טשארדזשט (SMS נדבן) ' + desc } });
+    const old = (C.S.card || {})[x.code];
+    if (!x.saved && (!old || !old.token || old.del)) ev.push({ k: 'card', eid: String(x.code), p: { token: x.token, last4, type, exp: x.exp, at: now, by: BY_DONOR, del: false } });
+  }
+  await addEvents(ev, m.name); x.st = 'done';
+  try { await twSend(x.ph, 'א הארציגן יישר כח! ' + money(x.amt) + ' איז טשארדזשט אויף קארטל ••' + last4 + '.\nישיבת מהרי"ט ד\'סאטמאר'); } catch (e) { console.error('sms donor thanks', String((e as any)?.message || e)); }
+  return '✅ Approved ' + money(x.amt) + '\n' + whoTxt + ' · ' + type + ' ••' + last4 + '\nRef #' + ref + '\n🗂️ צוגעלייגט: ענטער אין JLS';
+}
+
 async function answer(text: string, member: any): Promise<string> {
   const t = text.trim().replace(/\s+/g, ' ');
   if (!t) return isTuMember(member) ? TUHELP : HELP;
@@ -657,6 +828,8 @@ async function reply(body: string, from: string, m: any): Promise<string> {
   const saved = ((C.S.smsmore || {})[ph] || {}).rest || '';
   let text: string;
   const pd = ((C.S.smschg || {})[ph] || {});
+  const dm = m.is_admin ? word.match(/^([10])(?:\s*#?\s*(\d{3}))?$/) : null;   // v2.52: approve / cancel a donor's card text
+  if (dm) { const r = await donDecide(dm[1] === '1', dm[2] || '', m); if (r) return r; }
   if (pd.code && YES_W.test(word)) {
     await addEvents([{ k: 'smschg', eid: ph, p: { code: 0 } }], m.name); C.S.smschg[ph] = { code: 0 };
     if (Date.now() - Date.parse(pd.at) > 10 * 60e3) return '⏰ צו שפעט – שיקט נאכאמאל טשארדזש נאמען סכום';
@@ -727,7 +900,7 @@ async function handle(req: Request): Promise<Response> {
       const word = (params.get('Body') || '').trim(), ot = (params.get('OptOutType') || '').toUpperCase();
       if (ot === 'STOP' || OPT_STOP.test(word)) { await optMail('STOP', params.get('From') || '', m); return twiml(); }   // Twilio answers STOP itself
       if (ot === 'START' || OPT_START.test(word)) { await optMail('START', params.get('From') || '', m); return twiml(); }
-      if (!m) return twiml();                                          // not on the team: no answer
+      if (!m) { const out = await donorText(params); return twiml(out ? clip(out) : undefined); }   // not on the team: only a donor's card / amount text gets an answer (v2.52)
       await load();
       const asid = params.get('AccountSid') || '';
       if (/^AC[0-9a-f]{32}$/.test(asid) && SET().twSid !== asid) { await addEvents([{ k: 'settings', eid: 's', p: { twSid: asid } }], BY_AUTO); C.S.settings.s = Object.assign(C.S.settings.s || {}, { twSid: asid }); }
