@@ -455,7 +455,7 @@ async function sheetCanvas(){
   try{return await html2canvas(sh,{scale:2,backgroundColor:'#ffffff',logging:false,useCORS:true})}finally{host.remove()}
 }
 async function faxPdf(){
-  const {jsPDF}=window.jspdf;
+  await libs();const {jsPDF}=window.jspdf;   // load the libraries first (v2.49 read window.jspdf before they were there)
   if($('faxWhat').value==='sign'){
     const cv=await signCanvas(),doc=new jsPDF({orientation:'portrait',unit:'in',format:'letter'});
     const h=11,w=h*cv.width/cv.height;doc.addImage(cv.toDataURL('image/jpeg',.9),'JPEG',(8.5-w)/2,0,w,h);return doc.output('blob');
