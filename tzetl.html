@@ -150,7 +150,9 @@ button:focus-visible{outline:3px solid #888;outline-offset:2px}
     <button type="button" class="alt" id="clear">ליידיגע צעטל</button>
     <button type="button" class="alt" id="sample">ביישפיל</button>
     <div class="signbox">
-      <b>פרנס סיין</b> – דער צעטל אויפ'ן גרינעם סיין, אין קעסטל "פרנס היום"
+      <b>פרנס סיין</b> – דער צעטל אויפ'ן גרינעם סיין
+      <label for="signBox">אין וועלכן קעסטל</label>
+      <select id="signBox"><option value="day">פרנס היום (אונטן)</option><option value="week">פרנס השבוע (אויבן)</option></select>
       <div class="sbtns">
         <button type="button" class="alt" id="signJpg">🖼️ בילד (JPG)</button>
         <button type="button" class="alt" id="signPdf">📄 PDF</button>
@@ -344,7 +346,11 @@ if(FONTS[+$('font').value].custom)gallery();
 
 // ---- פרנס סיין: the sheet placed on the green sign (parnes-bg.jpg), saved as a light JPG or a PDF ----
 // Position of the white sheet in the "פרנס היום" box, as parts of the background picture (2136×3300).
-const SIGN={src:'parnes-bg.jpg',x:748/2136,y:2077/3300,w:644/2136};
+const SIGN={src:'parnes-bg.jpg',x:748/2136,y:{day:2077/3300,week:1108/3300},w:644/2136};   // week box = day box 969 px higher
+const SBK='tzetl-sign-box';
+try{$('signBox').value=localStorage.getItem(SBK)||'day'}catch(e){}
+$('signBox').addEventListener('change',e=>{e.stopPropagation();try{localStorage.setItem(SBK,$('signBox').value)}catch(x){}});
+$('signBox').addEventListener('input',e=>e.stopPropagation());
 let libP=null;
 function libs(){
   if(libP)return libP;
@@ -355,7 +361,7 @@ const pic=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.on
 async function signCanvas(){
   await libs();if(document.fonts)await document.fonts.ready;
   const bg=await pic(SIGN.src),W=bg.naturalWidth,H=bg.naturalHeight;
-  const tw=Math.round(SIGN.w*W),th=Math.round(tw*8.5/11),tx=Math.round(SIGN.x*W),ty=Math.round(SIGN.y*H);
+  const tw=Math.round(SIGN.w*W),th=Math.round(tw*8.5/11),tx=Math.round(SIGN.x*W),ty=Math.round((SIGN.y[$('signBox').value]||SIGN.y.day)*H);
   // a copy of the sheet off screen, without the on-screen scaling
   const host=document.createElement('div');host.style.cssText='position:fixed;left:-30000px;top:0';
   const sh=document.querySelector('.sheet').cloneNode(true);sh.style.boxShadow='none';host.append(sh);document.body.append(host);
