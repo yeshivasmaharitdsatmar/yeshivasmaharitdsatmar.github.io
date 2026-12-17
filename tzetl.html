@@ -165,6 +165,13 @@ button:focus-visible{outline:3px solid #888;outline-offset:2px}
       </div>
       <img id="signPrev" alt="פרנס סיין" class="hide">
     </div>
+    <div class="signbox" id="mmsBox">
+      <b>📱 פיקטשער טעקסט צו מיין טעלעפאן</b>
+      <label for="mmsWhat">וואס צו שיקן</label>
+      <select id="mmsWhat"><option value="sheet">נאר דער צעטל</option><option value="sign">דער צעטל אויפ'ן פרנס סיין</option></select>
+      <div class="sbtns"><button type="button" id="mmsSend">📱 Send to my phone</button></div>
+      <div id="mmsMsg" role="status"></div>
+    </div>
     <div class="signbox" id="faxBox">
       <b>📠 פעקס</b> – שיקט גלייך דורך FAXAGE
       <label for="faxWhat">וואס צו שיקן</label>
@@ -472,6 +479,26 @@ function faxWatch(job,to,tries){
     else $('faxMsg').textContent+=' – קוקט שפעטער אויף faxage.com > status.';
   },tries?20000:15000);
 }
+// ---- 📱 Picture text to my own phone (v2.50, owner) – via the app (parent.tzMms) → Edge Function "mms" ----
+['mmsWhat'].forEach(i=>{$(i).addEventListener('input',e=>e.stopPropagation());$(i).addEventListener('change',e=>e.stopPropagation())});
+try{$('mmsWhat').value=localStorage.getItem('tzetl-mms-what')||'sheet'}catch(e){}
+$('mmsWhat').addEventListener('change',()=>{try{localStorage.setItem('tzetl-mms-what',$('mmsWhat').value)}catch(e){}});
+const mmsApp=()=>{try{return window.parent!==window&&typeof window.parent.tzMms==='function'?window.parent:null}catch(e){return null}};
+$('mmsSend').addEventListener('click',async()=>{
+  const m=$('mmsMsg'),b=$('mmsSend'),sign=$('mmsWhat').value==='sign';
+  if(!mmsApp()){m.textContent='דאס ארבעט נאר אינעווייניג אין דער אפ (🖨️ פרנס פאוסטער), נישט אין א באזונדערן טאב.';return}
+  b.disabled=true;m.textContent='מאכט דאס בילד…';
+  try{
+    const cv=sign?scaled(await signCanvas(),1200):scaled(await sheetCanvas(),1400);
+    const blob=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',sign?.82:.85));
+    m.textContent='שיקט…';
+    const r=await mmsApp().tzMms(blob,sign?'🖨️ פרנס סיין':'🖨️ פרנס פאוסטער');
+    m.textContent='✓ געשיקט צו '+r.to+'. עס קומט אן אין א מינוט ארום.';
+  }catch(e){
+    const t=e.message||String(e);
+    m.textContent=t==='nophone'?'אייער טעלעפאן נומער איז נישט אריינגעלייגט (⚙️ Settings > users > Phone).':'עס האט נישט געקלאפט: '+t;
+  }finally{b.disabled=false}
+});
 $('faxSend').addEventListener('click',async()=>{
   const m=$('faxMsg'),b=$('faxSend'),n=digits($('faxTo').value),name=$('faxName').value.trim();
   if(!app()){m.textContent='פעקס ארבעט נאר אינעווייניג אין דער אפ (🖨️ פרנס פאוסטער), נישט אין א באזונדערן טאב.';return}
