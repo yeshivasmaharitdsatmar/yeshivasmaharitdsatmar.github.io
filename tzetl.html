@@ -36,7 +36,7 @@ input,textarea,select{width:100%;font:16px/1.4 "Segoe UI",Arial,sans-serif;paddi
 textarea{resize:vertical;min-height:70px}
 input:focus,textarea:focus{outline:2px solid #111;outline-offset:1px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;position:sticky;bottom:0;background:#fff;padding-top:8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:sticky;bottom:0;background:#fff;padding:8px 0 4px;border-top:1px solid #e3e1dc}
 button{min-height:44px;padding:0 18px;font:600 16px "Segoe UI",Arial,sans-serif;border-radius:6px;border:1px solid #111;background:#111;color:#fff;cursor:pointer}
 button.alt{background:#fff;color:#111}
 button:focus-visible{outline:3px solid #888;outline-offset:2px}
@@ -81,7 +81,14 @@ button:focus-visible{outline:3px solid #888;outline-offset:2px}
 .faxbook button.x{padding:3px 6px 3px 4px;color:#999}
 #faxTo{direction:ltr;text-align:left}
 #faxMsg{margin-top:6px}
-.signbox{width:100%;border:1px solid #c9c6bf;border-radius:8px;padding:8px 10px;font-size:14px;background:#f7f7f4}
+.extras{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.signbox{width:100%;border:1px solid #c9c6bf;border-radius:8px;padding:0 10px;font-size:14px;background:#f7f7f4}
+.signbox summary{cursor:pointer;list-style:none;font-weight:600;font-size:15px;padding:10px 0;display:flex;align-items:center;gap:6px}
+.signbox summary::-webkit-details-marker{display:none}
+.signbox summary::after{content:"▾";margin-inline-start:auto;color:#777;transition:transform .15s}
+.signbox[open] summary::after{transform:rotate(180deg)}
+.signbox[open]{padding-bottom:10px;background:#fff}
+.hint2{color:#555;font-size:13px}
 .sbtns{display:flex;gap:8px;margin-top:6px}
 .sbtns button{flex:1;padding:0 8px}
 #signPrev{display:block;width:100%;margin-top:8px;border:1px solid #d6d4ce;border-radius:4px}
@@ -151,12 +158,10 @@ button:focus-visible{outline:3px solid #888;outline-offset:2px}
     <label for="bracha">יעדע שורה באזונדער</label><textarea id="bracha" rows="3"></textarea>
   </fieldset>
 
-  <div class="btns">
-    <button type="button" id="print">דרוקן</button>
-    <button type="button" class="alt" id="clear">ליידיגע צעטל</button>
-    <button type="button" class="alt" id="sample">ביישפיל</button>
-    <div class="signbox">
-      <b>פרנס סיין</b> – דער צעטל אויפ'ן גרינעם סיין
+  <div class="extras">
+    <details class="signbox">
+      <summary>🖼️ פרנס סיין – בילד / PDF</summary>
+      <div class="hint2">דער צעטל אויפ'ן גרינעם סיין</div>
       <label for="signBox">אין וועלכן קעסטל</label>
       <select id="signBox"><option value="day">פרנס היום (אונטן)</option><option value="week">פרנס השבוע (אויבן)</option></select>
       <div class="sbtns">
@@ -164,16 +169,18 @@ button:focus-visible{outline:3px solid #888;outline-offset:2px}
         <button type="button" class="alt" id="signPdf">📄 PDF</button>
       </div>
       <img id="signPrev" alt="פרנס סיין" class="hide">
-    </div>
-    <div class="signbox" id="mmsBox">
-      <b>📱 פיקטשער טעקסט צו מיין טעלעפאן</b>
+    </details>
+    <details class="signbox" id="mmsBox">
+      <summary>📱 Send to my phone</summary>
+      <div class="hint2">א פיקטשער טעקסט צו מיין טעלעפאן</div>
       <label for="mmsWhat">וואס צו שיקן</label>
       <select id="mmsWhat"><option value="sheet">נאר דער צעטל</option><option value="sign">דער צעטל אויפ'ן פרנס סיין</option></select>
       <div class="sbtns"><button type="button" id="mmsSend">📱 Send to my phone</button></div>
       <div id="mmsMsg" role="status"></div>
-    </div>
-    <div class="signbox" id="faxBox">
-      <b>📠 פעקס</b> – שיקט גלייך דורך FAXAGE
+    </details>
+    <details class="signbox" id="faxBox">
+      <summary>📠 Send fax</summary>
+      <div class="hint2">שיקט גלייך דורך FAXAGE</div>
       <label for="faxWhat">וואס צו שיקן</label>
       <select id="faxWhat"><option value="sheet">נאר דער צעטל (שווארץ-ווייס, בעסער פאר פעקס)</option><option value="sign">דער צעטל אויפ'ן פרנס סיין</option></select>
       <label for="faxTo">פעקס נומער</label>
@@ -183,7 +190,12 @@ button:focus-visible{outline:3px solid #888;outline-offset:2px}
       <div class="faxbook" id="faxBook"></div>
       <div class="sbtns"><button type="button" id="faxSend">📠 Send fax</button></div>
       <div id="faxMsg" role="status"></div>
-    </div>
+    </details>
+  </div>
+  <div class="btns">
+    <button type="button" id="print">דרוקן</button>
+    <button type="button" class="alt" id="clear">ליידיגע צעטל</button>
+    <button type="button" class="alt" id="sample">ביישפיל</button>
     <div id="msg" role="status" style="width:100%;font-size:14px;color:#333"></div>
   </div>
 </form>
