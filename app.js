@@ -603,6 +603,19 @@ async function tzFax(blob, to, name, filename) {
   return fnCall('fax', { action: 'send', to, name, path, filename });
 }
 async function tzFaxStatus(jobid) { return fnCall('fax', { action: 'status', jobid }); }
+// 📱 Picture text (v2.50, owner): tzetl.html calls parent.tzMms(jpgBlob) → Storage jls/mms/<ms>-x.jpg (image/jpeg, so
+// Twilio sees a picture) → Edge Function "mms" texts it to the caller's own team.phone.
+async function tzMms(blob, body) {
+  const path = 'mms/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.jpg';
+  let up;
+  for (let k = 1; k <= 3; k++) {
+    up = await sb.storage.from('jls').upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+    if (!up.error) break;
+    if (k < 3) await new Promise(r => setTimeout(r, 1500 * k));
+  }
+  if (up.error) throw new Error('upload: ' + up.error.message);
+  return fnCall('mms', { path, body });
+}
 // ---------- which main sections each user may open (team.perms; null = everything; admins always everything) ----------
 const SECTIONS = [['accounts', '👥 אלע אקאונטס'], ['rcpt', '🧾 רעסיטס/סטעיטמענטס'], ['todo', '🗂️ אפיס ארבעט'], ['fund', '💵 פאנדרעיזינג חשבונות'], ['shuls', '🕍 שולן'], ['today', '📋 היינט צו בעטן'], ['pledges', '📞 פלעדזשעס'], ['reports', '📊 באריכטן'], ['jrep', '📑 רופארטס'], ['col', '📞 פאנדרעיזינג קאלעקשען'], ['tuition', '🎓 שכר לימוד (גאנצער טייל)']];
 const myPerms = () => { const t = TEAM.find(a => a.email.toLowerCase() === myEmail.toLowerCase()); return t && !t.is_admin && Array.isArray(t.perms) ? t.perms : null; };
