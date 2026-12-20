@@ -147,3 +147,13 @@ table.acclist td.num{font-size:13px!important}
 /* v2.60 (owner): a lighter header, the same colour as the window's title bar (theme-color #2a4a7f) */
 header{background:#2a4a7f}
 body.area-tu header{background:#2e3f86}
+
+/* 🤖 v2.61: office work – short subject on the row, full text in taskView */
+a.tsubj{cursor:pointer;color:inherit;text-decoration:none;border-bottom:1px dashed #c9a24a}
+a.tsubj:hover{color:#2f6fd6;border-bottom-style:solid}
+.tmore{font-size:11px;color:#9aa0ab}
+.tvfull{white-space:pre-wrap;font-size:15px;line-height:1.55;background:#f6f8fc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0}
+.tvnote{white-space:pre-wrap;font-size:14px;margin:6px 0}
+.tvmeta{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:8px 0}
+.tvfwd{font-size:13px;margin:6px 0;display:grid;gap:3px}
+.tvsend{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}

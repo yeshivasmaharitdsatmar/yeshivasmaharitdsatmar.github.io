@@ -12,7 +12,7 @@ const taskMine = x => taskWhos(x).includes(me);
 // owner (v1.52): office work shows a task only once its day has come (no date = right away)
 const taskDue = x => !x.due || x.due <= todayS();
 // when a task "arrives" for the 🔔 popup / seen marks: created, or the start of its day if that is later
-const taskArr = x => { const d = x.due ? new Date(x.due + 'T00:00:00').toISOString() : ''; return (x.created || '') > d ? (x.created || '') : d; };
+const taskArr = x => { const d = x.due ? new Date(x.due + 'T00:00:00').toISOString() : ''; let a = (x.created || '') > d ? (x.created || '') : d; const s = (x.sent || {})[me]; return s && s > a ? s : a; };   // v2.61: sent on to me later = arrives then
 // owner (v1.85): "אחראי" (who calls an account) can be several people – acct.asg [names]; acct.assigned = the first
 const acctWhos = st => { st = st || {}; return Array.isArray(st.asg) ? st.asg.filter(Boolean) : [st.assigned].filter(Boolean); };
 const asgP = l => { l = [...new Set((l || []).filter(Boolean))]; return { assigned: l[0] || '', asg: l }; };
@@ -68,10 +68,10 @@ function todoRow(id, x) {
   const a = x.code ? IDX.by.get(+x.code) : null;
   const fr = x.from && x.from !== x.who ? x.from : '';
   return `<div class="task" style="${x.done ? 'opacity:.5;' : ''}${x.from ? 'border-left:6px solid ' + userColor(x.from) + ';' : ''}"><div class="chk" title="געטון" onclick="${x.done ? `taskUndo('${id}')` : `taskDone('${id}')`}">${x.done ? '✓' : ''}</div>
-   <div><div class="t">${x.priv ? '<span class="tag gray">🔒 פריוואט</span> ' : ''}${taskWhos(x).length > 1 ? '<span class="tag custom">👥 ' + taskWhos(x).length + '</span> ' : ''}${esc(x.title)}
+   <div><div class="t">${x.priv ? '<span class="tag gray">🔒 פריוואט</span> ' : ''}${taskWhos(x).length > 1 ? '<span class="tag custom">👥 ' + taskWhos(x).length + '</span> ' : ''}<a class="tsubj" onclick="taskView('${id}')" title="Click to see everything">${esc(taskSubj(x))}${taskMore(x) ? ' <span class="tmore">▸</span>' : ''}</a>
     ${a ? `· <a class="name" onclick="${x.area === 'tu' || AREA === 'tu' ? 'tuOpen' : 'openAcct'}(${x.code})">${esc(a.h || a.n)}</a>` : ''} ${x.pri === 'hi' ? '<span class="tag hi">דרינגענד</span>' : ''}
     ${late ? `<span class="tag late">שפעט ${late} טעג</span>` : (x.due === t && !x.done ? '<span class="tag ask">היינט</span>' : '')}</div>
-   <div class="m"><span>📅 ${x.due ? fmtDual(x.due) : 'אן א דאטום'}</span><span>${taskCat(x) === 'call' ? '📞' : '📋'}</span><span>👤 ${taskWhos(x).map(userChip).join(' + ') || 'נישט צוגעטיילט'}</span>${fr ? `<span>פון ${userChip(fr)}</span>` : ''}${x.note ? `<span>📝 ${esc(x.note)}</span>` : ''}${x.repeat && FREQ[x.repeat] ? `<span>🔁 ${FREQ[x.repeat][0]}</span>` : ''}${x.done ? `<span>✓ ${fmtD(x.doneAt)}</span>` : ''}${x.fm ? frTaskLive(x) : ''}</div>${x.pics && x.pics.length ? `<div class="tpics">${picThumbs(x.pics)}</div>` : ''}</div>
+   <div class="m"><span>📅 ${x.due ? fmtDual(x.due) : 'אן א דאטום'}</span><span>${taskCat(x) === 'call' ? '📞' : '📋'}</span><span>👤 ${taskWhos(x).map(userChip).join(' + ') || 'נישט צוגעטיילט'}</span>${fr ? `<span>פון ${userChip(fr)}</span>` : ''}${x.note ? `<span title="${esc(x.note)}">📝</span>` : ''}${(x.fwd || []).length ? `<span title="${esc(x.fwd.map(f => (f.by || '') + ' → ' + (f.to || []).join(' + ')).join(' · '))}">➡️ ${x.fwd.length}</span>` : ''}${x.repeat && FREQ[x.repeat] ? `<span>🔁 ${FREQ[x.repeat][0]}</span>` : ''}${x.done ? `<span>✓ ${fmtD(x.doneAt)}</span>` : ''}${x.fm ? frTaskLive(x) : ''}</div>${x.pics && x.pics.length ? `<div class="tpics">${picThumbs(x.pics)}</div>` : ''}</div>
    <div class="acts">${x.rc ? `<button class="btn gold sm" onclick="rcOpenTask('${id}')">🖨️ Open receipts</button>` : ''}${x.fm ? `<button class="btn gold sm" onclick="frMailTask('${id}')">✉️ Send to office</button>` : ''}${x.stm ? `<button class="btn gold sm" onclick="stOpenTask()">📄 Open statements</button>` : ''}${x.done ? '' : `<button class="btn sm" onclick="taskDone('${id}')">✓ Done</button>`}<button class="btn ghost sm" onclick="taskForm('${id}')">Edit</button></div></div>`;
 }
 function vTodo() {
@@ -99,8 +99,69 @@ function vTodo() {
    <div class="spacer"></div><label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${ui.todoLater ? 'checked' : ''} onchange="ui.todoLater=this.checked;vTodo()"> 📅 ווייז אויך שפעטערדיגע (${later.length})</label><label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${ui.todoDone ? 'checked' : ''} onchange="ui.todoDone=this.checked;vTodo()"> ווייז וואס איז שוין געטון</label></div>
   ${L.slice(0, 300).map(([id, x]) => todoRow(id, x)).join('') || `<div class="empty">${ui.todoDone ? 'גארנישט' : '🎉 אלעס געטון!'}</div>`}`;
   picInit($('#main'));
+  subjFill(L.slice(0, 300));
 }
 async function taskUndo(id) { await emitTask(id, { done: false }); render(); }
+
+// ---------- 🤖 Short AI subject + full view + send on to another user (v2.61, owner) ----------
+// Every task row shows a short subject (task.subj, made by the Edge Function `subj` through an AI model) instead of
+// the whole text; a click opens taskView: the full text, note, pictures, and "➡️ Send to another user", which adds
+// people to the task (whos) and records it (fwd [{to, by, at, msg}], sent {name: time} so the 🔔 pops up for them).
+// A short title (≤ 6 words, ≤ 45 letters) is its own subject. Without an AI key the first words are shown.
+const subjText = x => [x.title || '', x.note ? 'נאטיץ: ' + x.note : ''].filter(Boolean).join('\n');
+const subjShort = x => { const t = (x.title || '').trim(); return t.length <= 45 && t.split(/\s+/).length <= 6; };
+const taskSubj = x => {
+  if (x.subj && x.subjOf === subjText(x)) return x.subj;
+  const t = (x.title || '').trim();
+  if (subjShort(x)) return t;
+  const w = t.split(/\s+/).slice(0, 6).join(' ');
+  return (w.length > 45 ? w.slice(0, 45) : w) + '…';
+};
+const taskMore = x => !!(x.note || x.pics && x.pics.length || !subjShort(x) || (x.fwd || []).length);
+const _subjAsked = new Set(); let _subjOff = false, _subjBusy = false;
+async function subjFill(L) {
+  if (_subjOff || _subjBusy || !sb) return;
+  const need = L.filter(([id, x]) => !subjShort(x) && !(x.subj && x.subjOf === subjText(x)) && !_subjAsked.has(id + '|' + subjText(x))).slice(0, 25);
+  if (!need.length) return;
+  need.forEach(([id, x]) => _subjAsked.add(id + '|' + subjText(x)));
+  _subjBusy = true;
+  try {
+    const { data, error } = await sb.functions.invoke('subj', { body: { items: need.map(([id, x]) => ({ id, text: subjText(x) })) } });
+    if (error || !data) throw error || new Error('no answer');
+    if (data.error === 'nokey') { _subjOff = true; return; }
+    if (data.error) throw new Error(data.error);
+    let n = 0;
+    for (const [id, x] of need) { const v = data.subj && data.subj[id]; if (v) { await emitTask(id, { subj: v, subjOf: subjText(x) }); n++; } }
+    if (n && view === 'todo') vTodo();
+  } catch (e) { console.warn('subj', e); _subjOff = true; }   // try again after a reload
+  finally { _subjBusy = false; }
+}
+function taskView(id) {
+  const x = S.task[id]; if (!x) return;
+  const a = x.code ? IDX.by.get(+x.code) : null, has = taskWhos(x);
+  const others = USERS().filter(u => !has.includes(u));
+  modal(`<div class="row"><h2 style="margin:0">${esc(taskSubj(x))}</h2><div class="spacer"></div>${x.pri === 'hi' ? '<span class="tag hi">דרינגענד</span>' : ''}</div>
+  <div class="tvfull">${esc(x.title || '')}</div>
+  ${x.note ? `<div class="tvnote">📝 ${esc(x.note)}</div>` : ''}
+  ${x.pics && x.pics.length ? `<div class="tpics">${picThumbs(x.pics)}</div>` : ''}
+  <div class="m tvmeta"><span>📅 ${x.due ? fmtDual(x.due) : 'אן א דאטום'}</span><span>👤 ${has.map(userChip).join(' + ') || 'נישט צוגעטיילט'}</span>${x.from ? `<span>פון ${userChip(x.from)}</span>` : ''}${x.created ? `<span>🕓 ${engDT(x.created)}</span>` : ''}${a ? `<span><a class="name" onclick="closeM();${x.area === 'tu' || AREA === 'tu' ? 'tuOpen' : 'openAcct'}(${x.code})">${esc(a.h || a.n)}</a></span>` : ''}</div>
+  ${(x.fwd || []).length ? `<div class="tvfwd">${x.fwd.map(f => `<div>➡️ ${userChip(f.by)} → ${(f.to || []).map(userChip).join(' + ')} <small class="dim">${f.at ? engDT(f.at) : ''}</small>${f.msg ? ` · ${esc(f.msg)}` : ''}</div>`).join('')}</div>` : ''}
+  ${x.priv ? '' : others.length ? `<div class="tvsend"><b>➡️ Send to another user</b>
+   <div class="grid2" style="margin-top:6px"><div class="f">${whoPick('tvw', [])}</div><label class="f"><input id="tvmsg" placeholder="א ווארט צו זיי (אפציאנאל)"></label></div>
+   <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn gold sm" onclick="taskSend('${id}')">➡️ Send</button></div></div>` : ''}
+  <div class="row" style="justify-content:flex-end;margin-top:14px">${x.done ? '' : `<button class="btn sm" onclick="closeM();taskDone('${id}')">✓ Done</button>`}<button class="btn ghost sm" onclick="taskForm('${id}')">Edit</button><button class="btn ghost sm" onclick="closeM()">Close</button></div>`, 'narrow');
+  const ps = document.querySelector('#modal .tpics'); if (ps) picInit(ps);
+  // the 'tvw' picker lists only people not on the task yet
+  const l = document.querySelector('#tvw .wplist'); if (l) l.querySelectorAll('label').forEach(e => { if (has.includes(e.querySelector('input').value)) e.remove(); });
+}
+async function taskSend(id) {
+  const x = S.task[id], to = whoPickVals('tvw');
+  if (!to.length) { toast('Pick who to send it to'); return; }
+  const at = new Date().toISOString(), msg = ($('#tvmsg').value || '').trim();
+  const sent = Object.assign({}, x.sent || {}); to.forEach(n => sent[n] = at);
+  await emitTask(id, { whos: taskWhos(x).concat(to), sent, fwd: (x.fwd || []).concat([{ to, by: me, at, msg }]) });
+  closeM(); render(); toast('✓ Sent to ' + to.join(' + '));
+}
 
 // ---------- 📷 Pictures on office work (v1.94, owner: send a picture from the phone to the To-do list) ----------
 // Task p.pics = [{path, name, at, by}]. Each picture is made smaller in the browser (max 1600 px, JPEG) and kept in
