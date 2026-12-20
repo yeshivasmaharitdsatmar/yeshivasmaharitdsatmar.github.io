@@ -3,7 +3,7 @@
 //
 // The app sends the text of tasks whose subject is missing; the function asks an AI model for a short subject
 // (2–6 words, same language as the task) and returns them. The app saves them on the task (task.subj).
-// Key: secret ANTHROPIC_API_KEY (Claude, preferred) or OPENAI_API_KEY – only in Supabase > Edge Functions > Secrets.
+// Key: secret ANTHROPIC_API_KEY (Claude), GEMINI_API_KEY (Google, free tier) or OPENAI_API_KEY – only in Supabase > Edge Functions > Secrets.
 //
 // GET  -> which secrets are set (never their values)
 // POST {items: [{id, text}]} (max 25) -> {subj: {id: "subject"}}  |  {error: 'nokey'}
@@ -39,6 +39,16 @@ async function ask(items: { id: string, text: string }[]) {
     const d = await r.json();
     if (!r.ok) throw new Error('Claude ' + r.status + ': ' + (d.error && d.error.message || ''));
     out = (d.content || []).map((c: any) => c.text || '').join('');
+  } else if (ENV('GEMINI_API_KEY')) {   // Google Gemini – has a free tier (aistudio.google.com, no card)
+    const model = ENV('SUBJ_MODEL') || 'gemini-flash-latest';
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+      method: 'POST',
+      headers: { 'x-goog-api-key': ENV('GEMINI_API_KEY'), 'content-type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: body }] }], generationConfig: { responseMimeType: 'application/json' } })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error('Gemini ' + r.status + ': ' + (d.error && d.error.message || ''));
+    out = ((d.candidates || [])[0]?.content?.parts || []).map((c: any) => c.text || '').join('');
   } else if (ENV('OPENAI_API_KEY')) {
     const r = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
@@ -59,7 +69,7 @@ async function ask(items: { id: string, text: string }[]) {
 export async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const set = (k: string) => ENV(k) ? 'set' : 'missing';
-  if (req.method === 'GET') return json({ app: 'YG Fund task subjects', ANTHROPIC_API_KEY: set('ANTHROPIC_API_KEY'), OPENAI_API_KEY: set('OPENAI_API_KEY') });
+  if (req.method === 'GET') return json({ app: 'YG Fund task subjects', ANTHROPIC_API_KEY: set('ANTHROPIC_API_KEY'), GEMINI_API_KEY: set('GEMINI_API_KEY'), OPENAI_API_KEY: set('OPENAI_API_KEY') });
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
   const auth = req.headers.get('authorization') || '';
   if (!auth.startsWith('Bearer ')) return json({ error: 'not logged in' }, 401);
