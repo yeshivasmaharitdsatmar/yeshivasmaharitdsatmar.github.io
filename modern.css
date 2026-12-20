@@ -63,3 +63,84 @@ tbody tr:hover td{background:#fafbfd}
 /* bulk bar */
 .bulkbar{border-radius:14px}
 .bulkbar.off .btn.ghost{border-color:#d9dee7}
+/* ===== ✨ Finer (v2.59, owner: "everything is very bulky – more delicate, the text and the columns") =====
+   smaller type, lighter weights, tighter rows and boxes everywhere */
+body{font-size:13.5px;line-height:1.45}
+h2{font-size:19px;font-weight:700}
+h3{font-size:14.5px;font-weight:700}
+.sub{font-size:12.5px}
+.logo{font-size:18px}
+header{padding:5px 18px}
+/* sidebar */
+@media (min-width:901px){
+  nav{width:218px;padding:12px 9px 16px;gap:1px}
+  nav button{font-size:13.5px;font-weight:500;padding:8px 12px;border-radius:9px}
+  nav button.on{font-weight:600}
+  nav button.navhome{font-size:14.5px;font-weight:700;padding:10px 12px;margin-bottom:8px}
+  nav .navsec{font-size:10px;padding:10px 12px 3px}
+  body:not(.locked) main{margin-left:218px}
+  .nucard{padding:6px 8px}.nuav{width:30px;height:30px;font-size:13px}.nunm b{font-size:13px}
+}
+.cnt{font-size:10px;padding:0 6px;font-weight:600}
+/* buttons, chips, inputs */
+.btn{font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:8px}
+.btn.sm{font-size:11.5px;padding:3px 8px}
+.chip{font-size:12px;padding:4px 11px}
+.chip.big{font-size:13px;padding:6px 13px}
+input,select,textarea{font-size:13px;padding:6px 10px;border-radius:8px}
+.dbtn{font-size:13px;padding:6px 9px}
+select.mini{font-size:11.5px}
+/* tiles + stat boxes */
+.tiles{gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin:4px 0 14px}
+.tile{padding:11px 14px;border-radius:12px;gap:1px}
+.tile::before{height:3px}
+.tile i{font-size:18px}
+.tile h3{font-size:13px;font-weight:600;margin:2px 0 0;color:#4a5466}
+.tile b{font-size:22px;font-weight:700}
+.tile span{font-size:11.5px}
+.stat b{font-size:19px;font-weight:700}
+.box{padding:10px 12px}
+/* tables */
+th{font-size:11px;font-weight:600;padding:7px 9px;letter-spacing:.2px}
+td{font-size:13px;padding:6px 9px}
+a.name{font-size:13.5px;font-weight:700}
+.heb{font-size:11px}
+table.acclist td{padding:8px 9px;font-size:13.5px!important}
+table.acclist a.name{font-size:14.5px}
+table.acclist .heb{font-size:12px}
+table.acclist td.num{font-size:13px!important}
+.tag{font-size:10.5px;font-weight:600;padding:1px 7px}
+/* collection rows */
+.collist{gap:6px}
+.colrow{padding:8px 13px;gap:10px;border-radius:12px}
+.colrow .cr2{font-size:12px}
+.colrow .cr3{font-size:14.5px;font-weight:600}
+.cmqa{font-size:11.5px}
+/* Calling mode */
+.cmbar{padding:8px 12px;gap:8px;border-radius:12px}
+.cmcard{padding:14px 16px;border-radius:14px}
+.cmname{font-size:23px;font-weight:700}.cmeng{font-size:13.5px}.cmaddr{font-size:12.5px}
+.cmbal b{font-size:24px;font-weight:700}
+.cmcall{padding:6px 12px;font-size:12px;border-radius:10px}.cmcall b{font-size:13.5px}
+.cminfo{padding:10px 12px}.cminfo b{font-size:13.5px}
+.cmli{padding:6px 10px;font-size:13px}
+.cmh{font-size:13px}
+/* account window */
+.achead h2{font-size:21px;font-weight:700}
+.acctwin .ph .num{font-size:14px}
+.acctwin .lkrow a.name{font-size:14.5px}
+/* bulk bar, modal */
+.bulkbar{padding:6px 10px;gap:5px}
+.modal{padding:16px 18px}
+.achead{padding:13px 18px 11px;border-bottom-width:3px}
+.achead .aceng,.achead h2 small{font-size:13px}
+.acquick{font-size:12.5px;margin-top:6px}
+.accode{font-size:11.5px;padding:2px 9px}
+.acstats{margin:12px 0 2px;gap:8px}
+.acstats .stat{border-right-width:3px;padding:9px 12px 8px 38px;box-shadow:var(--shadow)}
+.acstats .stat i{font-size:16px;top:10px;left:10px}
+.acctwin .acctabs{margin:12px 18px 10px;border-bottom-width:1px}
+.acctwin .acctabs button{font-size:11.5px;padding:6px 7px}
+.acctwin .box{border-top-width:3px;box-shadow:var(--shadow)}
+.acctwin .box > .k{font-size:12.5px;font-weight:700}
+.acctwin .ph{padding:5px 0;font-size:13px}
