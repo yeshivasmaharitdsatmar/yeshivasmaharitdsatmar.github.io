@@ -144,3 +144,6 @@ table.acclist td.num{font-size:13px!important}
 .acctwin .box{border-top-width:3px;box-shadow:var(--shadow)}
 .acctwin .box > .k{font-size:12.5px;font-weight:700}
 .acctwin .ph{padding:5px 0;font-size:13px}
+/* v2.60 (owner): a lighter header, the same colour as the window's title bar (theme-color #2a4a7f) */
+header{background:#2a4a7f}
+body.area-tu header{background:#2e3f86}
