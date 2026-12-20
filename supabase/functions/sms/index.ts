@@ -800,7 +800,18 @@ function crmText(x: any) {
   if (x.note) L.push('📝 ' + String(x.note).slice(0, 200));
   return L.join('\n');
 }
+// v2.54 (Supabase egress): this runs every minute, mostly on a cold start, and load() pulls the 1.25 MB JLS file and
+// the whole event log each time (~1.2 GB a day, over the free plan's 5.5 GB a month). So first read only the `crm`
+// events (a few KB) and load the rest only when a reminder is really due.
+async function crmAnyDue() {
+  if (C.JD) return true;   // warm: the cache is already here, load() only reads new events
+  const M: Record<string, any> = {};
+  for (const r of await (await rest('/rest/v1/events?select=eid,p&k=eq.crm&order=id.asc')).json()) Object.assign(M[r.eid] || (M[r.eid] = {}), r.p);
+  const now = Date.now();
+  return Object.values(M).some((x: any) => !x.del && !x.sent && !x.skip && x.at && (x.code || x.text) && Date.parse(x.at) <= now);
+}
 async function crmRun(dry = false) {
+  if (!dry && !(await crmAnyDue())) return { at: fmtT(new Date()), done: [] };
   await load();
   const now = Date.now(), team = await (await rest('/rest/v1/team?select=name,phone')).json(), out: any[] = [];
   for (const [id, x] of Object.entries(C.S.crm || {}) as [string, any][]) {
