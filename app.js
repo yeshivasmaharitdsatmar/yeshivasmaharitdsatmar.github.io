@@ -290,7 +290,12 @@ async function start() {
   if (AREA) setArea(AREA, true); else vChooser();
   if (AREA === 'fund') chgFromHash();   // 💳 link from the SMS bot
   if (started) return; started = true;
-  setInterval(poll, 15000);
+  // v2.57 (owner: refresh faster): every 5 s while the page is in front (was 15 s), every 30 s in the background,
+  // and at once when the window comes back to the front. Each poll asks only for events newer than lastId.
+  let lastPoll = 0;
+  const tick = () => { const gap = document.hidden ? 30000 : 5000; if (Date.now() - lastPoll >= gap - 300) { lastPoll = Date.now(); poll(); } };
+  setInterval(tick, 5000);
+  window.addEventListener('focus', () => { if (Date.now() - lastPoll > 2000) { lastPoll = Date.now(); poll(); } });
   setInterval(checkUpdate, 60000);
   idleWatch();
 }
@@ -447,7 +452,9 @@ async function saveNote(code) {
   if (d) await emitTask(uid(), { title: 'קאלן ' + acctName(code), due: d, whos: wl.length ? wl : [me], code, pri: 'norm', note: t });
   closeM(); render(); toast('✓ Saved');
 }
+let _polling = false;
 async function poll() {
+  if (_polling) return; _polling = true;
   try {
     const logCh = await pullLog();
     await ensureRcptTask(); await ensureFundMailTask(); await ensureStmtTask();
@@ -456,7 +463,7 @@ async function poll() {
     if (jlsCh) { await loadJLS(); toast('⟳ נייע JLS דאטא געלאדן'); }
     if ((logCh || jlsCh) && !$('#ov').classList.contains('on')) render();
     else if (logCh) notifyCheck();
-  } catch (e) { }
+  } catch (e) { } finally { _polling = false; }
 }
 // ---------- import ----------
 async function importFile(file) {
@@ -579,7 +586,7 @@ function render() {
 function vTzetl() {
   if ($('#tzf') && $('#main').contains($('#tzf'))) return;
   $('#main').innerHTML = `<div class="row"><h2>🖨️ פרנס פאוסטער</h2><div class="spacer"></div><a class="btn ghost" href="tzetl.html?${APPV()}" target="_blank" rel="noopener">↗ Open in new tab</a></div>
-    <iframe id="tzf" src="tzetl.html?${APPV()}" title="פרנס פאוסטער" style="width:100%;height:calc(100vh - var(--hdr, 60px) - 110px);min-height:600px;border:1px solid #d6d4ce;border-radius:10px;background:#f2f1ee"></iframe>`;
+    <iframe id="tzf" allow="local-fonts" src="tzetl.html?${APPV()}" title="פרנס פאוסטער" style="width:100%;height:calc(100vh - var(--hdr, 60px) - 110px);min-height:600px;border:1px solid #d6d4ce;border-radius:10px;background:#f2f1ee"></iframe>`;
 }
 const APPV = () => (document.querySelector('meta[name=app-version]') || {}).content || '';
 // 📠 Fax (v2.49, owner): tzetl.html (iframe) calls parent.tzFax / parent.tzFaxStatus – function declarations are
@@ -738,7 +745,7 @@ function taskForm(id, code) {
   const canPriv = !id || !x.priv || (x.owner || '').toLowerCase() === myKey();
   modal(`<h2>${id ? 'ענדער אפיס ארבעט' : 'נייע אפיס ארבעט'}</h2><div class="grid2">
   <label class="f" style="grid-column:1/-1">וואס דארף מען טון?<input id="tt" value="${esc(x.title)}"></label>
-  <label class="f">ביז ווען${dateField('td', x.due)}</label>
+  <label class="f">📅${dateField('td', x.due)}</label>
   <div class="f"><span>פאר וועמען (מען קען קלייבן אפאר)</span>${whoPick('tw', taskWhos(x))}</div>
   ${canPriv ? `<label style="display:flex;gap:8px;align-items:center;font-size:14px;grid-column:1/-1"><input type="checkbox" id="tpv" ${x.priv ? 'checked' : ''}> 🔒 פריוואט – נאר איך זע דאס (פאר מיר אליין)</label>` : ''}
   <label class="f">אקאונט (נומער, אפציאנאל)<input id="tc" type="number" value="${x.code || ''}" placeholder="למשל 12345"></label>
@@ -826,7 +833,6 @@ function filterAccounts() {
   if (f === 'mine') L = L.filter(a => acctWhos(S.acct[a.c]).includes(me));
   if (f === 'active') L = L.filter(a => !a.x);
   if (f === 'once') L = L.filter(a => ask(a.c).freq === 'once');
-  if (f === 'goal') L = L.filter(a => goalOf(a.c));
   if (ui.accShul) L = L.filter(a => (S.acct[a.c] || {}).shul === ui.accShul);
   if (ui.accTag) L = L.filter(a => tagsOf(a.c).includes(ui.accTag));
   if (ui.accSort === 'total') L.sort((x, y) => ((IDX.yg.get(y.c) || {}).total || 0) - ((IDX.yg.get(x.c) || {}).total || 0) || x._k.localeCompare(y._k, 'he'));
@@ -838,7 +844,7 @@ function vAccounts() {
   window._accL = L;
   $('#main').innerHTML = `<div class="row"><div><h2>👥 אלע אקאונטס</h2><p class="sub">אלע ${JD.accounts.length.toLocaleString()} אקאונטס פון JLS. זוכט אויף ענגליש אדער לשון קודש, לויט טעלעפאן, אדרעס אדער נומער.</p></div><div class="spacer"></div><button class="btn ghost" onclick="csvAcc()">⬇ Excel</button></div>
   <div class="row"><input id="q" placeholder="🔍 Search..." value="${esc(ui.accQ)}" style="flex:1;min-width:240px;font-size:16px">
-  <div class="chips">${[['all', 'אלע'], ['yg', 'YG נדבנים'], ['bal', 'מיט באלאנס'], ['mine', 'מיינע'], ['once', '🚫 איינמאליגע'], ['goal', '🎯 מיט א ציל'], ['active', 'אקטיוו']].map(([k, l]) => `<button class="chip ${ui.accF === k ? 'on' : ''}" onclick="ui.accF='${k}';ui.accN=100;vAccounts()">${l}</button>`).join('')}</div>
+  <div class="chips">${[['all', 'אלע'], ['yg', 'YG נדבנים'], ['bal', 'מיט באלאנס'], ['mine', 'מיינע'], ['once', '🚫 איינמאליגע'], ['active', 'אקטיוו']].map(([k, l]) => `<button class="chip ${ui.accF === k ? 'on' : ''}" onclick="ui.accF='${k}';ui.accN=100;vAccounts()">${l}</button>`).join('')}</div>
   ${allTags().length ? `<select class="mini" onchange="ui.accTag=this.value;ui.accN=100;vAccounts()"><option value="">🏷️ All flags</option>${allTags().map(t => `<option value="${esc(t)}" ${t === ui.accTag ? 'selected' : ''}>🏷️ ${esc(t)}</option>`).join('')}</select>` : ''}
   ${shulList().length ? `<select class="mini" onchange="ui.accShul=this.value;ui.accN=100;vAccounts()"><option value="">🕍 אלע שולן</option>${shulList().map(x => `<option value="${x.id}" ${x.id === ui.accShul ? 'selected' : ''}>🕍 ${esc(x.name)}</option>`).join('')}</select>` : ''}</div>
   <div class="row" style="margin-bottom:6px">${fltBar('acc', 'vAccounts()')}<span class="sub" style="margin:0">${L.length.toLocaleString()} געפונען · ריי:</span><div class="chips">${[['abc', 'א-ב (לעצטער נאמען)'], ['total', 'גרעסטע נדבנים']].map(([k, l]) => `<button class="chip ${ui.accSort === k ? 'on' : ''}" onclick="ui.accSort='${k}';vAccounts()">${l}</button>`).join('')}</div></div>
@@ -1092,7 +1098,7 @@ function acctFuture(code) {
     return `<tr><td>💳 ${esc(freq || 'קרעדיט קארד')}</td><td class="num"><b>${money(amt)}</b></td><td>${esc(camp(cp))}</td><td class="num">${validD(start) ? fmtD(start) : '—'}</td><td class="num">${validD(end) ? fmtD(end) : 'אן א סוף'}</td><td class="num">${next ? fmtD(next) : '—'}</td><td class="num">${left != null ? money(left) : '—'}</td></tr>`;
   });
   const checks = JD.payments.filter(p => +p[1] === code && p[10] && p[10] > t && !p[9]).sort((a, b) => a[10].localeCompare(b[10]))
-    .map(p => `<tr><td>🧾 Held check${p[5] ? ' #' + esc(p[5]) : ''}</td><td class="num"><b>${money(p[3])}</b></td><td>${esc(camp(p[6]))}</td><td class="num">${fmtD(p[2])}</td><td class="num">—</td><td class="num">${fmtD(p[10])}</td><td class="num">${money(p[3])}</td></tr>`);
+    .map(p => `<tr><td>🧾 Held checks${p[5] ? ' #' + esc(p[5]) : ''}</td><td class="num"><b>${money(p[3])}</b></td><td>${esc(camp(p[6]))}</td><td class="num">${fmtD(p[2])}</td><td class="num">—</td><td class="num">${fmtD(p[10])}</td><td class="num">${money(p[3])}</td></tr>`);
   if (!plans.length && !checks.length) return '';
   return `<div class="box" style="margin:0 0 14px;border-color:#2e9d5b"><div class="k" style="color:#2e9d5b">💳 קומענדיגע באצאלונגען – Credit card / Held checks</div>
    <table style="font-size:13px;margin-top:6px"><thead><tr><th>וואס</th><th>סכום</th><th>קאמפעין</th><th>אנגעהויבן / אריינגעלייגט</th><th>ביז</th><th>קומענדיגע</th><th>נאך צו קומען</th></tr></thead><tbody>${plans.join('')}${checks.join('')}</tbody></table></div>`;

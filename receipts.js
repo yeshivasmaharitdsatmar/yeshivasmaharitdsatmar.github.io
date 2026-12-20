@@ -98,7 +98,7 @@ function vRcpt() {
    <div class="row" style="margin:10px 0 0"><input id="rcq" placeholder="🔍 Search receipts: name, phone, #code or amount..." value="${esc(r.q || '')}" style="flex:1;min-width:260px;font-size:15px">
     <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${r.all !== false ? 'checked' : ''} onchange="ui.rc.all=this.checked;vRcpt()"> Search all years</label></div>
    <div class="row" style="margin:10px 0 0"><label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${r.hide ? 'checked' : ''} onchange="ui.rc.hide=this.checked;vRcpt()"> באהאלט וואס איז שוין געדרוקט</label>
-   <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${r.bg ? 'checked' : ''} onchange="ui.rc.bg=this.checked"> דרוק מיט דעם הינטערגרונט (אראפנעמען אויב איר דרוקט אויף פארגעדרוקטע פאפיר)</label></div></div>
+   <span class="chips" style="font-size:13px">${[[1, '🖼️ מיט בעגראונד'], [0, '📄 אן בעגראונד (דיזיינט פאפיר)']].map(([v, l]) => `<label class="chip ${!!r.bg === !!v ? 'on' : ''}" style="cursor:pointer"><input type="radio" name="rcbg" style="display:none" ${!!r.bg === !!v ? 'checked' : ''} onchange="ui.rc.bg=${v ? 'true' : 'false'};this.closest('.chips').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===this.parentNode))">${l}</label>`).join('')}</span></div></div>
   <div class="row"><b>${sel.length} רעסיטס אויסגעקליבן · ${money(total)}</b><div class="spacer"></div>
    <button class="btn ghost sm" onclick="rcAll(true)">Select all</button><button class="btn ghost sm" onclick="rcAll(false)">None</button>
    <button class="btn" ${sel.some(p => emailOf(p[1])) ? '' : 'disabled'} onclick="rcMailSel()">✉️ Send email (${sel.filter(p => emailOf(p[1])).length})</button>
@@ -321,7 +321,7 @@ function vStmt() {
    <label class="f">מינימום באלאנס $<input type="number" value="${esc(st.min || '')}" style="width:110px" onchange="ui.st.min=+this.value||0;ui.st.sel={};vStmt()"></label>
    <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${st.hide ? 'checked' : ''} onchange="ui.st.hide=this.checked;vStmt()"> באהאלט וואס איז שוין געשיקט דעם חודש</label>
    <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${st.cov ? 'checked' : ''} onchange="ui.st.cov=this.checked;ui.st.sel={};vStmt()"> 💳 אויך מיט Credit card / Held checks</label></div>
-   <div class="row" style="margin:10px 0 0"><input id="stq" type="search" placeholder="🔍 Search… (name / phone / #account)" value="${esc(st.q || '')}" style="flex:1;max-width:420px">${st.q ? `<button class="btn ghost sm" onclick="ui.st.q='';ui.st.sel={};vStmt()">✕ Clear</button>` : ''}</div></div>
+   <div class="row" style="margin:10px 0 0"><input id="stq" type="search" placeholder="🔍 Search… (name / phone / address / #account)" value="${esc(st.q || '')}" style="flex:1;max-width:420px">${st.q ? `<button class="btn ghost sm" onclick="ui.st.q='';ui.st.sel={};vStmt()">✕ Clear</button>` : ''}</div></div>
   <div class="row"><b>${sel.length} סטעיטמענטס אויסגעקליבן · ${money(tot)}</b><div class="spacer"></div>
    <button class="btn ghost sm" onclick="stAll(true)">Select all</button><button class="btn ghost sm" onclick="stAll(false)">None</button>
    <button class="btn gold" ${sel.length ? '' : 'disabled'} onclick="stPrint()">🖨️ Print ${sel.length} statements</button></div>

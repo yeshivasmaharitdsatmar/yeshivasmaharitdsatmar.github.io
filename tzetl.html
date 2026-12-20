@@ -8,6 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bellefair&family=David+Libre:wght@400;700&family=Frank+Ruhl+Libre:wght@400;700;900&family=Heebo:wght@400;700;900&family=Noto+Rashi+Hebrew:wght@400;700&family=Noto+Serif+Hebrew:wght@400;700;900&family=Secular+One&family=Suez+One&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:'BA Franknatan';src:url(fonts/BAFranknatanClassic.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'BA Franknatan Old Blur';src:url(fonts/BAFranknatanOldBlur.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kitov Hebrew 1';src:url(fonts/KitovHebrew1.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kitov Hebrew 2';src:url(fonts/KitovHebrew2.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Hebrew Bold';src:url(fonts/HebrewBold.ttf) format('truetype');font-display:swap}
 :root{--ui:#f2f1ee;--ink:#111}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -116,6 +121,7 @@ button:focus-visible{outline:3px solid #888;outline-offset:2px}
       <div class="slots" id="slots"></div>
       <label class="chk"><input type="checkbox" id="cbold"> די נעמען דיק</label>
       <label for="fq">זוכט א שריפט</label><input id="fq" placeholder="למשל EFT, Guttman, Vilna">
+      <button type="button" id="allf" style="margin-top:8px;min-height:36px;font-size:14px;background:#fff;color:#111">🔤 Show all fonts on this computer</button>
       <div class="gcount" id="gcount"></div>
       <div class="gal" id="gal"></div>
       <input type="hidden" id="cfh"><input type="hidden" id="cfc"><input type="hidden" id="cfb"><input type="hidden" id="cfs">
@@ -170,14 +176,11 @@ button:focus-visible{outline:3px solid #888;outline-offset:2px}
       </div>
       <img id="signPrev" alt="פרנס סיין" class="hide">
     </details>
-    <details class="signbox" id="mmsBox">
-      <summary>📱 Send to my phone</summary>
-      <div class="hint2">א פיקטשער טעקסט צו מיין טעלעפאן</div>
-      <label for="mmsWhat">וואס צו שיקן</label>
-      <select id="mmsWhat"><option value="sheet">נאר דער צעטל</option><option value="sign">דער צעטל אויפ'ן פרנס סיין</option></select>
-      <div class="sbtns"><button type="button" id="mmsSend">📱 Send to my phone</button></div>
+    <div class="signbox" id="mmsBox" style="padding:8px 10px">
+      <div class="sbtns" style="margin:0"><button type="button" id="mmsSend" data-w="sheet">📱 צעטל צו מיין טעלעפאן</button><button type="button" id="mmsSend2" data-w="sign">📱 סיין צו מיין טעלעפאן</button></div>
+      <select id="mmsWhat" class="hide"><option value="sheet"></option><option value="sign"></option></select>
       <div id="mmsMsg" role="status"></div>
-    </details>
+    </div>
     <details class="signbox" id="faxBox">
       <summary>📠 Send fax</summary>
       <div class="hint2">שיקט גלייך דורך FAXAGE</div>
@@ -361,9 +364,10 @@ const cv=document.createElement('canvas').getContext('2d');
 const W=fam=>{cv.font='40px '+fam;return cv.measureText('אבגדהוזחטיכלמנסעפצקרשת שלום').width};
 const base=[W('monospace'),W('serif'),W('sans-serif')];
 const have=n=>{const q='"'+n+'"';return !(W(q+',monospace')===base[0]&&W(q+',serif')===base[1]&&W(q+',sans-serif')===base[2])};
+const OWN=['BA Franknatan','BA Franknatan Old Blur','Kitov Hebrew 1','Kitov Hebrew 2','Hebrew Bold'];   // the yeshiva's own fonts (fonts/)
 let avail=null;
 function gallery(){
-  if(!avail)avail=LOCAL.filter(have);
+  if(!avail)avail=[...new Set(OWN.concat(LOCAL.filter(have)))];
   const q=$('fq').value.trim().toLowerCase();
   const list=avail.filter(n=>n.toLowerCase().includes(q));
   $('gcount').textContent=avail.length?list.length+' שריפטן':'אויף דעם קאמפיוטער זענען נישטא קיין פון די שריפטן. קלויבט א שריפט פון דער ליסטע אויבן.';
@@ -378,6 +382,17 @@ function gallery(){
 }
 function mark(){const v=$(slot).value;for(const b of $('gal').children)b.classList.toggle('on',b.dataset.n===v)}
 $('fq').addEventListener('input',e=>{e.stopPropagation();gallery()});
+// v2.57 (owner: every font on my computer): Chrome/Edge can list all installed fonts (queryLocalFonts, asks once
+// for permission); they join the gallery, with the yeshiva's own fonts (fonts/ folder, loaded by style rules below).
+$('allf').addEventListener('click',async()=>{
+  if(!window.queryLocalFonts){$('gcount').textContent='דער בראוזער קען נישט ווייזן אלע שריפטן. נוצט Chrome אדער Edge.';return}
+  try{
+    const L=await window.queryLocalFonts(),set=new Set(avail||LOCAL.filter(have));
+    for(const f of L)if(f.family)set.add(f.family);
+    avail=[...set].sort((a,b)=>a.localeCompare(b));
+    $('allf').textContent='✓ '+avail.length+' שריפטן';gallery();
+  }catch(e){$('gcount').textContent='⚠️ '+(e.message||e)+' – דערלויבט "Fonts" אין בראוזער (🔒 לעבן דער אדרעס).'}
+});
 $('font').addEventListener('change',()=>{if(FONTS[+$('font').value].custom)gallery()});
 load();
 if(FONTS[+$('font').value].custom)gallery();
@@ -496,8 +511,10 @@ function faxWatch(job,to,tries){
 try{$('mmsWhat').value=localStorage.getItem('tzetl-mms-what')||'sheet'}catch(e){}
 $('mmsWhat').addEventListener('change',()=>{try{localStorage.setItem('tzetl-mms-what',$('mmsWhat').value)}catch(e){}});
 const mmsApp=()=>{try{return window.parent!==window&&typeof window.parent.tzMms==='function'?window.parent:null}catch(e){return null}};
-$('mmsSend').addEventListener('click',async()=>{
-  const m=$('mmsMsg'),b=$('mmsSend'),sign=$('mmsWhat').value==='sign';
+// v2.57 (owner): one click sends at once – a button for the sheet and one for the sign, no box to open first
+const mmsGo=async b=>{
+  $('mmsWhat').value=b.dataset.w;
+  const m=$('mmsMsg'),sign=b.dataset.w==='sign';
   if(!mmsApp()){m.textContent='דאס ארבעט נאר אינעווייניג אין דער אפ (🖨️ פרנס פאוסטער), נישט אין א באזונדערן טאב.';return}
   b.disabled=true;m.textContent='מאכט דאס בילד…';
   try{
@@ -510,7 +527,9 @@ $('mmsSend').addEventListener('click',async()=>{
     const t=e.message||String(e);
     m.textContent=t==='nophone'?'אייער טעלעפאן נומער איז נישט אריינגעלייגט (⚙️ Settings > users > Phone).':'עס האט נישט געקלאפט: '+t;
   }finally{b.disabled=false}
-});
+};
+$('mmsSend').addEventListener('click',e=>mmsGo(e.currentTarget));
+$('mmsSend2').addEventListener('click',e=>mmsGo(e.currentTarget));
 $('faxSend').addEventListener('click',async()=>{
   const m=$('faxMsg'),b=$('faxSend'),n=digits($('faxTo').value),name=$('faxName').value.trim();
   if(!app()){m.textContent='פעקס ארבעט נאר אינעווייניג אין דער אפ (🖨️ פרנס פאוסטער), נישט אין א באזונדערן טאב.';return}

@@ -8,7 +8,7 @@ const COL_OUT_ALL = [['noans', '📵 קיין ענטפער'], ['msg', '💬 מע
   ['plan', '📋 וויל א פלאן'], ['ref', '⛔ אפגעזאגט'], ['wrong', '☎️ פאלשער נאמבער'], ['ok', '✔️ מסודר'], ['note', '📝 נאר א נאטיץ']];
 // owner (v1.62): "שעק דעיטעד" and "וויל א פלאן" are no longer offered; old marks still show their label
 // owner (v2.14): "✔️ מסודר" = the call-back is settled – it clears the call-back date, so the account leaves "היינט צוריק קאלן"
-const COL_OUT = COL_OUT_ALL.filter(x => x[0] !== 'check' && x[0] !== 'plan');
+const COL_OUT = COL_OUT_ALL.filter(x => x[0] !== 'check' && x[0] !== 'plan' && x[0] !== 'wrong');   // v2.57 (owner): no "פאלשער נאמבער"
 const COL_TABS = [['today', '📞 קאלן היינט'], ['ask', '📋 היינט צו בעטן'], ['pl', '💳 פלעדזשעס'], ['cb', '🔁 היינט צוריק קאלן'], ['hold', '⏸ ON HOLD'], ['all', '📚 אלע אקאונטס'], ['every', '👥 אלע אקאונטס'], ['ign', '🚫 Ignored'], ['con', '✅ היינט געקאנטאקט']];
 // v1.30: "every" (fund) = every JLS account, so a 🔎 filter can find people who never gave to YG (the other fund lists hold
 // only YG donors and pledges); "ign" = accounts put on 🚫 Ignore (col.ign): never in a call list or Calling mode, but still
@@ -72,7 +72,11 @@ function colLists() {
     // fund (owner, v1.38): everybody with an open pledge (not already paid by credit card / held check) who never paid,
     // or whose last YG payment is more than a month ago; also everybody set to "every month" with no payment in a month;
     // and, as before, donors due to be asked again
-    const stale = !r.last || r.last < monthAgo;
+    // v2.57 (owner): "✅ באצאלט" in Calling mode counts like a payment that day (col.paidAt), so the account is not
+    // called again until it is due again (fund: a month later / next ask; tuition: until a JLS import after the mark)
+    const paidD = (s.paidAt || '').slice(0, 10), lastE = paidD > (r.last || '') ? paidD : r.last;
+    const stale = !lastE || lastE < monthAgo;
+    if (colArea() === 'tu' && s.paidAt && !(JD && JD.importedAt > s.paidAt) && paidD >= monthAgo && !(s.cb && s.cb <= t)) return;
     const plNeed = colArea() === 'fund' && r.bal > 0.009 && !plHidden(r.code) && stale;
     const cbDue = colArea() === 'fund' && s.cb && s.cb <= t;   // v2.56: fund call-backs are part of "קאלן היינט"
     r.why = colArea() === 'fund' ? [plNeed || (stale && ask(r.code).freq === 'm1') ? 'pl' : '', askToday.has(r.code) ? 'ask' : '', cbDue ? 'cb' : ''].filter(Boolean) : null;
@@ -192,7 +196,7 @@ function vCol() {
     <div class="tile t4" onclick="ui.colTab='hold';go('col')"><i>⏸</i><h3>ON HOLD</h3><b>${T.hold.length}</b><span>${narrowed ? '🔎' : '&nbsp;'}</span></div>
     <div class="tile t2" onclick="ui.colTab='con';go('col')"><i>✅</i><h3>היינט געקאנטאקט</h3><b>${conToday(conWho()).length}</b><span>${esc(conWho())}</span></div>
    </div>
-   <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:8px">${tab === 'con' ? conWhoSel() + conRangeBar() : ''}${colArea() === 'tu' ? tuScopeChips('ui.cm=null;render()') : ''}${fltBar('col-' + tab, 'vCol()')}${tab === 'pl' ? colPlChips() : ''}${tab === 'today' && colArea() === 'fund' ? colWhyChips('vCol()') : ''}<input id="colq" placeholder="🔍 Search: name, phone, #code" value="${esc(ui.colQ || '')}" style="max-width:280px" oninput="ui.colQ=this.value;clearTimeout(window._colT);window._colT=setTimeout(()=>{vCol();const e=$('#colq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},300)"></div>
+   <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:8px">${tab === 'con' ? conWhoSel() + conRangeBar() : ''}${colArea() === 'tu' ? tuScopeChips('ui.cm=null;render()') : ''}${fltBar('col-' + tab, 'vCol()')}${tab === 'pl' ? colPlChips() : ''}${tab === 'today' && colArea() === 'fund' ? colWhyChips('vCol()') : ''}<input id="colq" placeholder="🔍 Search: name, phone, address, #code" value="${esc(ui.colQ || '')}" style="max-width:280px" oninput="ui.colQ=this.value;clearTimeout(window._colT);window._colT=setTimeout(()=>{vCol();const e=$('#colq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},300)"></div>
    ${(bulkList('col-' + tab, R.map(r => r.code)), bulkBar('col-' + tab))}
    <div class="collist">${R.slice(0, ui.colN).map((r, i) => colRow(r, i, tab)).join('') || (needFlt ? `<div class="empty">👥 דא זענען אלע ${JD.accounts.length.toLocaleString()} אקאונטס פון JLS (אויך די וואס האבן קיינמאל נישט געגעבן צו YG).<br>דריקט <b>🔎 פילטער</b> אויבן, למשל UDF4 = 1,2,3 און נאך נישט געגעבן צו דעם דינער.</div>` : (tab === 'con' ? `<div class="empty">${conRange()[1] === todayS() && conRange()[0] === todayS() ? 'היינט נאך קיינעם נישט געקאנטאקט' : 'קיינעם נישט געקאנטאקט אין די טעג'}</div>` : '<div class="empty">🎉 גארנישט דא</div>'))}</div>
    ${R.length > ui.colN ? `<div class="more"><button class="btn ghost" onclick="ui.colN+=300;vCol()">Show more (${(R.length - ui.colN).toLocaleString()})</button></div>` : ''}`;
@@ -368,21 +372,19 @@ function vCalling() {
    <div class="cmgrid">
     <div class="cmmain">
      <div class="cmcard">
-      <div class="cmtags">${r.f ? tuStChip(r.f, false) : ''}<span class="tag gray acode">JLS #${code}</span>${s.hold ? '<span class="tag purple">⏸ On hold</span>' : ''}${s.cb ? `<span class="tag orange">🔁 ${fmtD(s.cb)}</span>` : ''}${typeof tagsOf === 'function' ? tagsOf(code).map(x => `<span class="tag custom">${esc(x)}</span>`).join('') : ''}</div>
+      <div class="cmtags">${r.f ? tuStChip(r.f, false) : ''}<span class="tag gray acode">JLS #${code}</span>${s.hold ? '<span class="tag purple">⏸ On hold</span>' : ''}${s.cb ? `<span class="tag orange">🔁 ${fmtD(s.cb)}</span>` : ''}</div>
       <div class="cmtop"><div><div class="cmname cmlink" title="Open account" onclick="${r.f || AREA === 'tu' ? `tuOpen(${code})` : `openAcct(${code})`}">${esc(a.h || a.n)}</div><div class="cmeng">${esc(a.h ? a.n : '')}</div><div class="cmaddr">📍 ${mapA(a.a)}</div>${whoLine(code, 1).replace('cmqa', 'cmqa cmkin')}
         <div class="cmaddr">לעצטע באצאלונג: ${last ? fmtD(last) : '—'}${r.f && r.f.st && r.f.st.mo != null ? ` (לפני ${r.f.st.mo} חדשים)` : ''}</div></div>
        <div class="cmbal">${isJr && !(r.amt > 0.009) ? `<small>לעצטע נדבה</small><b style="color:#9fe0b4">${money((IDX.yg.get(code) || {}).lastAmt || 0)}</b><small>YG ס"ה ${money((IDX.yg.get(code) || {}).total || 0)}</small>` : `<small>${r.f ? 'שולדיג יעצט' : 'פעליג'}</small><b>${money(r.amt)}</b>`}${r.bal > r.amt + 0.5 ? `<small>${money(r.bal)} באלאנס</small>` : ''}</div></div>
       <div class="cmphones">${a.ph.slice(0, 4).map(p => { const d = callNum(p[1]); return `<a class="cmcall" href="tel:+${d}" data-n="${d}" onclick="return dial(this,${code})">📞 ${esc(p[0] || 'Phone')}<br><b dir="ltr" class="phn">${esc(p[1])}</b></a>`; }).join('') || '<span class="dim">קיין טעלעפאן</span>'}</div>
      </div>
-     <div class="cmpin" onclick="colPin(${code})">📌 ${s.pin ? `<b>${esc(s.pin)}</b>` : '<span class="dim">Pin א נאטיץ וואס אלע זען, למשל "באצאלט צוויי מאל א יאר: אדר און תשרי"</span>'}</div>
      ${info}
      <div class="cmout">${COL_OUT.map(([k, l]) => `<button class="chip big ${ui.cmOut === k ? 'on' : ''}" onclick="ui.cmOut='${k}';document.querySelectorAll('.cmout .chip').forEach(b=>b.classList.toggle('on',b===this))">${l}</button>`).join('')}</div>
      <div class="grid2" style="margin-top:8px"><label class="f" style="grid-column:1/-1">נאטיץ<textarea id="cmnote" rows="2" placeholder="וואס האט ער געזאגט?"></textarea></label><div style="grid-column:1/-1">${micBar('cmnote', code)}</div>
       <label class="f">🔁 רוף צוריק אום${dateField('cmcb', '', { clear: true })}</label>
-      <label style="display:flex;gap:8px;align-items:center;font-size:14px;align-self:end"><input type="checkbox" id="cmhold" ${s.hold ? 'checked' : ''}> ⏸ On hold</label>
       <label class="f" style="grid-column:1/-1">🗂️ שיק צו אפיס ארבעט (ליידיג = נישט)<input id="cmtask" placeholder="למשל: שיקן א רעסיט, רופן צוריק די ווייב…"></label>
       <div class="f"><span>פאר וועמען (מען קען קלייבן אפאר)</span>${whoPick('cmtwho', [me])}</div>
-      <label class="f">ביז ווען${dateField('cmtdue', todayS())}</label></div>
+      <label class="f">📅${dateField('cmtdue', todayS())}</label></div>
      <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" onclick="ui.cm.i++;vCalling()">Skip</button><button class="btn gold" onclick="colSave(${code})">✓ Save & next</button></div>
      <h3 style="margin-top:16px">📝 נאטיצן</h3>${hist.map(h => `<div class="cmh">💬 ${esc(h.text)}${voiceTag(h)} <small class="dim">– ${userChip(h.by || '')} · ${fmtD((h.at || '').slice(0, 10))}${h.edAt ? ' (טוישט)' : ''}</small>${histBtns(h._id, 'closeM();render()')}</div>`).join('') || '<p class="dim">—</p>'}
     </div>
@@ -396,7 +398,7 @@ function vCalling() {
 }
 // 🔍 Search inside Calling mode (v1.35, owner): find anyone by name / phone / #code. Someone on the list → jump to
 // them; anyone else → put in the list right here (fund: every JLS account; tuition: every family) and shown.
-function cmSearchBox() { return `<span class="cmsearch"><input id="cmq" placeholder="🔍 Search: name, phone, #code" autocomplete="off"><div id="cmqres"></div></span>`; }
+function cmSearchBox() { return `<span class="cmsearch"><input id="cmq" placeholder="🔍 Search: name, phone, address, #code" autocomplete="off"><div id="cmqres"></div></span>`; }
 function cmSearchList(q) {
   q = q.trim().toLowerCase(); if (!q) return [];
   const V = qVars(q), num = /^#?\d+$/.test(q) ? +q.replace('#', '') : 0;
@@ -433,7 +435,7 @@ function cmExtraRow(code) {
   return { code, amt: pl ? pl.open || 0 : 0, bal: pl ? pl.open || 0 : 0, last: g ? g.last : '' };
 }
 async function colSave(code) {
-  const k = ui.cmOut, note = $('#cmnote').value.trim(), cb = k === 'ok' ? '' : $('#cmcb').value, hold = $('#cmhold').checked, s = colSt(code);
+  const k = ui.cmOut, note = $('#cmnote').value.trim(), cb = k === 'ok' || k === 'paid' ? '' : $('#cmcb').value, s = colSt(code), hold = $('#cmhold') ? $('#cmhold').checked : !!s.hold;
   const tTitle = ($('#cmtask') ? $('#cmtask').value : '').trim();
   if (tTitle) {   // 🗂️ owner (v1.51): a note from the call goes to someone's office work, linked to this account
     const tp = { title: tTitle, due: $('#cmtdue').value || todayS(), whos: cmtWhoList().length ? cmtWhoList() : [me], code, pri: 'norm', note: '', repeat: '', done: false, priv: false, cat: 'call' };
@@ -445,7 +447,7 @@ async function colSave(code) {
   const o = COL_OUT_ALL.find(x => x[0] === k), now = new Date().toISOString();
   const text = '📞 ' + (o ? o[1] : '') + (note ? (o ? ': ' : '') + note : '') + (cb ? ' · 🔁 ' + fmtD(cb) : '') + (hold && !s.hold ? ' · ⏸ On hold' : '') + (!hold && s.hold ? ' · ▶ נישט מער On hold' : '');
   await emit('hist', uid(), { code, text, area: colArea() });
-  await emit('col', colKey(code), { out: k || 'note', outAt: now, outBy: me, cb: cb || '', hold });
+  await emit('col', colKey(code), Object.assign({ out: k || 'note', outAt: now, outBy: me, cb: cb || '', hold }, k === 'paid' ? { paidAt: now } : {}));
   if (colArea() === 'fund') {   // was due to be asked again: move "ask again" on, like the old "היינט צו בעטן" page did
     const t = todayS(), A = ask(code);
     if (A.next && A.next <= t && k) await emit('acct', code, { lastAsk: t, nextAsk: cb || (k === 'noans' || k === 'msg' ? addDays(t, 3) : (addFreq(t, A.freq) || '')) });
@@ -490,7 +492,7 @@ function bulkBar(k) {
    <button class="btn ghost sm" onclick="bulkHold('${k}',true)">⏸ On hold</button><button class="btn ghost sm" onclick="bulkHold('${k}',false)">▶ Off hold</button>
    <select class="mini" onchange="if(this.value!=='-')bulkWho('${k}',this.value)"><option value="-">👤 ווער קאלט…</option><option value="">נישט צוגעטיילט</option>${USERS().map(u => `<option>${esc(u)}</option>`).join('')}</select>
    <select class="mini" onchange="if(this.value){bulkTag('${k}',this.value.slice(1),this.value[0]==='+');this.value=''}"><option value="">🏷️ Flag…</option><optgroup label="+ Add flag">${allTags().map(t => `<option value="+${esc(t)}">🏷️ ${esc(t)}</option>`).join('')}</optgroup><optgroup label="− Remove flag">${allTags().map(t => `<option value="-${esc(t)}">✕ ${esc(t)}</option>`).join('')}</optgroup></select>
-   <button class="btn ghost sm" onclick="bulkNoteForm('${k}')">📝 Note for all</button>${isAdmin() ? `<button class="btn ghost sm" onclick="bulkSms('${k}')">📱 SMS</button><button class="btn ghost sm" title="זיי האבן מויל'דיג מסכים געווען צו באקומען טעקסטס" onclick="bulkSmsOk('${k}',true)">✓ SMS OK</button>` : ''}<button class="btn gold sm" onclick="bulkCall('${k}')">▶ Calling mode</button></div>`;
+   <button class="btn ghost sm" onclick="bulkNoteForm('${k}')">📝 Note for all</button>${isAdmin() ? `<button class="btn ghost sm" onclick="bulkSms('${k}')">📱 SMS</button>` : ''}<button class="btn gold sm" onclick="bulkCall('${k}')">▶ Calling mode</button></div>`;
 }
 async function bulkEmit(rows, msg) {   // [{k, eid, p}] in batches of 500
   try {

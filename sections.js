@@ -53,8 +53,13 @@ function wpOpen(id, ev) {
 }
 
 // ---------- HOME / DASHBOARD ----------
+// v2.57 (owner): the fund dashboard's year runs Cheshvan to Cheshvan (Tishrei counts with the year before it),
+// like the tuition billing year (tuSY). Reports keep the plain Jewish year.
+const chY = d => { const h = validD(d) ? HEB.parts(d) : null; return !h ? 0 : h.m === 'Tishri' ? h.y - 1 : h.y; };
 function vHome() {
-  homeHero(hebYears().map(y => ({ y: y.y, t: y.t })), 'אריינגעקומען');
+  const Y = {}, now = chY(todayS());
+  JD.payments.forEach(p => { if (p[9]) return; const y = chY(p[2]); if (y && y <= now) Y[y] = (Y[y] || 0) + p[3]; });
+  homeHero(Object.keys(Y).map(y => ({ y: +y, t: Y[y] })).sort((a, b) => b.y - a.y), 'אריינגעקומען פון חשון', now);
 }
 
 // ---------- TO-DO LIST ----------
@@ -1113,10 +1118,13 @@ function markSeen() { try { localStorage.setItem(seenKey(), new Date().toISOStri
 function seenServer() {
   if (!me || !myKey()) return;
   const id = myKey() + '|' + (AREA || 'fund'), at = (S.seen[id] || {}).at || '';
-  if (Object.values(S.task).some(x => taskVisible(x) && !x.done && taskMine(x) && x.from && x.from !== me && x.created && taskDue(x) && taskArr(x) > at))
+  if (Object.values(S.task).some(x => taskVisible(x) && !x.done && taskMine(x) && x.created && taskDue(x) && taskArr(x) > at))
     emit('seen', id, { at: new Date().toISOString() });
 }
-const newForMe = () => { const s = seenAt(); return Object.entries(S.task).filter(([, x]) => taskVisible(x) && !x.done && taskMine(x) && x.from && x.from !== me && x.created && taskDue(x) && taskArr(x) > s); };
+// v2.57 (owner): also my own reminders – a task I made for myself pops up (and is e-mailed after 24 h) once its day
+// comes, when that day is after the day I made it; one I made for today I just saw, so it does not pop up.
+const taskPop = x => (x.from && x.from !== me) || ((!x.from || x.from === me) && x.due && taskArr(x) > x.created);
+const newForMe = () => { const s = seenAt(); return Object.entries(S.task).filter(([, x]) => taskVisible(x) && !x.done && taskMine(x) && x.created && taskPop(x) && taskDue(x) && taskArr(x) > s); };
 let _lastNew = -1;
 function ding() {
   try {
@@ -1142,8 +1150,8 @@ function notifyCheck() {
 // ---------- 🏠 home page (v1.27): no second dashboard – the sidebar is the dashboard. A moving picture instead:
 // coins falling into a tzedakah box with the yeshiva logo, the flowing words "פרוטה לפרוטה מצטרפות לחשבון גדול",
 // the total that came in this Jewish year (counting up) and, small, a table of every year. ----------
-function homeHero(years, sub) {
-  const hy = (HEB.parts(todayS()) || {}).y, cur = (years.find(y => y.y === hy) || { t: 0 }).t;
+function homeHero(years, sub, hyNow) {
+  const hy = hyNow || (HEB.parts(todayS()) || {}).y, cur = (years.find(y => y.y === hy) || { t: 0 }).t;
   // the new blue $100 bill: the US government's SPECIMEN picture (public domain, sent by the owner with the face
   // already covered), kept small (280 px, bill100.jpg). Every third one falls as a bundle with a "$10,000" band.
   const bill = band => `<img src="bill100.jpg" alt="" draggable="false">${band ? '<span class="band">$10,000</span>' : ''}`;
