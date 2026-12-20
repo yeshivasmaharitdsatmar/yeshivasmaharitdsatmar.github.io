@@ -230,7 +230,7 @@ function ask(code) {
 // ---------- boot / login ----------
 async function boot() {
   wire();
-  if (!sb) { $('#main').innerHTML = '<div class="empty">⚠️ די וועבסייט איז נאך נישט פארבונדן מיט Supabase (config.js).</div>'; return; }
+  if (!sb) { $('#main').innerHTML = '<div class="empty">⚠️ די וועבסייט האט זיך נישט געקענט פארבינדן מיט Supabase (אינטערנעט / config.js).<br><br><button class="btn gold" onclick="location.reload()">⟳ Try again</button></div>'; return; }
   const hp = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
   let recovering = hp.get('type') === 'recovery';
   sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY' && !recovering) { recovering = true; vNewPw(); } });
