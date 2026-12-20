@@ -144,9 +144,13 @@ table.acclist td.num{font-size:13px!important}
 .acctwin .box{border-top-width:3px;box-shadow:var(--shadow)}
 .acctwin .box > .k{font-size:12.5px;font-weight:700}
 .acctwin .ph{padding:5px 0;font-size:13px}
-/* v2.60 (owner): a lighter header, the same colour as the window's title bar (theme-color #2a4a7f) */
-header{background:#2a4a7f}
-body.area-tu header{background:#2e3f86}
+/* v2.63 (owner picked sample B): light blue-grey header like the sidebar, navy text, thin gold line;
+   the window title bar (theme-color) is the same #e9eef6 */
+header,body.area-tu header{background:#e9eef6;color:#1f2a44;border-bottom:2px solid #b47448;box-shadow:none}
+header .logo{color:#1f2a44}
+header .logo small{color:#6b7790}
+header .imp,header .who{color:#6b7790}
+header .btn.ghost{color:#1f2a44;border-color:#c9d3e3}
 
 /* 🤖 v2.61: office work – short subject on the row, full text in taskView */
 a.tsubj{cursor:pointer;color:inherit;text-decoration:none;border-bottom:1px dashed #c9a24a}
