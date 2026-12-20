@@ -746,7 +746,9 @@ async function mailAdmins(subject: string, html: string) {
 // 💰 low Twilio balance (owner, v1.69): GET ?balance=1 (every 3 hours from .github/workflows/twbal.yml) reads the
 // balance with the account SID (secret TWILIO_ACCOUNT_SID, else remembered from the last Twilio webhook as setting
 // `twSid`) + TWILIO_AUTH_TOKEN, and e-mails the admins once when it is at or below setting `twLowAt` (default $0.50);
-// `twLowSent` keeps it to one e-mail until the balance is above the line again.
+// `twLowSent` keeps it to one e-mail until the balance is above the line again. v2.55 (owner): the link carries this
+// account's SID (1console.twilio.com/account/<SID>), so a browser logged into another Twilio account shows an error
+// page instead of letting the owner add funds there (once paid the bot's top-up into a private account by mistake).
 const BY_AUTO = '⏰ אויטאמאטיש';
 async function balanceCheck() {
   await load();
@@ -758,7 +760,8 @@ async function balanceCheck() {
   if (bal <= line && !st.twLowSent) {
     const html = `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6"><p><b>💰 דער באלאנס ביי Twilio (דער SMS באט) איז נידעריג: <span dir="ltr">$${bal.toFixed(2)}</span></b></p>
       <p>ווען דער באלאנס ווערט 0, הערט דער SMS באט אויף צו ענטפערן.</p>
-      <p>צו צולייגן געלט: <a href="https://console.twilio.com/us1/billing/manage-billing/billing-overview">Twilio &gt; Billing</a> &gt; <b>Add funds</b>.</p>
+      <p>צו צולייגן געלט: <a href="https://1console.twilio.com/account/${sid}">Twilio (ישיבה אקאונט <span dir="ltr">…${sid.slice(-4)}</span>)</a> &gt; <b>Billing</b> &gt; <b>Add funds</b>.</p>
+      <p>דער לינק עפנט נאר דעם ישיבה'ס Twilio אקאונט. אויב עס ווייזט "Something went wrong", ביסטו אריינגעלאגט אין אן אנדער אקאונט: לאג אויס און לאג אריין אין דעם ישיבה'ס אקאונט.</p>
       <p style="color:#888;font-size:12px">דאס אימעיל קומט איין מאל. ווען דער באלאנס גייט ווידער העכער $${line.toFixed(2)} און פאלט נאכאמאל, קומט ווידער איינס.</p></div>`;
     await mailAdmins('💰 Twilio באלאנס נידעריג: $' + bal.toFixed(2), html);
     await addEvents([{ k: 'settings', eid: 's', p: { twLowSent: true, twLowMailAt: new Date().toISOString() } }], BY_AUTO);
