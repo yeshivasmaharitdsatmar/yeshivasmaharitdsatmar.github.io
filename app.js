@@ -1117,25 +1117,31 @@ async function addNote(code) {
 // Years are shown only up to the current Jewish year (owner, v1.95): no next year from post-dated payments,
 // scheduled credit-card charges or bills already entered for later.
 const curHY = () => (HEB.parts(todayS()) || {}).y || 9999;
+// Reports go by the Cheshvan year (owner, v2.61): Cheshvan … Elul of year y, then Tishri of y+1 closes it.
+const repY = h => h.m === 'Tishri' ? h.y - 1 : h.y;
+const repMonths = y => HEB.monthsOf(y).slice(1).concat(['Tishri']);
+const repNow = () => { const h = HEB.parts(todayS()); return h ? { y: repY(h), m: h.m, d: h.d } : null; };
+const repCurY = () => (repNow() || {}).y || 9999;
+const repYName = (y, m) => HEB.gem(m === 'Tishri' ? y + 1 : y);
 function hebYears() {
   const Y = {};
   JD.payments.forEach(p => {
     if (!validD(p[2]) || p[9]) return;
-    const h = HEB.parts(p[2]); if (!h) return;
-    const y = Y[h.y] || (Y[h.y] = { y: h.y, t: 0, n: 0, m: {} });
+    const h = HEB.parts(p[2]); if (!h) return; const ry = repY(h);
+    const y = Y[ry] || (Y[ry] = { y: ry, t: 0, n: 0, m: {} });
     const m = y.m[h.m] || (y.m[h.m] = { t: 0, n: 0, d: {} });
     y.t += p[3]; y.n++; m.t += p[3]; m.n++; m.d[h.d] = (m.d[h.d] || 0) + p[3];
   });
-  return Object.values(Y).filter(y => y.y <= curHY()).sort((a, b) => b.y - a.y);
+  return Object.values(Y).filter(y => y.y <= repCurY()).sort((a, b) => b.y - a.y);
 }
 // Compare a month (or the whole year, m = '') with the same time a year before (owner, v2.14):
 // red when less came in, green when more. The current month / year counts only up to today's Hebrew day.
 // Adar of a plain year = Adar II of a leap year; Adar I has no match. Future months: null.
-const MORD = { Tishri: 0, Heshvan: 1, Kislev: 2, Tevet: 3, Shevat: 4, 'Adar I': 5, Adar: 6, 'Adar II': 6, Nisan: 7, Iyar: 8, Sivan: 9, Tamuz: 10, Av: 11, Elul: 12 };
+const MORD = { Tishri: 13, Heshvan: 1, Kislev: 2, Tevet: 3, Shevat: 4, 'Adar I': 5, Adar: 6, 'Adar II': 6, Nisan: 7, Iyar: 8, Sivan: 9, Tamuz: 10, Av: 11, Elul: 12 };
 function prevMonthKey(y, m) { if (m === 'Adar I') return null; if (m === 'Adar' || m === 'Adar II') return HEB.isLeap(y - 1) ? 'Adar II' : 'Adar'; return m; }
 function yoy(Y, y, m) {
   const P = Y.find(a => a.y === y.y - 1); if (!P) return null;
-  const now = HEB.parts(todayS()), isCur = now && now.y === y.y, cur = isCur ? MORD[now.m] : 99;
+  const now = repNow(), isCur = now && now.y === y.y, cur = isCur ? MORD[now.m] : 99;
   const sumM = (mo, upto) => !mo ? 0 : upto ? Object.entries(mo.d || {}).reduce((s, [d, t]) => s + (+d <= upto ? t : 0), 0) : mo.t;
   let a, b;
   if (m) {
@@ -1185,14 +1191,14 @@ function ccFreqs() { const m = {}; (JD.ccplans || []).forEach(p => { const k = p
 function expPledges(hy, m) {
   const t = todayS();
   return JD.pledges.filter(c => !c[9] && c[5] > 0.009 && validD(c[2]) && c[2] >= t && IDX.by.has(c[1])).concat(ccCharges())
-    .filter(c => hy == null || (() => { const h = HEB.parts(c[2]); return h && h.y === hy && (!m || h.m === m); })())
+    .filter(c => hy == null || (() => { const h = HEB.parts(c[2]); return h && repY(h) === hy && (!m || h.m === m); })())
     .sort((a, b) => a[2].localeCompare(b[2]));
 }
 function expYears() {
   const Y = {};
   expPledges().forEach(c => {
-    const h = HEB.parts(c[2]); if (!h || h.y > curHY()) return;
-    const y = Y[h.y] || (Y[h.y] = { y: h.y, t: 0, n: 0, m: {} });
+    const h = HEB.parts(c[2]); if (!h || repY(h) > repCurY()) return; const ry = repY(h);
+    const y = Y[ry] || (Y[ry] = { y: ry, t: 0, n: 0, m: {} });
     const m = y.m[h.m] || (y.m[h.m] = { t: 0, n: 0 });
     y.t += c[5]; y.n++; m.t += c[5]; m.n++;
   });
@@ -1206,16 +1212,16 @@ function vReports() {
   const HY = A.sort((a, b) => b.y - a.y), shown = HY.slice(0, ui.repN || 6);
   const ex = y => EY[y.y] || { t: 0, n: 0, m: {} }, max = Math.max(...HY.map(y => y.t + ex(y).t), 1);
   const expAll = Object.values(EY).reduce((s, y) => s + y.t, 0);
-  const now = HEB.parts(todayS());
+  const now = repNow();
   const camps = Object.entries(byCamp).sort((a, b) => b[1].last.localeCompare(a[1].last)).slice(0, 15);
   const top = [...IDX.yg.entries()].sort((a, b) => b[1].total - a[1].total).slice(0, 25);
   const lapsed = [...IDX.yg.entries()].filter(([, g]) => g.last && g.last < addMonths(todayS(), -12) && g.last >= addMonths(todayS(), -36)).sort((a, b) => b[1].total - a[1].total).slice(0, 25);
   $('#main').innerHTML = `<div class="row"><div><h2>באריכטן – ${esc(JD.companyName)}</h2><p class="sub">באזירט אויף דער לעצטער JLS דאטא (${engD(calIso(new Date(JD.importedAt)))}). ריפאנדס זענען נישט גערעכנט.</p></div><div class="spacer"></div><button class="btn ghost" onclick="xlsReports()">⬇ Excel</button></div>
-  <div class="row" style="margin:18px 0 8px"><h3 style="margin:0">לויט אידישע יארן</h3><div class="spacer"></div>
+  <div class="row" style="margin:18px 0 8px"><h3 style="margin:0">לויט אידישע יארן (חשון ביז תשרי)</h3><div class="spacer"></div>
    <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${useExp ? 'checked' : ''} onchange="ui.repExp=this.checked;vReports()"> רעכן אויך וואס איז שוין אנגעשטעלט אויף די קומענדיגע חדשים (קרעדיט קארד / פלעדזשעס אין JLS)${expAll ? ' – <b class="num" style="color:var(--green)">' + money(expAll) + '</b>' : ''}</label></div>
   ${useExp ? (JD.ccplans ? (() => { const F = ccFreqs(), n = JD.ccplans.length, odd = Object.keys(F).filter(k => (ccStep(k) || {}).guess); return `<p class="sub">💳 ${n} קרעדיט קארד פלאנען פון JLS (${Object.entries(F).map(([k, v]) => esc(k) + ': ' + v).join(' · ')}), גערעכנט ${CC_HORIZON} חדשים פאראויס.${odd.length ? ' ⚠️ נישט באקאנט ווי אפט (גערעכנט ווי יעדן חודש): ' + odd.map(esc).join(', ') : ''}</p>`; })() : '<p class="sub">💳 צו זען די קרעדיט קארדס: דריקט <b>"⟳ דערהיינטיג פון JLS"</b> איינמאל.</p>') : ''}
-  ${shown.map(y => { const e = ex(y); return `<div class="yrcard"><div class="row" style="margin:0 0 8px"><b class="yr">${HEB.gem(y.y)}</b><div class="bar" style="flex:1;height:12px;margin:0;display:flex"><i style="width:${y.t / max * 100}%"></i><i class="expbar" style="width:${e.t / max * 100}%"></i></div><b class="num">${money(y.t)}</b>${e.t ? `<b class="num" style="color:var(--green)">+${money(e.t)}</b>` : ''}<span class="sub" style="margin:0">${y.n.toLocaleString()} נדבות</span></div>
-   <div class="mgrid" style="--n:${HEB.monthsOf(y.y).length + 1}">${HEB.monthsOf(y.y).map(m => { const v = y.m[m], w = e.m[m]; const cur = now && now.y === y.y && now.m === m; const c = yoy(HY, y, m), vs = c ? c.html : ''; return `<div class="mbox${v || w ? ' click' : ' empty0'}${!v && w ? ' exp' : ''}${cur ? ' cur' : ''}${c && c.cls ? ' ' + c.cls : ''}"${v || w ? ` onclick="monthDonors(${y.y},'${m}')" title="ווייז די נדבנים${c ? ' · ' + HEB.MONTHS[m] + ' ' + HEB.gem(y.y - 1) + (cur ? ' ביז היינטיגן טאג' : '') + ': ' + money(c.b) : ''}"` : ''}><span>${HEB.MONTHS[m]}</span><b>${v ? money(v.t) : w ? money(w.t) : '—'}</b><small>${v ? v.n + ' נדבות' : w ? w.n + ' אנגעשטעלט' : ''}</small>${v && w ? `<small class="expl">+${money(w.t)} אנגעשטעלט</small>` : ''}${vs}</div>`; }).join('')}
+  ${shown.map(y => { const e = ex(y); return `<div class="yrcard"><div class="row" style="margin:0 0 8px"><b class="yr">${HEB.gem(y.y)}</b><small class="sub" style="margin:0">חשון ${HEB.gem(y.y).replace(/^תש/, '')} – תשרי ${HEB.gem(y.y + 1).replace(/^תש/, '')}</small><div class="bar" style="flex:1;height:12px;margin:0;display:flex"><i style="width:${y.t / max * 100}%"></i><i class="expbar" style="width:${e.t / max * 100}%"></i></div><b class="num">${money(y.t)}</b>${e.t ? `<b class="num" style="color:var(--green)">+${money(e.t)}</b>` : ''}<span class="sub" style="margin:0">${y.n.toLocaleString()} נדבות</span></div>
+   <div class="mgrid" style="--n:${repMonths(y.y).length + 1}">${repMonths(y.y).map(m => { const v = y.m[m], w = e.m[m]; const cur = now && now.y === y.y && now.m === m; const c = yoy(HY, y, m), vs = c ? c.html : ''; return `<div class="mbox${v || w ? ' click' : ' empty0'}${!v && w ? ' exp' : ''}${cur ? ' cur' : ''}${c && c.cls ? ' ' + c.cls : ''}"${v || w ? ` onclick="monthDonors(${y.y},'${m}')" title="ווייז די נדבנים${c ? ' · ' + HEB.MONTHS[m] + ' ' + repYName(y.y - 1, m) + (cur ? ' ביז היינטיגן טאג' : '') + ': ' + money(c.b) : ''}"` : ''}><span>${HEB.MONTHS[m]}${m === 'Tishri' ? ' ' + HEB.gem(y.y + 1).replace(/^תש/, '') : ''}</span><b>${v ? money(v.t) : w ? money(w.t) : '—'}</b><small>${v ? v.n + ' נדבות' : w ? w.n + ' אנגעשטעלט' : ''}</small>${v && w ? `<small class="expl">+${money(w.t)} אנגעשטעלט</small>` : ''}${vs}</div>`; }).join('')}
     ${(() => { const c = yoy(HY, y, ''), isC = now && now.y === y.y; return `<div class="mbox tot click${c && c.cls ? ' ' + c.cls : ''}" onclick="monthDonors(${y.y},'')" title="ווייז די נדבנים פון גאנצן יאר${c ? ' · ' + HEB.gem(y.y - 1) + (isC ? ' ביז היינטיגן טאג' : '') + ': ' + money(c.b) : ''}"><span>ס"ה ${HEB.gem(y.y)}</span><b>${money(y.t + e.t)}</b><small>${e.t ? money(y.t) + ' + ' + money(e.t) + ' אנגעשטעלט' : y.n + ' נדבות'}</small>${c ? c.html : ''}</div>`; })()}</div></div>`; }).join('') || '<div class="empty">קיין באצאלונגען</div>'}
   ${HY.length > shown.length ? `<div class="more"><button class="btn ghost" onclick="ui.repN=(ui.repN||6)+6;vReports()">Show more years (${HY.length - shown.length})</button></div>` : ''}
   <div class="cols"><div>
@@ -1225,14 +1231,14 @@ function vReports() {
 }
 // Payments of one Hebrew month (or whole year when m is ''), grouped by donor
 function monthPays(hy, m) {
-  return JD.payments.filter(p => { if (!validD(p[2]) || p[9]) return false; const h = HEB.parts(p[2]); return h && h.y === hy && (!m || h.m === m); })
+  return JD.payments.filter(p => { if (!validD(p[2]) || p[9]) return false; const h = HEB.parts(p[2]); return h && repY(h) === hy && (!m || h.m === m); })
     .sort((a, b) => a[2].localeCompare(b[2]));
 }
 function monthDonors(hy, m) {
   const P = monthPays(hy, m), by = new Map();
   P.forEach(p => { const d = by.get(p[1]) || by.set(p[1], { c: p[1], t: 0, n: 0, list: [] }).get(p[1]); d.t += p[3]; d.n++; d.list.push(p); });
   const L = [...by.values()].sort((a, b) => b.t - a.t), tot = P.reduce((s, p) => s + p[3], 0);
-  const title = (m ? HEB.MONTHS[m] + ' ' : 'גאנץ יאר ') + HEB.gem(hy);
+  const title = m ? HEB.MONTHS[m] + ' ' + repYName(hy, m) : 'גאנץ יאר ' + HEB.gem(hy) + ' (חשון–תשרי)';
   const E = ui.repExp !== false ? expPledges(hy, m) : [], etot = E.reduce((s, c) => s + c[5], 0);
   modal(`<div class="row"><div><h2 style="margin:0">📅 ${title}</h2><p class="sub" style="margin:2px 0 0">${L.length} נדבנים · ${P.length} נדבות · <b>${money(tot)}</b>${E.length ? ` · <b style="color:var(--green)">+${money(etot)} אנגעשטעלט</b>` : ''}</p></div><div class="spacer"></div>
    <button class="btn ghost sm" onclick="xlsMonth(${hy},'${m}')">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">✕</button></div>
@@ -1256,7 +1262,7 @@ function xlsMonth(hy, m) {
 }
 function xlsReports() {
   const HY = hebYears(), M = HEB.MONTHS, EY = expYears();
-  const cols = ['Tishri', 'Heshvan', 'Kislev', 'Tevet', 'Shevat', 'Adar', 'Adar II', 'Nisan', 'Iyar', 'Sivan', 'Tamuz', 'Av', 'Elul'];
+  const cols = ['Heshvan', 'Kislev', 'Tevet', 'Shevat', 'Adar', 'Adar II', 'Nisan', 'Iyar', 'Sivan', 'Tamuz', 'Av', 'Elul', 'Tishri'];
   const val = (y, m) => { if (m === 'Adar') { const a = y.m['Adar'] || y.m['Adar I']; return a ? r2(a.t) : ''; } const v = y.m[m]; return v ? r2(v.t) : ''; };
   const cnt = (y, m) => { if (m === 'Adar') { const a = y.m['Adar'] || y.m['Adar I']; return a ? a.n : ''; } const v = y.m[m]; return v ? v.n : ''; };
   const head = ['יאר'].concat(cols.map(m => m === 'Adar' ? 'אדר / אדר א\'' : M[m]), ['ס"ה']);
