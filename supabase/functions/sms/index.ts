@@ -736,9 +736,12 @@ async function textillionOk(req: Request, raw: string) {
 // admins (team.is_admin) who did it, so the office knows. Sent through Gmail like the other functions.
 const OPT_STOP = /^(stop|stopall|unsubscribe|cancel|end|quit|revoke|optout)$/i, OPT_START = /^(start|unstop|yes)$/i;
 async function mailAdmins(subject: string, html: string) {
-  const gUser = ENV('GMAIL_USER'), gPass = ENV('GMAIL_APP_PASSWORD').replace(/\s+/g, ''); if (!gUser || !gPass) throw new Error('no Gmail secrets');
   const team = await (await rest('/rest/v1/team?select=email,name,is_admin')).json();
   const to = team.filter((t: any) => t.is_admin && t.email).map((t: any) => t.email).join(', '); if (!to) throw new Error('no admin e-mail');
+  await mailTo(to, subject, html);
+}
+async function mailTo(to: string, subject: string, html: string) {
+  const gUser = ENV('GMAIL_USER'), gPass = ENV('GMAIL_APP_PASSWORD').replace(/\s+/g, ''); if (!gUser || !gPass) throw new Error('no Gmail secrets');
   const nodemailer = (await import('npm:nodemailer@6.9.16')).default;
   const tr = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: gUser, pass: gPass }, connectionTimeout: 12000, greetingTimeout: 8000, socketTimeout: 15000 });
   await tr.sendMail({ from: ENV('EMAIL_FROM') || 'YG Fund <' + gUser + '>', to, subject, html });
@@ -816,7 +819,7 @@ async function crmAnyDue() {
 async function crmRun(dry = false) {
   if (!dry && !(await crmAnyDue())) return { at: fmtT(new Date()), done: [] };
   await load();
-  const now = Date.now(), team = await (await rest('/rest/v1/team?select=name,phone')).json(), out: any[] = [];
+  const now = Date.now(), team = await (await rest('/rest/v1/team?select=name,phone,email')).json(), out: any[] = [];
   for (const [id, x] of Object.entries(C.S.crm || {}) as [string, any][]) {
     if (x.del || x.sent || x.skip || !x.at || (!x.code && !x.text)) continue;   // v2.28: a crm with text and no code = a plain reminder (statements on Erev Rosh Chodesh)
     const t = Date.parse(x.at); if (!(t <= now)) continue;
@@ -825,6 +828,19 @@ async function crmRun(dry = false) {
     const body = crmText(x);
     if (dry) { out.push({ id, who: x.who, to: ph, body }); continue; }
     const tries = (+x.tries || 0) + 1;
+    // v2.57 (owner): a reminder can go by e-mail instead of SMS (crm.how = 'email' | 'both'; default 'sms')
+    const how = x.how || 'sms', em = m && m.email ? String(m.email).trim() : '';
+    if (how !== 'sms') {
+      await addEvents([{ k: 'crm', eid: id, p: { sent: true, sentAt: new Date().toISOString(), tries } }], BY_AUTO); x.sent = true; x.tries = tries;
+      const html = '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.6;white-space:pre-line">' + body.replace(/[<>&]/g, (c: string) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' } as any)[c]) + '</div>';
+      try { if (!em) throw new Error('no e-mail for ' + x.who); await mailTo(em, body.split('\n').slice(0, 2).join(' – ').slice(0, 120), html); out.push({ id, ok: 'mail' }); }
+      catch (e) {
+        const err = String((e as any)?.message || e); console.error('crm mail', id, err);
+        const p = !em ? { err } : tries < 3 ? { sent: false, err } : { err }; await addEvents([{ k: 'crm', eid: id, p }], BY_AUTO); Object.assign(x, p); out.push({ id, err });
+      }
+      if (how === 'email') continue;
+      if (!ph) continue;
+    }
     if (!ph) { await addEvents([{ k: 'crm', eid: id, p: { skip: true, err: 'no phone for ' + x.who } }], BY_AUTO); x.skip = true; out.push({ id, err: 'no phone' }); continue; }
     await addEvents([{ k: 'crm', eid: id, p: { sent: true, sentAt: new Date().toISOString(), tries } }], BY_AUTO); x.sent = true; x.tries = tries;
     try { const sid = await twSend(ph, body); out.push({ id, ok: sid }); }

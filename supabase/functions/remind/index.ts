@@ -18,6 +18,7 @@ const esc = (s: any) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;',
 const SITE = 'https://yeshivasmaharitdsatmar.github.io/';
 const HOURS = 24;
 const START = '2026-11-17T03:20:00Z';   // tasks made before this feature existed get no reminder
+const SELF_START = '2026-12-20T17:00:00Z';   // own tasks (v2.57): only those made after this, so old ones send no flood
 const BY = '⏰ אויטאמאטיש';
 
 const nyDate = (s: string) => { try { return new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'numeric', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(s)); } catch { return s; } };
@@ -41,12 +42,14 @@ export function due(S: any, team: any[], now = Date.now()) {
   team.forEach(t => { if (t.name && t.email) byName.set(t.name, String(t.email).trim().toLowerCase()); });
   const cut = new Date(now - HOURS * 3600e3).toISOString(), out = new Map<string, any>();
   for (const [id, x] of Object.entries<any>(S.task)) {
-    if (!x || !x.title || x.del || x.done || x.priv || !x.from || !x.created) continue;
+    if (!x || !x.title || x.del || x.done || x.priv || !x.created) continue;
     // owner (v1.52): a task counts from its day (due date, New York midnight ≈ 05:00 UTC) if that is after it was made
     const arr = x.due && x.due + 'T05:00:00.000Z' > x.created ? x.due + 'T05:00:00.000Z' : x.created;
     if (x.created < START || arr > cut) continue;
+    // owner (v2.57): also tasks someone made for himself (no from / from = himself), made from SELF_START on
+    const self = (n: string) => !x.from || n === x.from;
     for (const n of (Array.isArray(x.whos) ? x.whos : [x.who, x.who2])) {   // whos = several people (app v1.84)
-      if (!n || n === x.from || !byName.has(n)) continue;
+      if (!n || !byName.has(n) || (self(n) && x.created < SELF_START)) continue;
       const email = byName.get(n)!, seen = (S.seen[email + '|' + (x.area || 'fund')] || {}).at || '';
       if (seen >= arr || S.remind[id + '|' + n]) continue;
       if (!out.has(n)) out.set(n, { name: n, email, tasks: [] });
