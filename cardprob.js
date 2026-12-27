@@ -5,7 +5,6 @@
 // "✓ Handled" writes event kind cprob (id = problem key), so the row leaves everybody's dashboard.
 const CP_EVERY = 10 * 60e3;
 let _cp = { at: 0, rows: null, err: '', busy: false };
-const CP_KIND = { bad: ['❌ דינייט', 'late'], wait: ['⏳ ווארט אויף אפראוול', 'ask'], exp: ['📅 עקספייערט', 'late'], soon: ['📅 עקספייערט דעם חודש', 'ask'] };
 
 const cpWords = s => (String(s || '').toLowerCase().match(/[a-z]{2,}|[\u05d0-\u05ea]{2,}/g) || []).filter(w => !/^(mr|mrs|rabbi|dr|jr)$/.test(w));
 // Which account a charge belongs to: our own charges carry the account number; for the others an account / payment /
@@ -70,22 +69,34 @@ function cpList() {
 }
 
 function cpRow(o) {
-  const { r, code } = o, a = code ? IDX.by.get(code) : null, [lab, cls] = CP_KIND[o.kind], ph = a && a.ph[0];
+  const { r, code } = o, a = code ? IDX.by.get(code) : null, ph = a && a.ph[0];
   const err = r.err && !/^declined$/i.test(r.err) ? r.err : '';
-  return `<div class="cpr"><span class="tag ${cls}">${lab}</span>
+  return `<div class="cpr">
    <div>${a ? `<a class="name" onclick="openAcct(${code})">${esc(a.h || a.n)}</a> <small class="dim acode">#${code}</small>` : `<b>${esc(r.name || '—')}</b> <small class="dim">(נישט געטראפן אין JLS)</small>`}
     <div class="cpinf">${esc(r.type || '')}${r.last4 ? ' ••' + esc(r.last4) : ''}${r.exp ? ` · Exp ${esc(r.exp.slice(0, 2) + '/' + r.exp.slice(2))}` : ''}${o.exp ? ' <span class="tag late">עקספייערט</span>' : ''}${r.at ? ' · ' + fmtD(r.at.slice(0, 10)) : ''}${o.n > 1 ? ` · ${o.n} מאל` : ''}${err ? ` · <span dir="ltr">${esc(err)}</span>` : ''}${ph ? ` · ${callBtn(ph[1], code)} <span class="phn">${esc(ph[1])}</span>` : ''}</div></div>
    <span class="cpa">${r.amt ? money(r.amt) : ''}</span>
    <button class="btn ghost sm" onclick="cpDone('${esc(o.id)}')" title="אויסגעארבעט – נעם אראפ פון די דעשבארט">✓ Handled</button></div>`;
 }
+// Owner (v2.68): the dashboard shows only three boxes with a number; the names open in a window on click.
+const CP_BOX = { bad: ['Declined', '❌', ['bad']], wait: ['Approval', '⏳', ['wait']], exp: ['Expired', '📅', ['exp', 'soon']] };
+let _cpOpen = '';
 function cpDraw() {
   const el = $('#cprob'); if (!el) return;
-  if (!_cp.rows) { el.className = 'cprob calm'; el.textContent = _cp.err ? '⚠️ די קארטל סטאטוס האט זיך נישט געלאדנט: ' + _cp.err : '⏳ קארטלעך…'; return; }
-  const L = cpList(), N = ui.cpAll ? L.length : 8, cnt = k => L.filter(o => o.kind === k).length;
-  el.className = 'cprob' + (L.length ? '' : ' calm');
-  el.innerHTML = !L.length ? '✅ קיין פראבלעמען מיט קארטלעך' :
-    `<div class="cph"><b>💳 פראבלעמען מיט קארטלעך (${L.length})</b>${Object.keys(CP_KIND).filter(cnt).map(k => `<span class="tag ${CP_KIND[k][1]}">${CP_KIND[k][0]}: ${cnt(k)}</span>`).join('')}<div class="spacer"></div><button class="btn ghost sm" onclick="cpLoad(true)" title="Refresh">⟳</button></div>
-     ${L.slice(0, N).map(cpRow).join('')}${L.length > N ? `<div class="more"><button class="btn ghost sm" onclick="ui.cpAll=true;cpDraw()">Show more (${L.length - N})</button></div>` : ''}`;
+  const L = _cp.rows ? cpList() : null;
+  el.innerHTML = Object.entries(CP_BOX).map(([k, [lab, ic]]) => {
+    const n = L ? L.filter(o => o.kind === k).length : 0;
+    return `<button class="cpt ${k}${L && !n ? ' zero' : ''}" onclick="cpShow('${k}')"${!L && _cp.err ? ` title="${esc(_cp.err)}"` : ''}><b>${L ? n : _cp.err ? '⚠️' : '…'}</b><span>${ic} ${lab}</span></button>`;
+  }).join('');
+  if (_cpOpen && $('#cplist') && $('#ov').classList.contains('on')) cpShow(_cpOpen);
+}
+function cpShow(k) {
+  if (!_cp.rows) { if (_cp.err) { toast('⚠️ ' + _cp.err); cpLoad(true); } return; }
+  _cpOpen = k;
+  const [lab, ic, kinds] = CP_BOX[k], L = cpList().filter(o => kinds.includes(o.kind)), n = L.filter(o => o.kind === k).length;
+  const main = L.filter(o => o.kind === k), soon = L.filter(o => o.kind !== k);
+  modal(`<h2>${ic} ${lab} (${n})</h2><div id="cplist" class="cplist">${main.map(cpRow).join('') || '<div class="empty">✅ גארנישט</div>'}
+    ${soon.length ? `<h3 style="margin:16px 0 4px">📅 עקספייערט דעם חודש (${soon.length})</h3>${soon.map(cpRow).join('')}` : ''}</div>
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="cpLoad(true)">⟳ Refresh</button> <button class="btn" onclick="closeM()">Close</button></div>`);
 }
 async function cpLoad(force) {
   if (_cp.busy || (!force && Date.now() - _cp.at < CP_EVERY)) return;
@@ -101,6 +112,6 @@ async function cpDone(id) { await emit('cprob', id, { ok: true, by: me, at: new 
 // called by vHome after the hero is drawn
 function cpHome() {
   if (!canFund() || !$('#main')) return;
-  $('#main').insertAdjacentHTML('afterbegin', '<div id="cprob" class="cprob calm"></div>');
+  $('#main').insertAdjacentHTML('afterbegin', '<div id="cprob" class="cptiles"></div>');
   cpDraw(); cpLoad();
 }
