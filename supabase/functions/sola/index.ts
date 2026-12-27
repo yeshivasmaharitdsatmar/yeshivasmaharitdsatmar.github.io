@@ -97,10 +97,33 @@ async function vault() {
   return json(out);
 }
 
+// GET ?stats=1 = counts only (no names, digits or amounts): what the gateway's own report holds for the last 30 days
+async function report(cmd: string, from: string, to: string, extra: Record<string, unknown> = {}) {
+  const r = await fetch('https://x1.cardknox.com/reportjson', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...base(), xCommand: cmd, xBeginDate: from, xEndDate: to, xMaxRecords: 1000, xGetNewest: true, ...extra }) });
+  const d: any = await r.json().catch(() => ({ xResult: 'E', xError: 'HTTP ' + r.status }));
+  let rows = d.xReportData || []; if (typeof rows === 'string') try { rows = JSON.parse(rows); } catch { rows = []; }
+  return { ok: d.xResult === 'S' || d.xResult === 'A', error: d.xError || '', rows: rows as any[] };
+}
+const dayAgo = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+async function stats() {
+  const out: any = {};
+  for (const cmd of ['Report:All', 'Report:Declined', 'Report:Auth']) {
+    const R = await report(cmd, dayAgo(30), dayAgo(-1)), by: any = {}, fill: any = {}, shape: any = {};
+    for (const x of R.rows) {
+      const k = [x.xCommand, x.xStatus, x.xResponseResult, x.xResponseError, x.xSoftwareName, x.xVoid].join('|'); by[k] = (by[k] || 0) + 1;
+      for (const [f, v] of Object.entries(x)) if (v !== '' && v != null) fill[f] = (fill[f] || 0) + 1;
+      for (const f of ['xInvoice', 'xCustom01', 'xOrderID', 'xPONum', 'xBillCompany', 'xDescription', 'xExp', 'xEnteredDate']) { const v = String(x[f] ?? ''); if (v) { const m = f + ':' + v.replace(/[a-z\u0590-\u05ff]/gi, 'a').replace(/\d/g, '9').slice(0, 24); shape[m] = (shape[m] || 0) + 1; } }
+    }
+    out[cmd] = { ok: R.ok, error: R.error, n: R.rows.length, by, fill, shape: Object.entries(shape).sort((a: any, b: any) => b[1] - a[1]).slice(0, 25) };
+  }
+  return json(out);
+}
+
 export async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const url = new URL(req.url);
   if (req.method === 'GET' && url.searchParams.has('vault')) return vault();
+  if (req.method === 'GET' && url.searchParams.has('stats')) return stats();
   if (req.method === 'GET') return url.searchParams.has('check') ? check() : json({ SOLA_XKEY: ENV('SOLA_XKEY') ? 'set' : 'missing' });
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
   const auth = req.headers.get('authorization') || '';
