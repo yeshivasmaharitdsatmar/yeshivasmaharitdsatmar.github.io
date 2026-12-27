@@ -284,6 +284,7 @@ function tuReady(v) {
 function vTuHome() {
   if (!tuReady('thome')) return;
   homeHero(tuYears().map(y => ({ y: y.y, t: y.p })), 'שכר לימוד אריינגעקומען');
+  cpHome();
 }
 
 // ---------- 🧾 Billing: every Jewish year, a box per month ----------

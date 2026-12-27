@@ -1,6 +1,7 @@
 /* Jet 4 (.mdb) reader + JLS extractor. Works in browser and Node.
-   Never reads card numbers, bank, SSN or password data. The only credit-card table touched is MCCInfo,
-   and from it only the schedule columns (Code, ChargeFreq, StartDate, EndDate, Amount, CampaignNum, TempOnly, WaitApproval). */
+   Never reads card numbers, bank, SSN or password data. Two credit-card tables are touched. MCCInfo:
+   only the schedule columns (Code, ChargeFreq, StartDate, EndDate, Amount, CampaignNum, TempOnly, WaitApproval, ExpDate).
+   CCTransactions: only Code, CompanyNum, Amount, DateSubmit, DateCharged, StatusText, Voided, TakenCare. */
 (function (root) {
   'use strict';
   const PG = 4096;
@@ -257,15 +258,11 @@
     } catch (e) { /* optional */ }
 
     // Recurring credit-card plans (the owner asked for this, 2026-11). From MCCInfo ONLY these schedule
-    // columns are decoded; the card number, name, expiry, Last4, track data, address, zip, notes and
+    // columns are decoded; the card number, name, Last4, track data, address, zip, notes and
     // comments are never read (the reader decodes only the columns listed here).
     step('קרעדיט קארד פלאנען...');
-    out.ccplans = [];
-    try {
-      for (const r of db.rows(db.table('MCCInfo'), ['Code', 'ChargeFreq', 'StartDate', 'EndDate', 'Amount', 'CampaignNum', 'TempOnly', 'WaitApproval'], { col: 'CompanyNum', test: isCo })) {
-        if (r.Code != null && !r.TempOnly && (r.Amount || 0) > 0) out.ccplans.push([r.Code, clean(r.ChargeFreq), r.StartDate || '', r.EndDate || '', r.Amount || 0, r.CampaignNum || 0, r.WaitApproval ? 1 : 0]);   // [6] = waiting for approval (owner allowed this yes/no field 2026-12-27)
-      }
-    } catch (e) { /* optional */ }
+    out.ccplans = cardPlans(db, isCo);
+    out.ccdecl = cardDeclines(db, isCo);
 
     step('קאמפעינס...');
     out.campCo = {};   // campaign -> its company (Campaigns.CompanyNum), so reports can offer only this company's campaigns
@@ -298,6 +295,32 @@
     return out;
   }
 
+  // MCCInfo: ONLY these schedule columns are decoded (see the note in extract).
+  // [code, freq, start, end, amount, campaign, 1 = waiting for approval (owner allowed this yes/no field 2026-12-27),
+  //  the card's expiry month yyyy-mm (ExpDate, owner's OK 2026-12-27)]
+  function cardPlans(db, isCo) {
+    const L = [];
+    try {
+      for (const r of db.rows(db.table('MCCInfo'), ['Code', 'ChargeFreq', 'StartDate', 'EndDate', 'Amount', 'CampaignNum', 'TempOnly', 'WaitApproval', 'ExpDate'], { col: 'CompanyNum', test: isCo }))
+        if (r.Code != null && !r.TempOnly && (r.Amount || 0) > 0) L.push([r.Code, clean(r.ChargeFreq), r.StartDate || '', r.EndDate || '', r.Amount || 0, r.CampaignNum || 0, r.WaitApproval ? 1 : 0, String(r.ExpDate || '').slice(0, 7)]);
+    } catch (e) { /* optional */ }
+    return L;
+  }
+
+  // Declined charges: CCTransactions – ONLY these columns (owner's OK 2026-12-27: account, company, amount, dates, status);
+  // never CCNum, CVV2, TrackData, Name, Last4 or any other column. [code, amount, date, status]: declined / error,
+  // not voided, not marked "taken care" in JLS, last 200 days.
+  function cardDeclines(db, isCo) {
+    try {
+      const L = [], since = new Date(Date.now() - 200 * 864e5).toISOString().slice(0, 10);
+      for (const r of db.rows(db.table('CCTransactions'), ['Code', 'Amount', 'DateSubmit', 'DateCharged', 'StatusText', 'Voided', 'TakenCare'], { col: 'CompanyNum', test: isCo })) {
+        const d = String(r.DateCharged || r.DateSubmit || '').slice(0, 10), st = clean(r.StatusText);
+        if (r.Code != null && !r.Voided && !r.TakenCare && d >= since && /declin|error/i.test(st)) L.push([r.Code, r.Amount || 0, d, st.slice(0, 40)]);
+      }
+      return L;
+    } catch (e) { return undefined; }   // no table: the box shows "–", not 0
+  }
+
   // Tuition (שכר לימוד) for one JLS company (the owner's is 15): charges, payments and students.
   // Students: ONLY number, family code, names, class and start/end dates are decoded – never SSNum, DOB,
   // medical, bus, legal-name or any other column.
@@ -312,6 +335,7 @@
     step('שכר לימוד – בילס (אלע יארן)...');
     for (const r of db.rows(db.table('MCharges'), ['ChargeNum', 'Code', 'DueDate', 'Amount', 'Paid', 'BalanceDue', 'Desc', 'Hold', 'Note', 'DateE', 'CStudentNum', 'Period', 'ItemNum'], { col: 'Company', test: isCo }))
       t.charges.push([r.ChargeNum, r.Code, r.DueDate || '', r.Amount || 0, r.Paid || 0, r.BalanceDue || 0, clean(r.Desc), r.Hold ? 1 : 0, clean(r.Note).slice(0, 150), r.DateE || '', r.CStudentNum || 0, clean(r.Period), clean(r.ItemNum)]);
+    t.ccdecl = cardDeclines(db, isCo); t.ccplans = cardPlans(db, isCo);   // the tuition company's own card plans (owner, v2.70: each area its own card boxes)
     step('שכר לימוד – קאנטראקטן...');
     try {   // MYearly = the yearly contracts that create the monthly bills
       for (const r of db.rows(db.table('MYearly'), ['YearlyID', 'Code', 'DateStart', 'DateEnd', 'ItemNum', 'Desc', 'Amount', 'Type', 'Period', 'CompanyStudents', 'Scholarship', 'ContractNotes', 'Payment'], { col: 'Company', test: isCo }))
