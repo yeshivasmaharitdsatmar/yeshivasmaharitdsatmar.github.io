@@ -12,6 +12,7 @@
 // POST {action:'charge', code, amount, camp, note, sut, cvv, exp, name, zip, street, save, useSaved}
 //      -> cc:sale; on approval writes events: chg (id = ref), hist (note on the account), task (enter in JLS),
 //         card (saved token) when save is checked.
+// POST {action:'problems'}            -> {rows}: card charges of the last 95 days (for "card problems" on the dashboard)
 // POST {action:'card', code}          -> {saved: {last4, type, exp, at}} or {saved: null}
 
 const ENV = (k: string) => (globalThis as any).Deno?.env.get(k) || (globalThis as any).process?.env?.[k] || '';
@@ -97,38 +98,46 @@ async function vault() {
   return json(out);
 }
 
-// GET ?stats=1 = counts only (no names, digits or amounts): what the gateway's own report holds for the last 30 days
-async function report(cmd: string, from: string, to: string, extra: Record<string, unknown> = {}) {
-  const r = await fetch('https://x1.cardknox.com/reportjson', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...base(), xCommand: cmd, xBeginDate: from, xEndDate: to, xMaxRecords: 1000, xGetNewest: true, ...extra }) });
+// Card problems for the dashboard (owner, v2.66): the gateway's own report (JLS charges run through it too).
+// Limits of the report API: at most 100 days and 1000 rows per call (newest first).
+const REP_DAYS = 95;
+const REP_FIELDS = 'xRefNum,xCommand,xName,xStreet,xZip,xExp,xInvoice,xPONum,xDescription,xAmount,xResponseResult,xResponseError,xCustom01,xEnteredDate,xMaskedCardNumber,xCardType';
+async function report(cmd: string) {
+  const day = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  const r = await fetch('https://x1.cardknox.com/reportjson', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...base(), xCommand: cmd, xBeginDate: day(REP_DAYS), xEndDate: day(-1), xMaxRecords: 1000, xGetNewest: true, xFields: REP_FIELDS }) });
   const d: any = await r.json().catch(() => ({ xResult: 'E', xError: 'HTTP ' + r.status }));
-  let rows = d.xReportData || []; if (typeof rows === 'string') try { rows = JSON.parse(rows); } catch { rows = []; }
-  return { ok: d.xResult === 'S' || d.xResult === 'A', error: d.xError || '', rows: rows as any[] };
+  if (d.xResult !== 'S' && d.xResult !== 'A') throw new Error(cmd + ': ' + (d.xError || d.xResult));
+  let rows = d.xReportData || [];
+  if (typeof rows === 'string') rows = JSON.parse(rows || '[]');
+  return rows as any[];
 }
-const dayAgo = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
-async function stats() {
-  const K = ENV('SUPABASE_SERVICE_ROLE_KEY');
-  const blob = await (await fetch(ENV('SUPABASE_URL') + '/storage/v1/object/jls/jls.json.gz', { headers: { apikey: K, Authorization: 'Bearer ' + K } })).blob();
-  const J = JSON.parse(await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text());
-  const codes = new Map(J.accounts.map((a: any) => [String(a.c), a])), pays = new Set(J.payments.map((p: any) => String(p[0]))), pl = new Set(J.pledges.map((p: any) => String(p[0])));
-  const R = await report('Report:All', dayAgo(30), dayAgo(-1), { xFields: 'xRefNum,xName,xStreet,xZip,xExp,xInvoice,xPONum,xDescription,xSoftwareName,xAmount,xResponseResult,xCustom01,xCustom02,xEnteredDate,xMaskedCardNumber,xErrorCode' });
-  const c: any = {}, add = (k: string) => { c[k] = (c[k] || 0) + 1; }, ws = (t: string) => t.toLowerCase().match(/[a-z]{3,}/g) || [];
-  for (const x of R.rows) {
-    const jls = !!x.xPONum; add('software ' + x.xSoftwareName + ' | ' + x.xDescription + ' | ' + x.xResponseResult);
-    for (const f of ['xPONum', 'xInvoice']) { const v = String(x[f] || ''); if (!v) continue; add(f + ' shape ' + v.replace(/[a-z]/gi, 'a').replace(/\d/g, '9')); const a: any = codes.get(v);
-      if (a) { add(f + ' is account'); if (ws(x.xName || '').some((w: string) => ws(a.n || '').includes(w))) add(f + ' account + same name'); if (x.xZip && (a.a || '').includes(x.xZip)) add(f + ' account + same zip'); }
-      if (pays.has(v)) add(f + ' is YG payment'); if (pl.has(v)) add(f + ' is YG pledge'); }
-    if (jls) { const nm = ws(x.xName || '').sort().join(' '), H = J.accounts.filter((a: any) => ws(a.n || '').sort().join(' ') === nm); add('name matches ' + Math.min(H.length, 3)); }
-    add('exp MMYY month ok ' + (+String(x.xExp).slice(0, 2) <= 12)); add('errcode ' + x.xErrorCode + ' ' + x.xResponseResult);
+// "12/5/2026 3:04:05 PM" -> "2026-12-05T15:04:05" (sorts as text)
+function repDate(s: string) {
+  const m = String(s || '').match(/^(\d+)\/(\d+)\/(\d{4})\s+(\d+):(\d+):(\d+)\s*([AP]M)?/i);
+  if (!m) return '';
+  const p = (n: number | string) => String(n).padStart(2, '0'), h = (+m[4] % 12) + (/pm/i.test(m[7] || '') ? 12 : 0);
+  return `${m[3]}-${p(m[1])}-${p(m[2])}T${p(m[7] ? h : m[4])}:${m[5]}:${m[6]}`;
+}
+// Only what the dashboard needs: never the token or the masked number, just the last 4
+async function cardRows() {
+  const [all, auth] = await Promise.all([report('Report:All'), report('Report:Auth')]);
+  const seen = new Set<string>(), out: any[] = [];
+  for (const [rows, hold] of [[auth, true], [all, false]] as [any[], boolean][]) for (const x of rows) {
+    const ref = String(x.xRefNum || '');
+    if (!ref || seen.has(ref) || !/^cc:(sale|auth|capture|postauth)/i.test(x.xCommand || '')) continue;
+    seen.add(ref);
+    const res = String(x.xResponseResult || '');
+    out.push({ ref, at: repDate(x.xEnteredDate), st: /^approved/i.test(res) ? (hold || /^cc:auth/i.test(x.xCommand) ? 'wait' : 'ok') : 'bad', err: clean(x.xResponseError, 80),
+      amt: +x.xAmount || 0, name: clean(x.xName, 60), last4: String(x.xMaskedCardNumber || '').slice(-4), type: clean(x.xCardType, 20), exp: String(x.xExp || '').replace(/\D/g, '').slice(0, 4),
+      street: clean(x.xStreet, 60), zip: clean(x.xZip, 10), code: clean(x.xCustom01, 12), po: clean(x.xPONum, 20), inv: clean(x.xInvoice, 30), desc: clean(x.xDescription, 40) });
   }
-  const au = await report('Report:Auth', dayAgo(95), dayAgo(-1));
-  return json({ c, err: R.error, distinctPO: new Set(R.rows.map(x => x.xPONum)).size, distinctInv: new Set(R.rows.map(x => x.xInvoice)).size, auth95: [au.rows.length, au.error] });
+  return out.sort((a, b) => b.at.localeCompare(a.at));
 }
 
 export async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const url = new URL(req.url);
   if (req.method === 'GET' && url.searchParams.has('vault')) return vault();
-  if (req.method === 'GET' && url.searchParams.has('stats')) return stats();
   if (req.method === 'GET') return url.searchParams.has('check') ? check() : json({ SOLA_XKEY: ENV('SOLA_XKEY') ? 'set' : 'missing' });
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
   const auth = req.headers.get('authorization') || '';
@@ -138,6 +147,7 @@ export async function handle(req: Request): Promise<Response> {
     const me = await caller(auth);
     if (!me) return json({ error: 'not allowed' }, 403);
     const b = await req.json();
+    if (b.action === 'problems') return json({ rows: await cardRows() });
     const code = Math.trunc(+b.code || 0);
     if (!(code > 0)) return json({ error: 'bad account' }, 400);
 
