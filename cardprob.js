@@ -1,6 +1,7 @@
 // ⚠️ Card problems on the fundraising dashboard (owner, v2.66): declined, waiting for approval, expired.
 // Source: Edge Function "sola" {action:'problems'} = the gateway's report of the last 95 days. JLS charges its cards
 // through the same gateway, so its charges are in it too; only the last 4 digits ever reach the browser.
+// JLS's own "wait for approval" mark comes with the JLS import (jls.js, ccplans[6]).
 // "✓ Handled" writes event kind cprob (id = problem key), so the row leaves everybody's dashboard.
 const CP_EVERY = 10 * 60e3;
 let _cp = { at: 0, rows: null, err: '', busy: false };
@@ -56,6 +57,14 @@ function cpList() {
     if (out.some(o => o.code === +c && o.r.last4 === x.last4)) return;
     out.push({ id: `exp-${c}-${x.last4}-${x.exp}`, kind: m < now ? 'exp' : 'soon', code: +c, r: { at: x.at || '', amt: 0, name: '', last4: x.last4, type: x.type, exp: x.exp }, n: 0 });
   });
+  // JLS plans marked "wait for approval" (JD.ccplans[6]), not ended and not charged for that amount in the last 45 days
+  const t = todayS(), since = addDays(t, -45);
+  (JD.ccplans || []).forEach(p => {
+    const code = +p[0]; if (!p[6] || (p[3] && p[3] < t) || !IDX.by.has(code)) return;
+    if (((IDX.yg.get(code) || {}).list || []).some(x => !x[9] && x[2] >= since && x[2] <= t && /credit/i.test(x[4] || '') && Math.abs(x[3] - p[4]) < 0.01)) return;
+    const id = `jw-${code}-${p[4]}-${p[5]}-${p[2]}`; if (out.some(o => o.id === id)) return;
+    out.push({ id, kind: 'wait', code, r: { at: p[2] || '', amt: p[4], name: '', last4: '', type: 'JLS', exp: '' }, n: 0 });
+  });
   const ord = { bad: 0, wait: 1, exp: 2, soon: 3 };
   return out.filter(o => !(S.cprob[o.id] || {}).ok).sort((a, b) => ord[a.kind] - ord[b.kind] || b.r.at.localeCompare(a.r.at));
 }
@@ -65,7 +74,7 @@ function cpRow(o) {
   const err = r.err && !/^declined$/i.test(r.err) ? r.err : '';
   return `<div class="cpr"><span class="tag ${cls}">${lab}</span>
    <div>${a ? `<a class="name" onclick="openAcct(${code})">${esc(a.h || a.n)}</a> <small class="dim acode">#${code}</small>` : `<b>${esc(r.name || '—')}</b> <small class="dim">(נישט געטראפן אין JLS)</small>`}
-    <div class="cpinf">${esc(r.type || '')} ••${esc(r.last4 || '')}${r.exp ? ` · Exp ${esc(r.exp.slice(0, 2) + '/' + r.exp.slice(2))}` : ''}${o.exp ? ' <span class="tag late">עקספייערט</span>' : ''}${r.at ? ' · ' + fmtD(r.at.slice(0, 10)) : ''}${o.n > 1 ? ` · ${o.n} מאל` : ''}${err ? ` · <span dir="ltr">${esc(err)}</span>` : ''}${ph ? ` · ${callBtn(ph[1], code)} <span class="phn">${esc(ph[1])}</span>` : ''}</div></div>
+    <div class="cpinf">${esc(r.type || '')}${r.last4 ? ' ••' + esc(r.last4) : ''}${r.exp ? ` · Exp ${esc(r.exp.slice(0, 2) + '/' + r.exp.slice(2))}` : ''}${o.exp ? ' <span class="tag late">עקספייערט</span>' : ''}${r.at ? ' · ' + fmtD(r.at.slice(0, 10)) : ''}${o.n > 1 ? ` · ${o.n} מאל` : ''}${err ? ` · <span dir="ltr">${esc(err)}</span>` : ''}${ph ? ` · ${callBtn(ph[1], code)} <span class="phn">${esc(ph[1])}</span>` : ''}</div></div>
    <span class="cpa">${r.amt ? money(r.amt) : ''}</span>
    <button class="btn ghost sm" onclick="cpDone('${esc(o.id)}')" title="אויסגעארבעט – נעם אראפ פון די דעשבארט">✓ Handled</button></div>`;
 }
