@@ -65,7 +65,7 @@ function cpRow(o) {
   const err = r.err && !/^declined$/i.test(r.err) ? r.err : '';
   return `<div class="cpr"><span class="tag ${cls}">${lab}</span>
    <div>${a ? `<a class="name" onclick="openAcct(${code})">${esc(a.h || a.n)}</a> <small class="dim acode">#${code}</small>` : `<b>${esc(r.name || '—')}</b> <small class="dim">(נישט געטראפן אין JLS)</small>`}
-    <div class="cpm">${esc(r.type || '')} ••${esc(r.last4 || '')}${r.exp ? ` · Exp ${esc(r.exp.slice(0, 2) + '/' + r.exp.slice(2))}` : ''}${o.exp ? ' <span class="tag late">עקספייערט</span>' : ''}${r.at ? ' · ' + fmtD(r.at.slice(0, 10)) : ''}${o.n > 1 ? ` · ${o.n} מאל` : ''}${err ? ` · <span dir="ltr">${esc(err)}</span>` : ''}${ph ? ` · ${callBtn(ph[1], code)} <span class="phn">${esc(ph[1])}</span>` : ''}</div></div>
+    <div class="cpinf">${esc(r.type || '')} ••${esc(r.last4 || '')}${r.exp ? ` · Exp ${esc(r.exp.slice(0, 2) + '/' + r.exp.slice(2))}` : ''}${o.exp ? ' <span class="tag late">עקספייערט</span>' : ''}${r.at ? ' · ' + fmtD(r.at.slice(0, 10)) : ''}${o.n > 1 ? ` · ${o.n} מאל` : ''}${err ? ` · <span dir="ltr">${esc(err)}</span>` : ''}${ph ? ` · ${callBtn(ph[1], code)} <span class="phn">${esc(ph[1])}</span>` : ''}</div></div>
    <span class="cpa">${r.amt ? money(r.amt) : ''}</span>
    <button class="btn ghost sm" onclick="cpDone('${esc(o.id)}')" title="אויסגעארבעט – נעם אראפ פון די דעשבארט">✓ Handled</button></div>`;
 }

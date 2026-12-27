@@ -167,7 +167,8 @@ a.tsubj:hover{color:#2f6fd6;border-bottom-style:solid}
 .cprob.calm{border-top-color:#2e9d5b;padding:8px 16px;color:var(--muted);font-size:13px}
 .cprob .cph{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .cprob .cph b{font-size:15px}
-.cprob .cpr{display:grid;grid-template-columns:104px 1fr auto auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
-.cprob .cpr .cpm{color:var(--muted);font-size:12px;margin-top:2px}
+.cprob .cpr{display:grid;grid-template-columns:158px 1fr auto auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
+.cprob .cpr .cpinf{color:var(--muted);font-size:12px;margin-top:2px}
 .cprob .cpr .cpa{font-weight:700;direction:ltr}
-@media (max-width:700px){.cprob .cpr{grid-template-columns:1fr auto}}
+.cprob .cpr>.tag{justify-self:start}
+@media (max-width:700px){.cprob .cpr{grid-template-columns:1fr auto}.cprob .cpr>div{grid-column:1/-1;grid-row:2}.cprob .cpr .cpa{grid-row:1;grid-column:2}.cprob .cpr>.btn{grid-column:1/-1;justify-self:end}}
