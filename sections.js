@@ -60,6 +60,7 @@ function vHome() {
   const Y = {}, now = chY(todayS());
   JD.payments.forEach(p => { if (p[9]) return; const y = chY(p[2]); if (y && y <= now) Y[y] = (Y[y] || 0) + p[3]; });
   homeHero(Object.keys(Y).map(y => ({ y: +y, t: Y[y] })).sort((a, b) => b.y - a.y), 'אריינגעקומען פון חשון', now);
+  cpHome();
 }
 
 // ---------- TO-DO LIST ----------

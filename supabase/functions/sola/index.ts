@@ -12,6 +12,7 @@
 // POST {action:'charge', code, amount, camp, note, sut, cvv, exp, name, zip, street, save, useSaved}
 //      -> cc:sale; on approval writes events: chg (id = ref), hist (note on the account), task (enter in JLS),
 //         card (saved token) when save is checked.
+// POST {action:'problems'}            -> {rows}: card charges of the last 95 days (for "card problems" on the dashboard)
 // POST {action:'card', code}          -> {saved: {last4, type, exp, at}} or {saved: null}
 
 const ENV = (k: string) => (globalThis as any).Deno?.env.get(k) || (globalThis as any).process?.env?.[k] || '';
@@ -97,6 +98,42 @@ async function vault() {
   return json(out);
 }
 
+// Card problems for the dashboard (owner, v2.66): the gateway's own report (JLS charges run through it too).
+// Limits of the report API: at most 100 days and 1000 rows per call (newest first).
+const REP_DAYS = 95;
+const REP_FIELDS = 'xRefNum,xCommand,xName,xStreet,xZip,xExp,xInvoice,xPONum,xDescription,xAmount,xResponseResult,xResponseError,xCustom01,xEnteredDate,xMaskedCardNumber,xCardType';
+async function report(cmd: string) {
+  const day = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  const r = await fetch('https://x1.cardknox.com/reportjson', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...base(), xCommand: cmd, xBeginDate: day(REP_DAYS), xEndDate: day(-1), xMaxRecords: 1000, xGetNewest: true, xFields: REP_FIELDS }) });
+  const d: any = await r.json().catch(() => ({ xResult: 'E', xError: 'HTTP ' + r.status }));
+  if (d.xResult !== 'S' && d.xResult !== 'A') throw new Error(cmd + ': ' + (d.xError || d.xResult));
+  let rows = d.xReportData || [];
+  if (typeof rows === 'string') rows = JSON.parse(rows || '[]');
+  return rows as any[];
+}
+// "12/5/2026 3:04:05 PM" -> "2026-12-05T15:04:05" (sorts as text)
+function repDate(s: string) {
+  const m = String(s || '').match(/^(\d+)\/(\d+)\/(\d{4})\s+(\d+):(\d+):(\d+)\s*([AP]M)?/i);
+  if (!m) return '';
+  const p = (n: number | string) => String(n).padStart(2, '0'), h = (+m[4] % 12) + (/pm/i.test(m[7] || '') ? 12 : 0);
+  return `${m[3]}-${p(m[1])}-${p(m[2])}T${p(m[7] ? h : m[4])}:${m[5]}:${m[6]}`;
+}
+// Only what the dashboard needs: never the token or the masked number, just the last 4
+async function cardRows() {
+  const [all, auth] = await Promise.all([report('Report:All'), report('Report:Auth')]);
+  const seen = new Set<string>(), out: any[] = [];
+  for (const [rows, hold] of [[auth, true], [all, false]] as [any[], boolean][]) for (const x of rows) {
+    const ref = String(x.xRefNum || '');
+    if (!ref || seen.has(ref) || !/^cc:(sale|auth|capture|postauth)/i.test(x.xCommand || '')) continue;
+    seen.add(ref);
+    const res = String(x.xResponseResult || '');
+    out.push({ ref, at: repDate(x.xEnteredDate), st: /^approved/i.test(res) ? (hold || /^cc:auth/i.test(x.xCommand) ? 'wait' : 'ok') : 'bad', err: clean(x.xResponseError, 80),
+      amt: +x.xAmount || 0, name: clean(x.xName, 60), last4: String(x.xMaskedCardNumber || '').slice(-4), type: clean(x.xCardType, 20), exp: String(x.xExp || '').replace(/\D/g, '').slice(0, 4),
+      street: clean(x.xStreet, 60), zip: clean(x.xZip, 10), code: clean(x.xCustom01, 12), po: clean(x.xPONum, 20), inv: clean(x.xInvoice, 30), desc: clean(x.xDescription, 40) });
+  }
+  return out.sort((a, b) => b.at.localeCompare(a.at));
+}
+
 export async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const url = new URL(req.url);
@@ -110,6 +147,7 @@ export async function handle(req: Request): Promise<Response> {
     const me = await caller(auth);
     if (!me) return json({ error: 'not allowed' }, 403);
     const b = await req.json();
+    if (b.action === 'problems') return json({ rows: await cardRows() });
     const code = Math.trunc(+b.code || 0);
     if (!(code > 0)) return json({ error: 'bad account' }, 400);
 
