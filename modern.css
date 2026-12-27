@@ -163,13 +163,13 @@ a.tsubj:hover{color:#2f6fd6;border-bottom-style:solid}
 .tvsend{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 
 /* 💳 card problems on the dashboard: three number boxes (v2.68), names in a window */
-.cptiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:620px;margin:0 auto 16px}
-.cpt{background:#fff;border:0;border-top:4px solid #c9473d;border-radius:14px;box-shadow:var(--shadow);padding:10px 8px;cursor:pointer;text-align:center;font-family:inherit;color:var(--navy);direction:ltr}
-.cpt:hover{box-shadow:var(--shadow2)}
-.cpt b{display:block;font-size:26px;line-height:1.2;color:#b3372f}
-.cpt span{font-size:13px;font-weight:600}
-.cpt.wait{border-top-color:#d99a1e}.cpt.wait b{color:#a86a00}
-.cpt.zero{border-top-color:#2e9d5b}.cpt.zero b{color:#2e7d4f}
+.cptiles{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 auto 10px}
+.cptiles .cpt{flex:none;display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 13px;cursor:pointer;font-family:inherit;color:#344055;direction:ltr}
+.cptiles .cpt:hover{border-color:#b9c4d6;box-shadow:var(--shadow)}
+.cptiles .cpt b{font-size:14px;font-weight:700;color:#b3372f}
+.cptiles .cpt span{font-size:12.5px;font-weight:500}
+.cptiles .cpt.wait b{color:#a86a00}
+.cptiles .cpt.zero b{color:#2e7d4f}
 .cplist .cpr{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
 .cplist .cpinf{color:var(--muted);font-size:12px;margin-top:2px}
 .cplist .cpa{font-weight:700;direction:ltr}

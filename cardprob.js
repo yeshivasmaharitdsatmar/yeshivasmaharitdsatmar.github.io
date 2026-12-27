@@ -85,7 +85,7 @@ function cpDraw() {
   const L = _cp.rows ? cpList() : null;
   el.innerHTML = Object.entries(CP_BOX).map(([k, [lab, ic]]) => {
     const n = L ? L.filter(o => o.kind === k).length : 0;
-    return `<button class="cpt ${k}${L && !n ? ' zero' : ''}" onclick="cpShow('${k}')"${!L && _cp.err ? ` title="${esc(_cp.err)}"` : ''}><b>${L ? n : _cp.err ? '⚠️' : '…'}</b><span>${ic} ${lab}</span></button>`;
+    return `<button class="cpt ${k}${L && !n ? ' zero' : ''}" onclick="cpShow('${k}')"${!L && _cp.err ? ` title="${esc(_cp.err)}"` : ''}><b>${L ? n : _cp.err ? '⚠️' : '…'}</b><span>${lab}</span></button>`;
   }).join('');
   if (_cpOpen && $('#cplist') && $('#ov').classList.contains('on')) cpShow(_cpOpen);
 }
