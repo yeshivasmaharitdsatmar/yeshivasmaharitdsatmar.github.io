@@ -105,17 +105,14 @@ async function report(cmd: string, from: string, to: string, extra: Record<strin
   return { ok: d.xResult === 'S' || d.xResult === 'A', error: d.xError || '', rows: rows as any[] };
 }
 const dayAgo = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+const RF = 'xRefNum,xCommand,xStatus,xName,xBillFirstName,xBillLastName,xBillCompany,xBillPhone,xBillMobile,xEmail,xZip,xBillZip,xStreet,xBillStreet,xExp,xCardType,xMaskedCardNumber,xAmount,xEnteredDate,xResponseResult,xResponseError,xResponseErrorCode,xErrorCode,xInvoice,xDescription,xOrderID,xPONum,xCustom01,xCustom02,xCustom03,xSoftwareName,xReviewed,xVoid,xSettledDate,xBatch,xResponseBatch,xSource,xUser,xEntryMethod,xIsDuplicate,xHoldStatus,xFraudStatus'.split(',');
 async function stats() {
   const out: any = {};
-  for (const cmd of ['Report:All', 'Report:Declined', 'Report:Auth']) {
-    const R = await report(cmd, dayAgo(30), dayAgo(-1)), by: any = {}, fill: any = {}, shape: any = {};
-    for (const x of R.rows) {
-      const k = [x.xCommand, x.xStatus, x.xResponseResult, x.xResponseError, x.xSoftwareName, x.xVoid].join('|'); by[k] = (by[k] || 0) + 1;
-      for (const [f, v] of Object.entries(x)) if (v !== '' && v != null) fill[f] = (fill[f] || 0) + 1;
-      for (const f of ['xInvoice', 'xCustom01', 'xOrderID', 'xPONum', 'xBillCompany', 'xDescription', 'xExp', 'xEnteredDate']) { const v = String(x[f] ?? ''); if (v) { const m = f + ':' + v.replace(/[a-z\u0590-\u05ff]/gi, 'a').replace(/\d/g, '9').slice(0, 24); shape[m] = (shape[m] || 0) + 1; } }
-    }
-    out[cmd] = { ok: R.ok, error: R.error, n: R.rows.length, by, fill, shape: Object.entries(shape).sort((a: any, b: any) => b[1] - a[1]).slice(0, 25) };
-  }
+  const add = (o: any, k: string) => { o[k] = (o[k] || 0) + 1; };
+  for (const f of RF) { const R = await report('Report:All', dayAgo(30), dayAgo(-1), { xFields: 'xRefNum,' + f }); const m: any = {}; let n = 0;
+    for (const x of R.rows) { const v = String(x[f] ?? ''); if (!v) continue; n++; add(m, /Name|Street|Company|Phone|Mobile|Email|Zip|Exp|Masked|User|Desc/i.test(f) ? v.replace(/[a-z\u0590-\u05ff]+/gi, 'a').replace(/\d/g, '9').slice(0, 20) : /Command|Status|Result|Error|Software|Reviewed|Void|Source|Method|Hold|Fraud|CardType|Duplicate/.test(f) ? v.slice(0, 40) : 'any'); }
+    out[f] = R.ok ? { n, m: Object.fromEntries(Object.entries(m).sort((a: any, b: any) => b[1] - a[1]).slice(0, 6)) } : R.error; }
+  for (const [cmd, d] of [['Report:Auth', 365], ['Report:Declined', 120]] as [string, number][]) { const R = await report(cmd, dayAgo(d), dayAgo(-1)), m: any = {}; for (const x of R.rows) add(m, [x.xCommand, x.xResponseResult, x.xResponseError].join('|')); out[cmd] = { n: R.rows.length, err: R.error, m }; }
   return json(out);
 }
 
