@@ -105,15 +105,23 @@ async function report(cmd: string, from: string, to: string, extra: Record<strin
   return { ok: d.xResult === 'S' || d.xResult === 'A', error: d.xError || '', rows: rows as any[] };
 }
 const dayAgo = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
-const RF = 'xRefNum,xCommand,xStatus,xName,xBillFirstName,xBillLastName,xBillCompany,xBillPhone,xBillMobile,xEmail,xZip,xBillZip,xStreet,xBillStreet,xExp,xCardType,xMaskedCardNumber,xAmount,xEnteredDate,xResponseResult,xResponseError,xResponseErrorCode,xErrorCode,xInvoice,xDescription,xOrderID,xPONum,xCustom01,xCustom02,xCustom03,xSoftwareName,xReviewed,xVoid,xSettledDate,xBatch,xResponseBatch,xSource,xUser,xEntryMethod,xIsDuplicate,xHoldStatus,xFraudStatus'.split(',');
 async function stats() {
-  const out: any = {};
-  const add = (o: any, k: string) => { o[k] = (o[k] || 0) + 1; };
-  for (const f of RF) { const R = await report('Report:All', dayAgo(30), dayAgo(-1), { xFields: 'xRefNum,' + f }); const m: any = {}; let n = 0;
-    for (const x of R.rows) { const v = String(x[f] ?? ''); if (!v) continue; n++; add(m, /Name|Street|Company|Phone|Mobile|Email|Zip|Exp|Masked|User|Desc/i.test(f) ? v.replace(/[a-z\u0590-\u05ff]+/gi, 'a').replace(/\d/g, '9').slice(0, 20) : /Command|Status|Result|Error|Software|Reviewed|Void|Source|Method|Hold|Fraud|CardType|Duplicate/.test(f) ? v.slice(0, 40) : 'any'); }
-    out[f] = R.ok ? { n, m: Object.fromEntries(Object.entries(m).sort((a: any, b: any) => b[1] - a[1]).slice(0, 6)) } : R.error; }
-  for (const [cmd, d] of [['Report:Auth', 365], ['Report:Declined', 120]] as [string, number][]) { const R = await report(cmd, dayAgo(d), dayAgo(-1)), m: any = {}; for (const x of R.rows) add(m, [x.xCommand, x.xResponseResult, x.xResponseError].join('|')); out[cmd] = { n: R.rows.length, err: R.error, m }; }
-  return json(out);
+  const K = ENV('SUPABASE_SERVICE_ROLE_KEY');
+  const blob = await (await fetch(ENV('SUPABASE_URL') + '/storage/v1/object/jls/jls.json.gz', { headers: { apikey: K, Authorization: 'Bearer ' + K } })).blob();
+  const J = JSON.parse(await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  const codes = new Map(J.accounts.map((a: any) => [String(a.c), a])), pays = new Set(J.payments.map((p: any) => String(p[0]))), pl = new Set(J.pledges.map((p: any) => String(p[0])));
+  const R = await report('Report:All', dayAgo(30), dayAgo(-1), { xFields: 'xRefNum,xName,xStreet,xZip,xExp,xInvoice,xPONum,xDescription,xSoftwareName,xAmount,xResponseResult,xCustom01,xCustom02,xEnteredDate,xMaskedCardNumber,xErrorCode' });
+  const c: any = {}, add = (k: string) => { c[k] = (c[k] || 0) + 1; }, ws = (t: string) => t.toLowerCase().match(/[a-z]{3,}/g) || [];
+  for (const x of R.rows) {
+    const jls = !!x.xPONum; add('software ' + x.xSoftwareName + ' | ' + x.xDescription + ' | ' + x.xResponseResult);
+    for (const f of ['xPONum', 'xInvoice']) { const v = String(x[f] || ''); if (!v) continue; add(f + ' shape ' + v.replace(/[a-z]/gi, 'a').replace(/\d/g, '9')); const a: any = codes.get(v);
+      if (a) { add(f + ' is account'); if (ws(x.xName || '').some((w: string) => ws(a.n || '').includes(w))) add(f + ' account + same name'); if (x.xZip && (a.a || '').includes(x.xZip)) add(f + ' account + same zip'); }
+      if (pays.has(v)) add(f + ' is YG payment'); if (pl.has(v)) add(f + ' is YG pledge'); }
+    if (jls) { const nm = ws(x.xName || '').sort().join(' '), H = J.accounts.filter((a: any) => ws(a.n || '').sort().join(' ') === nm); add('name matches ' + Math.min(H.length, 3)); }
+    add('exp MMYY month ok ' + (+String(x.xExp).slice(0, 2) <= 12)); add('errcode ' + x.xErrorCode + ' ' + x.xResponseResult);
+  }
+  const au = await report('Report:Auth', dayAgo(95), dayAgo(-1));
+  return json({ c, err: R.error, distinctPO: new Set(R.rows.map(x => x.xPONum)).size, distinctInv: new Set(R.rows.map(x => x.xInvoice)).size, auth95: [au.rows.length, au.error] });
 }
 
 export async function handle(req: Request): Promise<Response> {
