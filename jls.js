@@ -1,6 +1,6 @@
 /* Jet 4 (.mdb) reader + JLS extractor. Works in browser and Node.
    Never reads card numbers, bank, SSN or password data. The only credit-card table touched is MCCInfo,
-   and from it only the schedule columns (Code, ChargeFreq, StartDate, EndDate, Amount, CampaignNum, TempOnly). */
+   and from it only the schedule columns (Code, ChargeFreq, StartDate, EndDate, Amount, CampaignNum, TempOnly, WaitApproval). */
 (function (root) {
   'use strict';
   const PG = 4096;
@@ -262,8 +262,8 @@
     step('קרעדיט קארד פלאנען...');
     out.ccplans = [];
     try {
-      for (const r of db.rows(db.table('MCCInfo'), ['Code', 'ChargeFreq', 'StartDate', 'EndDate', 'Amount', 'CampaignNum', 'TempOnly'], { col: 'CompanyNum', test: isCo })) {
-        if (r.Code != null && !r.TempOnly && (r.Amount || 0) > 0) out.ccplans.push([r.Code, clean(r.ChargeFreq), r.StartDate || '', r.EndDate || '', r.Amount || 0, r.CampaignNum || 0]);
+      for (const r of db.rows(db.table('MCCInfo'), ['Code', 'ChargeFreq', 'StartDate', 'EndDate', 'Amount', 'CampaignNum', 'TempOnly', 'WaitApproval'], { col: 'CompanyNum', test: isCo })) {
+        if (r.Code != null && !r.TempOnly && (r.Amount || 0) > 0) out.ccplans.push([r.Code, clean(r.ChargeFreq), r.StartDate || '', r.EndDate || '', r.Amount || 0, r.CampaignNum || 0, r.WaitApproval ? 1 : 0]);   // [6] = waiting for approval (owner allowed this yes/no field 2026-12-27)
       }
     } catch (e) { /* optional */ }
 
