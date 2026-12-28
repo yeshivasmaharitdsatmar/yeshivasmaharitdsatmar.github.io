@@ -334,7 +334,7 @@ function setupUser() {
      <button onclick="numenu(0);installApp()">Pin to Taskbar</button>
      <button class="nuout" onclick="logout()">Log out</button></div>
    <button class="nucard" onclick="numenu()"><img src="logo.png" alt="">
-     <span class="nunm"><b>${esc(firstNames(me))}</b><small>${isAdmin() ? 'Admin' : esc(myEmail)}</small></span><span class="nuar">⌃</span></button>`;
+     <span class="nunm"><b>${esc(firstNames(me))}</b><small>${isAdmin() ? 'Admin' : esc(myEmail)}</small></span><span class="nuver">${esc(APPV())}</span><span class="nuar">⌃</span></button>`;
 }
 function numenu(on) { const m = $('#numenu'); if (!m) return; m.classList.toggle('on', on === undefined ? !m.classList.contains('on') : !!on); }
 document.addEventListener('mousedown', e => { if (!e.target.closest('#navuser')) numenu(0); });

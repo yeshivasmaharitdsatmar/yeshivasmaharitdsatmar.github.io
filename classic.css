@@ -47,6 +47,7 @@ body.locked .gs,body.locked .hart{display:none}
   nav button.colback{background:none;border-color:transparent;color:#7a5a17!important}
   #navuser{padding-top:12px}
   nav .nucard{border:1px solid var(--edge);border-radius:8px;text-align:left;background:rgba(255,255,255,.7)}
+  .nuver{font-size:11px;color:var(--muted,#7a7f8c);white-space:nowrap}
   .numenu button{background:none;border:0;border-radius:6px;text-align:left;font-weight:500}
   nav .numenu .nuout{color:var(--red);border-top:1px solid var(--line)}
 }
