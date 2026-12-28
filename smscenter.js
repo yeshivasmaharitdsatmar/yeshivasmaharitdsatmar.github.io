@@ -135,5 +135,5 @@ async function smsSend() {
     } catch (e) { busy(false); toast('⚠️ ' + (e.message || e)); bad += send.length - i - ok; break; }
   }
   busy(false); await pullLog(); render();
-  modal(`<h2>SMS</h2><p><b>${ok}</b> Sent${bad ? ` · <b class="bal">${bad}</b> נישט` : ''}.</p>${errs.length ? `<div class="scroll" style="max-height:40vh;font-size:13px">${errs.map(esc).join('<br>')}</div>` : ''}<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeM()">Close</button></div>`, 'narrow');
+  modal(`<h2>SMS</h2><p><b>${ok}</b> Sent${bad ? ` · <b class="bal">${bad}</b> not sent` : ''}.</p>${errs.length ? `<div class="scroll" style="max-height:40vh;font-size:13px">${errs.map(esc).join('<br>')}</div>` : ''}<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeM()">Close</button></div>`, 'narrow');
 }
