@@ -283,7 +283,7 @@ function tuReady(v) {
 // ---------- 🏠 tuition dashboard ----------
 function vTuHome() {
   if (!tuReady('thome')) return;
-  homeHero(tuYears().map(y => ({ y: y.y, t: y.p })), 'Tuition received');
+  homeHero(tuYears().map(y => ({ y: y.y, t: y.p })), 'שכר לימוד אריינגעקומען זינט חשון', tuSY(todayS()));
   cpHome();
 }
 

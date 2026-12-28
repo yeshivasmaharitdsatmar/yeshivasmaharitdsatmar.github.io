@@ -16,9 +16,9 @@ function homeHero(years, label, hyNow) {
   $('#main').innerHTML = `<div class="dash" dir="ltr">
    <div class="dhead"><h1>${dashDate()}</h1><span dir="rtl">${HEB.fmtHeb(todayS())}</span></div>
    <div class="dgrid"><div class="dcol">
-    <section class="dcard draised"><div class="dr1"><h2>${esc(label)} ${hy}</h2><b id="heroN" data-n="${cur}">$0</b>
+    <section class="dcard draised"><div class="dr1"><h2><bdi dir="rtl">${esc(label)} ${HEB.gem(hy)}</bdi></h2><b id="heroN" data-n="${cur}">$0</b>
       <p class="dmotto" dir="rtl">פרוטה לפרוטה מצטרפות לחשבון גדול</p>
-      <div class="dyrs">${years.filter(y => y.y !== hy).slice(0, 5).map(y => `<div><span>${y.y}</span><b>${money(y.t)}</b></div>`).join('')}</div></div>
+      <div class="dyrs">${years.filter(y => y.y !== hy).slice(0, 5).map(y => `<div><span><bdi>${HEB.gem(y.y)}</bdi></span><b>${money(y.t)}</b></div>`).join('')}</div></div>
      <div class="dbox"><div class="hero-box"><div class="coins">${bills}</div><div class="pushke"><div class="slot"></div><div class="face"><img src="logo.png" alt=""><span>ישיבת מהרי"ט ד'סאטמאר</span></div><div class="shine2"></div></div></div></div></section>
     ${dashToday()}
     <section class="dcard"><h2>Credit Cards</h2><div class="dnums" id="cprob"></div></section>

@@ -59,7 +59,7 @@ const chY = d => { const h = validD(d) ? HEB.parts(d) : null; return !h ? 0 : h.
 function vHome() {
   const Y = {}, now = chY(todayS());
   JD.payments.forEach(p => { if (p[9]) return; const y = chY(p[2]); if (y && y <= now) Y[y] = (Y[y] || 0) + p[3]; });
-  homeHero(Object.keys(Y).map(y => ({ y: +y, t: Y[y] })).sort((a, b) => b.y - a.y), 'Raised since Cheshvan', now);
+  homeHero(Object.keys(Y).map(y => ({ y: +y, t: Y[y] })).sort((a, b) => b.y - a.y), 'אריינגעברענגט זינט חשון', now);
   cpHome();
 }
 
