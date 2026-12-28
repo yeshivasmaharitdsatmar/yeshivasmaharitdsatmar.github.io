@@ -45,7 +45,7 @@ function jrRun(d) {
 }
 function vJrep() {
   if (!JD.udf || !JD.camphits) {
-    $('#main').innerHTML = `<h2>📑 רופארטס</h2><div class="empty">כדי די רופארטס זאלן ארבעטן, דריקט איינמאל <b>"⟳ דערהיינטיג פון JLS"</b> (עס נעמט יעצט אויך די UDF פעלדער און ווער האט געגעבן צו יעדן קאמפעין).</div>`;
+    $('#main').innerHTML = `<h2>רופארטס</h2><div class="empty">כדי די רופארטס זאלן ארבעטן, דריקט איינמאל <b>"⟳ Update from JLS"</b> (עס נעמט יעצט אויך די UDF פעלדער און ווער האט געגעבן צו יעדן קאמפעין).</div>`;
     return;
   }
   if (!S.jrep.r983) { jrEnsureDefault().then(render); }
@@ -64,7 +64,7 @@ function vJrep() {
   });
   window._jrL = L; ui.jrN = ui.jrN || 200;
   const X = jrIndex(), T = cur ? (cur.udf || '').toUpperCase() : '';
-  $('#main').innerHTML = `<div class="row"><div><h2>📑 רופארטס</h2><p class="sub">ליסטעס פון JLS צו קאלן. קליקט אויף א רופארט, און עס ווייזט ווער עס פאסט.</p></div><div class="spacer"></div><button class="btn gold" onclick="jrForm()">+ New report</button></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>רופארטס</h2><p class="sub">ליסטעס פון JLS צו קאלן. קליקט אויף א רופארט, און עס ווייזט ווער עס פאסט.</p></div><div class="spacer"></div><button class="btn gold" onclick="jrForm()">+ New report</button></div>
   <div class="chips" style="margin-bottom:12px">${D.map(d => `<button class="chip ${cur && d.id === cur.id ? 'on' : ''}" onclick="ui.jr='${d.id}';ui.jrN=200;vJrep()">${esc(d.name)}</button>`).join('')}</div>
   ${cur ? `<div class="box" style="margin-bottom:12px"><div class="row" style="margin:0"><div><b style="font-size:17px;color:var(--navy)">${esc(cur.name)}</b><div class="sub" style="margin:2px 0 0">
     ${T ? `<b>${esc(T)}</b> = ${cur.vals && cur.vals.length ? cur.vals.map(esc).join(', ') : 'יעדער ווערט'}` : 'אלע אקאונטס'}

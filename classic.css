@@ -1,0 +1,132 @@
+/* ===== Classic look (v2.71, owner: "like my bakery program, but light and delicate, with a collecting picture instead of
+   bricks"). Loaded after modern.css and changes only the look: ivory page with thin gold drawings of collecting
+   (collect-pattern.svg), a coin trim along the menu and the header, thin gold frames instead of shadows, the menu on the
+   left in English with the logo on top. Remove this file's <link> in index.html to get the look of v2.70 back. ===== */
+:root{
+  --bg:#fbf8f1;--edge:#dcc794;--gold:#b98d3a;--line:#e8dfc9;--muted:#6b7280;--panel:rgba(255,255,255,.66);--thead:#f6efdf;
+  --shadow:none;--shadow2:0 3px 12px rgba(90,70,25,.10);--navw:246px;--paper:none;
+  --coins-side:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14'%3E%3Cpath d='M9.500 0V14' stroke='%23dcc794'/%3E%3Ccircle cx='4.500' cy='7' r='3.600' fill='%23fbeecb' stroke='%23d2ab58'/%3E%3Ccircle cx='4.500' cy='7' r='1.700' fill='none' stroke='%23e2c583' stroke-width='.8'/%3E%3C/svg%3E");
+  --coins-top:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='M0 9.500H14' stroke='%23dcc794'/%3E%3Ccircle cx='7' cy='4.500' r='3.600' fill='%23fbeecb' stroke='%23d2ab58'/%3E%3Ccircle cx='7' cy='4.500' r='1.700' fill='none' stroke='%23e2c583' stroke-width='.8'/%3E%3C/svg%3E");
+}
+/* the drawings are only behind the dashboard; every other page is plain (owner) */
+body.dashpg{--paper:url(collect-pattern.svg)}
+body:not(.locked){background:var(--bg) var(--paper) fixed}
+body{font-size:14px}
+
+/* ---- header: search on the left, the picture on the right ---- */
+header,body.area-tu header{background:var(--coins-top) left bottom repeat-x,linear-gradient(90deg,#fdfaf3 0%,#f6efde 55%,#eef1f6 100%);border:0;padding:6px 20px 14px;direction:ltr;flex-wrap:nowrap;min-height:86px}
+header .logo,header .logo small{color:var(--navy)}
+header .logo small{letter-spacing:.3px;color:var(--muted)}
+header .imp{text-align:right;color:var(--muted);white-space:nowrap}
+.hart{height:76px;width:auto;flex:none;margin-bottom:-4px}
+body.locked .gs,body.locked .hart{display:none}
+.gs{position:relative;flex:1 1 420px;max-width:520px;min-width:160px}
+.gs input{width:100%;padding:10px 14px;font-size:14px;border:1px solid var(--edge);border-radius:8px;background:#fff}
+#gsres{display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:30;max-height:420px;overflow:auto;background:#fff;border:1px solid var(--edge);border-radius:8px;box-shadow:0 10px 28px rgba(60,45,15,.18)}
+#gsres.on{display:block}
+.gsi{padding:8px 13px;border-bottom:1px solid var(--line);cursor:pointer}.gsi:last-child{border:0}
+.gsi:hover{background:#fbf5e6}.gsi small{color:var(--muted)}
+@media (max-width:1180px){.hart{display:none}}
+
+/* ---- menu ---- */
+.brand{display:none}
+@media (min-width:901px){
+  body:not(.locked) header{margin-left:var(--navw)}
+  body:not(.locked) header>.logo3d,body:not(.locked) header>.logo{display:none}
+  body:not(.locked) main{margin-left:var(--navw)}
+  nav{top:0;width:var(--navw);background:var(--coins-side) right top repeat-y,var(--bg) var(--paper) fixed;border:0;padding:14px 20px 14px 12px;gap:5px;direction:ltr;z-index:6}
+  .brand{display:block;flex:none;text-align:center;padding:0 0 10px}
+  .brand .logo3d{height:104px}
+  .brand b{display:block;margin-top:6px;font-size:16px;color:var(--navy)}
+  .brand small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+  nav button,nav button.navhome{flex:none;margin:0;text-align:left;font-size:14px;font-weight:600;color:var(--ink);background:rgba(255,255,255,.5);border:1px solid var(--edge);border-left:4px solid #d9b765;border-radius:7px;padding:6px 10px;box-shadow:none}
+  nav button:hover,nav button.navhome:hover{background:#fff;color:var(--navy);border-color:var(--gold)}
+  nav button.on,nav button.navhome.on{background:#ecd79f;border:1px solid #d2ab58;border-left:4px solid #c79a3c;color:#2b2208;box-shadow:none;font-weight:700}
+  nav button .cnt,nav button.on .cnt{margin:0 0 0 auto;background:#fff;color:var(--navy);box-shadow:0 0 0 1px var(--edge);white-space:nowrap}
+  nav .navsec{padding:8px 4px 2px;letter-spacing:.3px;font-size:12px;color:var(--muted)}
+  nav button.colback{background:none;border-color:transparent;color:#7a5a17!important}
+  #navuser{padding-top:12px}
+  nav .nucard{border:1px solid var(--edge);border-radius:8px;text-align:left;background:rgba(255,255,255,.7)}
+  .nuver{font-size:11px;color:var(--muted,#7a7f8c);white-space:nowrap}
+  .numenu button{background:none;border:0;border-radius:6px;text-align:left;font-weight:500}
+  nav .numenu .nuout{color:var(--red);border-top:1px solid var(--line)}
+}
+
+/* ---- titles, buttons, inputs ---- */
+#main>.row:first-child{background:var(--bg) var(--paper) fixed;box-shadow:none}
+h2{font-size:21px;letter-spacing:0}
+.btn{border-radius:7px;box-shadow:none}
+.btn.ghost{background:rgba(255,255,255,.85);border-color:var(--edge)}
+.btn.ghost:hover{background:#fff;border-color:var(--gold)}
+.btn.gold{background:#ecd79f;border-color:#d2ab58;color:#2b2208}
+.btn.red{border-color:#e3b3ae}
+.chip{background:rgba(255,255,255,.7);border:1px solid var(--edge);border-radius:7px;color:var(--ink)}
+.chip:hover{background:#fff}
+.scope{background:none;padding:0}
+input,select,textarea,.dbtn{border-color:#d9cba6;border-radius:7px}
+select.mini{background:#fff;border-radius:7px}
+
+/* ---- tiles, boxes, tables, rows: thin gold frame, the drawings show through ---- */
+.tile,.tile.t1,.tile.t2,.tile.t3,.tile.t4,.tile.t5,.tile.t6,.tile.t7,.tile.t8,.tiles.st3 .tile{background:var(--panel);border:1px solid var(--edge);border-inline-start:4px solid #d9b765;border-radius:9px}
+.tile::before,.tile i{display:none}
+.tile:hover{transform:none;background:#fff;border-color:var(--gold);box-shadow:none}
+.tiles.st3 .tile.st-ok{border-inline-start-color:#2e9d5b}.tiles.st3 .tile.st-fix{border-inline-start-color:#e0a400}.tiles.st3 .tile.st-ign{border-inline-start-color:#d2452f}
+.box,.stat,.yrcard,.expyr,.task,.empty,.cminfo,.cmside,.expside{background:var(--panel);border:1px solid var(--edge);border-radius:9px;box-shadow:none}
+.modal .box,.modal .stat{background:#fff}
+.cmside,.expside{background:#fffdf8}
+table{background:var(--panel);border:1px solid var(--edge);border-radius:9px;box-shadow:none}
+th{background:var(--thead);color:#6d6247;border-bottom:1px solid var(--edge)}
+td{border-bottom:1px solid var(--line)}
+tbody tr:hover td{background:rgba(255,255,255,.85)}
+.colrow{background:var(--panel);border:1px solid var(--edge);border-radius:9px;box-shadow:none}
+.colrow:hover{background:#fff;box-shadow:none}
+.mbox{background:rgba(255,255,255,.7);border-color:var(--line);border-radius:7px}
+.modal{border-radius:12px}
+.modal.acctwin{background:#fdfbf6}
+.nbtn{background:#fff;border-color:var(--edge)}
+
+/* ---- dashboard ---- */
+.dash{text-align:left}
+.dhead{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:6px 0 14px}
+.dhead h1{margin:0;font-size:25px;line-height:1.2;color:var(--navy)}
+.dhead span{font-size:17px;color:var(--muted)}
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.dcol{display:grid;gap:16px;min-width:0}
+.dcard{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:16px 18px;min-width:0}
+.dcard h2{font-size:17px;margin:0}
+.draised{display:flex;justify-content:space-between;gap:20px;overflow:hidden}
+.draised #heroN{display:block;font-size:42px;line-height:1.25;color:var(--navy);font-variant-numeric:tabular-nums}
+.dmotto{margin:4px 0 16px;font-family:'BA Franknatan','Frank Ruhl Libre',David,serif;font-size:20px;color:#93691d;text-align:left}
+.dyrs{display:flex;flex-wrap:wrap;gap:6px 26px}
+.dyrs div{display:grid}.dyrs span{font-size:12px;color:var(--muted)}.dyrs b{font-size:15px;font-variant-numeric:tabular-nums}
+.dbox{flex:none;width:186px;height:200px;position:relative}
+.dbox .hero-box{position:absolute;left:0;top:0;margin:0;transform:scale(.62);transform-origin:0 0}
+.dnums{display:flex;flex-wrap:wrap;gap:4px 10px;margin:8px 0 0 -10px}
+.dnums button{font-family:inherit;text-align:left;background:none;border:1px solid transparent;border-radius:8px;padding:4px 10px;min-width:118px;cursor:pointer;display:grid;color:var(--ink)}
+.dnums button:hover{background:#fff;border-color:var(--edge)}
+.dnums b{font-size:25px;line-height:1.25;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.dnums span{font-size:13px;color:var(--muted)}
+.dnums .bad b,.dnums .exp b{color:var(--red)}.dnums .wait b{color:var(--amber)}.dnums .zero b{color:var(--green)}
+.dtasks{display:grid;gap:8px}
+.dth{display:flex;justify-content:space-between;align-items:center}
+.dtask{font-family:inherit;font-size:14px;text-align:left;width:100%;display:grid;gap:2px;background:rgba(255,255,255,.75);border:1px solid var(--line);border-left:5px solid #7d9ac4;border-radius:7px;padding:8px 11px;cursor:pointer;color:var(--ink)}
+.dtask:hover{background:#fff;border-color:var(--edge);border-left-color:#7d9ac4}
+.dtask b{font-weight:600}.dtask span{font-size:12.5px;color:var(--muted)}
+.dtask.late,.dtask.late:hover{border-left-color:#c8655c}.dtask.late span{color:var(--red)}
+@media (max-width:1100px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){header,body.area-tu header{flex-wrap:wrap}header .imp{display:none}.gs{flex-basis:100%;max-width:none}nav{direction:ltr}
+  nav button.navhome,nav button.navhome.on{background:none;color:var(--navy);box-shadow:none;border-radius:0;font-size:15px;padding:13px 15px;margin:0}}
+@media (max-width:560px){.dbox{display:none}.draised #heroN{font-size:34px}}
+.dnums .cpt{flex:none;text-align:left}   /* .cpt is also the calendar's title */
+.dbox .pushke{box-shadow:0 8px 16px rgba(20,40,75,.22),inset 0 2px 0 rgba(255,255,255,.18)}
+/* chips on the dark Calling mode bar; expense categories in ivory instead of blue */
+.cmbar .chip{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff}
+.cmbar .chip:hover{background:rgba(255,255,255,.24)}
+.cmbar .chip.on{background:#ecd79f;border-color:#ecd79f;color:#2b2208}
+.expci{background:#fbf5e6;color:var(--navy);border-bottom-color:var(--line)}.expci.top{background:#f6ecd2}
+.expci:hover{background:#f3e6c4}.expci.on,.expvi.on{background:#ecd79f}
+td.ltr,td.phn{display:table-cell}   /* keeps the line under every cell */
+/* a thin line symbol on every menu button (navIcons in dash.js) */
+.nico{flex:none;width:18px;height:18px;margin-inline-end:4px;vertical-align:-4px;fill:none;stroke:#a67c2c;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+nav button.on .nico{stroke:#4a3808}
+@media (min-width:901px){nav button{white-space:nowrap}}

@@ -101,7 +101,7 @@ function histBtns(id, back) {
 function histForm(id, back) {
   const h = S.hist[id]; if (!h) return;
   window._hback = back || 'closeM()';
-  modal(`<h2>✏️ נאטיץ – ${esc(acctName(h.code))}</h2><p class="sub">${esc(h.by || '')} · ${fmtD((h.at || '').slice(0, 10))}${h.edAt ? ' · טוישט ' + fmtD(h.edAt.slice(0, 10)) + (h.edBy ? ' (' + esc(h.edBy) + ')' : '') : ''}</p>
+  modal(`<h2>נאטיץ – ${esc(acctName(h.code))}</h2><p class="sub">${esc(h.by || '')} · ${fmtD((h.at || '').slice(0, 10))}${h.edAt ? ' · טוישט ' + fmtD(h.edAt.slice(0, 10)) + (h.edBy ? ' (' + esc(h.edBy) + ')' : '') : ''}</p>
    <label class="f">נאטיץ<textarea id="hed" rows="4">${esc(h.text || '')}</textarea></label>${micBar('hed')}${voiceTag(h)}
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn red" onclick="histDel('${id}')">Delete</button><div class="spacer"></div><button class="btn ghost" onclick="histBack()">Back</button><button class="btn" onclick="histSave('${id}')">Save</button></div>`, 'narrow');
   setTimeout(() => $('#hed').focus(), 50);
@@ -267,7 +267,7 @@ function vSetupHelp(err) {
   const msg = String(err && (err.message || err.code) || '');
   const noTables = /does not exist|42P01|relation|schema cache/i.test(msg);
   const sql = `insert into public.team (email, name, is_admin)\nvalues ('${myEmail.replace(/'/g, "''")}', 'אדמין', true)\non conflict (email) do update set is_admin = true;`;
-  loginShell(`<div class="box" style="text-align:right;background:#fff"><h2>🔧 נאך איין שריט</h2>
+  loginShell(`<div class="box" style="text-align:right;background:#fff"><h2>נאך איין שריט</h2>
    ${noTables ? `<p>די טאבעלעס זענען נאך נישט אויפגעשטעלט אין Supabase. גייט אין Supabase אויף <b>SQL Editor</b> > <b>New query</b>, פעיסט אריין די גאנצע <b>SETUP.sql</b>, און דריקט <b>Run</b>. דערנאך קומט צוריק אהער.</p>`
       : `<p>אלעס איז אויפגעשטעלט, נאר אייער אימעיל <b dir="ltr">${esc(myEmail)}</b> איז נאך נישט אויף דער ליסטע פון ערלויבטע באניצער.</p>
    <p>גייט אין Supabase אויף <b>SQL Editor</b> > <b>New query</b>, פעיסט אריין די 3 שורות, און דריקט <b>Run</b>:</p>
@@ -327,14 +327,14 @@ function setupUser() {
   let u = $('#navuser'); if (!u) { u = document.createElement('div'); u.id = 'navuser'; $('#nav').appendChild(u); }
   const both = typeof canFund === 'function' && canFund() && canView('tuition');
   u.innerHTML = `<div class="numenu" id="numenu">
-     <button onclick="numenu(0);callSetup()">📞 Phone</button>
-     <button onclick="numenu(0);pwForm()">🔑 Password</button>
-     <button onclick="numenu(0);importDialog()">⟳ דערהיינטיג פון JLS</button>
-     ${both ? `<button onclick="numenu(0);chooseArea()">⇄ ${AREA === 'tu' ? 'צו פאנדרעיזינג' : 'צו שכר לימוד'}</button>` : ''}
-     <button onclick="numenu(0);installApp()">📌 Taskbar</button>
-     <button class="nuout" onclick="logout()">🚪 Log out</button></div>
+     <button onclick="numenu(0);callSetup()">Phone</button>
+     <button onclick="numenu(0);pwForm()">Password</button>
+     <button onclick="numenu(0);importDialog()">Update from JLS</button>
+     ${both ? `<button onclick="numenu(0);chooseArea()">${AREA === 'tu' ? 'Go to Fundraising' : 'Go to Tuition'}</button>` : ''}
+     <button onclick="numenu(0);installApp()">Pin to Taskbar</button>
+     <button class="nuout" onclick="logout()">Log out</button></div>
    <button class="nucard" onclick="numenu()"><img src="logo.png" alt="">
-     <span class="nunm"><b>${esc(firstNames(me))}</b><small>${isAdmin() ? 'Admin' : esc(myEmail)}</small></span><span class="nuar">⌃</span></button>`;
+     <span class="nunm"><b>${esc(firstNames(me))}</b><small>${isAdmin() ? 'Admin' : esc(myEmail)}</small></span><span class="nuver">${esc(APPV())}</span><span class="nuar">⌃</span></button>`;
 }
 function numenu(on) { const m = $('#numenu'); if (!m) return; m.classList.toggle('on', on === undefined ? !m.classList.contains('on') : !!on); }
 document.addEventListener('mousedown', e => { if (!e.target.closest('#navuser')) numenu(0); });
@@ -398,7 +398,7 @@ async function forgotPw() {
   $('#lerr').innerHTML = r.error ? (/rate|limit|seconds/i.test(r.error.message) ? 'צופיל אימעילס אין א קורצער צייט. ווארט א שעה און פרובירט נאכאמאל.' : esc(r.error.message)) : '<span style="color:var(--green)">✓ מ\'האט אייך געשיקט אן אימעיל מיט א לינק צו מאכן א נייעם פאסווארט. עפנט דעם לינק אויף <b>דעם זעלבן קאמפיוטער</b>.</span>';
 }
 function vNewPw() {
-  loginShell(`<div class="box" style="text-align:right;background:#fff"><h2>🔑 נייער פאסווארט</h2>
+  loginShell(`<div class="box" style="text-align:right;background:#fff"><h2>נייער פאסווארט</h2>
    <label class="f" style="margin:10px 0">נייער פאסווארט<input id="np1" type="password" autocomplete="new-password"></label>
    <label class="f" style="margin:10px 0">נאכאמאל<input id="np2" type="password" autocomplete="new-password"></label>
    <div id="nerr" class="bal" style="min-height:20px;font-size:13px"></div>
@@ -437,7 +437,7 @@ function lastNoteHTML(code, br) {
 }
 function noteForm(code) {
   const a = IDX.by.get(+code), st = S.acct[code] || {};
-  modal(`<h2>📝 נאטיץ: ${esc(a.h || a.n)}</h2><p class="sub">${a.ph.slice(0, 3).map(p => callBtn(p[1], code) + ' ' + esc(p[0] + ' ' + p[1])).join(' · ')}</p>
+  modal(`<h2>נאטיץ: ${esc(a.h || a.n)}</h2><p class="sub">${a.ph.slice(0, 3).map(p => callBtn(p[1], code) + ' ' + esc(p[0] + ' ' + p[1])).join(' · ')}</p>
    <label class="f">וואס האט ער געענטפערט?<textarea id="nn" rows="3"></textarea></label>${micBar('nn', code)}
    <div class="grid2" style="margin-top:10px"><div class="f"><span>ווער קאלט אים ווייטער (מען קען קלייבן אפאר)</span>${whoPick('nw', acctWhos(st))}</div>
    <label class="f">רימיינד ווידער (אפציאנאל)${dateField('nd', '', { clear: true })}</label></div>
@@ -534,6 +534,7 @@ function importDialog() {
 
 // ---------- nav / render ----------
 function wire() {
+  gsInit();
   $('#nav').onclick = e => { const b = e.target.closest('button'); if (!b || !b.dataset.v) return; if (b.dataset.t) ui.colTab = b.dataset.t; if (b.dataset.v === 'calling' && view !== 'calling') ui.cm = null; view = b.dataset.v; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); render(); window.scrollTo(0, 0); };
   $('#btnImport').onclick = importDialog;
   $('#ov').onclick = e => { if (e.target.id === 'ov') closeM(); };
@@ -549,7 +550,8 @@ function setArea(a, keepView) {
   document.body.classList.toggle('area-tu', a === 'tu');
   // the version comes from <meta name="app-version"> (one place), so the label can never stay behind (was fixed at v1.95)
   const ver = (document.querySelector('meta[name=app-version]') || {}).content || '';
-  $('#logoTxt').innerHTML = a === 'tu' ? `שכר לימוד<small>Tuition · ${ver}</small>` : `YG Fund<small>פאנדרעיזינג סיסטעם · ${ver}</small>`;
+  $('#logoTxt').innerHTML = a === 'tu' ? `Tuition<small>שכר לימוד · ${ver}</small>` : `YG Fund<small>Fundraising · ${ver}</small>`;
+  $('#navName').innerHTML = `${a === 'tu' ? 'Tuition' : 'Fundraising'}<small>${ver}</small>`;
   $('#btnArea').style.display = canFund() && canView('tuition') ? '' : 'none';
   $('#btnArea').textContent = a === 'tu' ? '⇄ צו פאנדרעיזינג' : '⇄ צו שכר לימוד';
   setupUser();
@@ -572,11 +574,14 @@ function render() {
   if (AREA === 'fund' && TU_VIEWS.includes(view)) view = 'home';
   if (!canView(view)) view = AREA === 'tu' ? 'thome' : 'home';
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.v === view && (!x.dataset.a || x.dataset.a === AREA)));
+  document.body.classList.toggle('dashpg', view === 'home' || view === 'thome');   // the drawings behind the page: dashboard only
   if (!JD) { vWelcome(); return; }
   counts();
   ({ home: vHome, done: vDone, col: vCol, calling: vCalling, thome: vTuHome, tubill: vTuBill, tustmt: vTuStmt, tuition: vTuition, rcpt: vRcpt, jrep: vJrep, todo: vTodo, fund: vFund, exp: vExp, smsc: vSmsc, tzetl: vTzetl, shuls: vShuls, today: vToday, pledges: vPledges, accounts: vAccounts, reports: vReports, settings: vSettings }[view] || vHome)();
   applyPerms();
   colNav();
+  gsShow();
+  navIcons();
   initDateFields($('#main'));   // date boxes on a page (e.g. "רוף צוריק אום" in Calling mode), not only in windows
   notifyCheck();
 }
@@ -585,7 +590,7 @@ function render() {
 // The iframe is made once: polls re-render every 15 s and must not wipe what is being typed.
 function vTzetl() {
   if ($('#tzf') && $('#main').contains($('#tzf'))) return;
-  $('#main').innerHTML = `<div class="row"><h2>🖨️ פרנס פאוסטער</h2><div class="spacer"></div><a class="btn ghost" href="tzetl.html?${APPV()}" target="_blank" rel="noopener">↗ Open in new tab</a></div>
+  $('#main').innerHTML = `<div class="row"><h2>פרנס פאוסטער</h2><div class="spacer"></div><a class="btn ghost" href="tzetl.html?${APPV()}" target="_blank" rel="noopener">↗ Open in new tab</a></div>
     <iframe id="tzf" allow="local-fonts" src="tzetl.html?${APPV()}" title="פרנס פאוסטער" style="width:100%;height:calc(100vh - var(--hdr, 60px) - 110px);min-height:600px;border:1px solid #d6d4ce;border-radius:10px;background:#f2f1ee"></iframe>`;
 }
 const APPV = () => (document.querySelector('meta[name=app-version]') || {}).content || '';
@@ -635,7 +640,7 @@ function applyPerms() {
   if (!canView('shuls')) document.querySelectorAll('.hcol.t4').forEach(e => e.remove());
 }
 function impInfo() {
-  $('#impInfo').innerHTML = JD ? `JLS: ${engDT(JD.importedAt)}<br>${JD.accounts.length.toLocaleString()} אקאונטס · ${esc(JD.companyName || 'Company ' + JD.company)}` : '';
+  $('#impInfo').innerHTML = JD ? `JLS: ${engDT(JD.importedAt)}<br>${JD.accounts.length.toLocaleString()} accounts · ${esc(JD.companyName || 'Company ' + JD.company)}` : '';
 }
 function vWelcome() {
   $('#main').innerHTML = `<div class="welcome"><div class="logo3d big"><div class="in"><img src="logo.png" alt=""><i class="shine"></i></div></div><h1>ברוך הבא!</h1>
@@ -842,7 +847,7 @@ function filterAccounts() {
 function vAccounts() {
   const L = fltRows('acc', filterAccounts(), a => a.c);
   window._accL = L;
-  $('#main').innerHTML = `<div class="row"><div><h2>👥 אלע אקאונטס</h2><p class="sub">אלע ${JD.accounts.length.toLocaleString()} אקאונטס פון JLS. זוכט אויף ענגליש אדער לשון קודש, לויט טעלעפאן, אדרעס אדער נומער.</p></div><div class="spacer"></div><button class="btn ghost" onclick="csvAcc()">⬇ Excel</button></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>אלע אקאונטס</h2><p class="sub">אלע ${JD.accounts.length.toLocaleString()} אקאונטס פון JLS. זוכט אויף ענגליש אדער לשון קודש, לויט טעלעפאן, אדרעס אדער נומער.</p></div><div class="spacer"></div><button class="btn ghost" onclick="csvAcc()">⬇ Excel</button></div>
   <div class="row"><input id="q" placeholder="🔍 Search..." value="${esc(ui.accQ)}" style="flex:1;min-width:240px;font-size:16px">
   <div class="chips">${[['all', 'אלע'], ['yg', 'YG נדבנים'], ['bal', 'מיט באלאנס'], ['mine', 'מיינע'], ['once', '🚫 איינמאליגע'], ['active', 'אקטיוו']].map(([k, l]) => `<button class="chip ${ui.accF === k ? 'on' : ''}" onclick="ui.accF='${k}';ui.accN=100;vAccounts()">${l}</button>`).join('')}</div>
   ${allTags().length ? `<select class="mini" onchange="ui.accTag=this.value;ui.accN=100;vAccounts()"><option value="">🏷️ All flags</option>${allTags().map(t => `<option value="${esc(t)}" ${t === ui.accTag ? 'selected' : ''}>🏷️ ${esc(t)}</option>`).join('')}</select>` : ''}
@@ -1033,7 +1038,7 @@ function goalCampDefault() {
 }
 function goalForm(c) {
   const gy = goalHY(todayS()), g = goalOf(c) || { amt: '', hy: gy, auto: false, note: '', camp: goalCampDefault() }, hy = +g.hy || gy;
-  modal(`<h2>🎯 ציל – ${esc(acctName(c))}</h2><div class="grid2">
+  modal(`<h2>ציל – ${esc(acctName(c))}</h2><div class="grid2">
    <label class="f">ציל $<input id="gla" type="number" step="1" value="${esc(g.amt)}" placeholder="26000"></label>
    <label class="f">פאר וועלכן יאר<select id="gly">${[gy - 1, gy, gy + 1].map(y => `<option value="${y}" ${y === hy ? 'selected' : ''}>${HEB.gem(y)}</option>`).join('')}</select></label>
    <label class="f" style="grid-column:1/-1">🎯 קאמפעין – נאר באצאלונגען אויף דעם קאמפעין ווערן גערעכנט<select id="glc">${goalCampOpts(c, g.camp)}</select></label>
@@ -1066,7 +1071,7 @@ async function goalMail(c, subject, note) {
     const d = await goalCall({ action: 'preview', code: c, subject: subject || '', note: note != null ? note : undefined });
     busy(false);
     const g = goalOf(c) || {};
-    modal(`<h2>✉️ ציל אימעיל – ${esc(acctName(c))}</h2><div class="grid2">
+    modal(`<h2>ציל אימעיל – ${esc(acctName(c))}</h2><div class="grid2">
      <label class="f">צו<input id="gmt" type="email" style="direction:ltr" value="${esc(d.to || '')}"></label>
      <label class="f">CC<input id="gmc" style="direction:ltr" value="${esc(d.cc || '')}" placeholder="name@example.com, …"></label>
      <label class="f" style="grid-column:1/-1">Subject<input id="gms" value="${esc(d.subject)}"></label>
@@ -1219,7 +1224,7 @@ function vReports() {
   $('#main').innerHTML = `<div class="row"><div><h2>באריכטן – ${esc(JD.companyName)}</h2><p class="sub">באזירט אויף דער לעצטער JLS דאטא (${engD(calIso(new Date(JD.importedAt)))}). ריפאנדס זענען נישט גערעכנט.</p></div><div class="spacer"></div><button class="btn ghost" onclick="xlsReports()">⬇ Excel</button></div>
   <div class="row" style="margin:18px 0 8px"><h3 style="margin:0">לויט אידישע יארן (חשון ביז תשרי)</h3><div class="spacer"></div>
    <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${useExp ? 'checked' : ''} onchange="ui.repExp=this.checked;vReports()"> רעכן אויך וואס איז שוין אנגעשטעלט אויף די קומענדיגע חדשים (קרעדיט קארד / פלעדזשעס אין JLS)${expAll ? ' – <b class="num" style="color:var(--green)">' + money(expAll) + '</b>' : ''}</label></div>
-  ${useExp ? (JD.ccplans ? (() => { const F = ccFreqs(), n = JD.ccplans.length, odd = Object.keys(F).filter(k => (ccStep(k) || {}).guess); return `<p class="sub">💳 ${n} קרעדיט קארד פלאנען פון JLS (${Object.entries(F).map(([k, v]) => esc(k) + ': ' + v).join(' · ')}), גערעכנט ${CC_HORIZON} חדשים פאראויס.${odd.length ? ' ⚠️ נישט באקאנט ווי אפט (גערעכנט ווי יעדן חודש): ' + odd.map(esc).join(', ') : ''}</p>`; })() : '<p class="sub">💳 צו זען די קרעדיט קארדס: דריקט <b>"⟳ דערהיינטיג פון JLS"</b> איינמאל.</p>') : ''}
+  ${useExp ? (JD.ccplans ? (() => { const F = ccFreqs(), n = JD.ccplans.length, odd = Object.keys(F).filter(k => (ccStep(k) || {}).guess); return `<p class="sub">💳 ${n} קרעדיט קארד פלאנען פון JLS (${Object.entries(F).map(([k, v]) => esc(k) + ': ' + v).join(' · ')}), גערעכנט ${CC_HORIZON} חדשים פאראויס.${odd.length ? ' ⚠️ נישט באקאנט ווי אפט (גערעכנט ווי יעדן חודש): ' + odd.map(esc).join(', ') : ''}</p>`; })() : '<p class="sub">💳 צו זען די קרעדיט קארדס: דריקט <b>"⟳ Update from JLS"</b> איינמאל.</p>') : ''}
   ${shown.map(y => { const e = ex(y); return `<div class="yrcard"><div class="row" style="margin:0 0 8px"><b class="yr">${HEB.gem(y.y)}</b><small class="sub" style="margin:0">חשון ${HEB.gem(y.y).replace(/^תש/, '')} – תשרי ${HEB.gem(y.y + 1).replace(/^תש/, '')}</small><div class="bar" style="flex:1;height:12px;margin:0;display:flex"><i style="width:${y.t / max * 100}%"></i><i class="expbar" style="width:${e.t / max * 100}%"></i></div><b class="num">${money(y.t)}</b>${e.t ? `<b class="num" style="color:var(--green)">+${money(e.t)}</b>` : ''}<span class="sub" style="margin:0">${y.n.toLocaleString()} נדבות</span></div>
    <div class="mgrid" style="--n:${repMonths(y.y).length + 1}">${repMonths(y.y).map(m => { const v = y.m[m], w = e.m[m]; const cur = now && now.y === y.y && now.m === m; const c = yoy(HY, y, m), vs = c ? c.html : ''; return `<div class="mbox${v || w ? ' click' : ' empty0'}${!v && w ? ' exp' : ''}${cur ? ' cur' : ''}${c && c.cls ? ' ' + c.cls : ''}"${v || w ? ` onclick="monthDonors(${y.y},'${m}')" title="ווייז די נדבנים${c ? ' · ' + HEB.MONTHS[m] + ' ' + repYName(y.y - 1, m) + (cur ? ' ביז היינטיגן טאג' : '') + ': ' + money(c.b) : ''}"` : ''}><span>${HEB.MONTHS[m]}${m === 'Tishri' ? ' ' + HEB.gem(y.y + 1).replace(/^תש/, '') : ''}</span><b>${v ? money(v.t) : w ? money(w.t) : '—'}</b><small>${v ? v.n + ' נדבות' : w ? w.n + ' אנגעשטעלט' : ''}</small>${v && w ? `<small class="expl">+${money(w.t)} אנגעשטעלט</small>` : ''}${vs}</div>`; }).join('')}
     ${(() => { const c = yoy(HY, y, ''), isC = now && now.y === y.y; return `<div class="mbox tot click${c && c.cls ? ' ' + c.cls : ''}" onclick="monthDonors(${y.y},'')" title="ווייז די נדבנים פון גאנצן יאר${c ? ' · ' + HEB.gem(y.y - 1) + (isC ? ' ביז היינטיגן טאג' : '') + ': ' + money(c.b) : ''}"><span>ס"ה ${HEB.gem(y.y)}</span><b>${money(y.t)}</b><small>${y.n} נדבות</small>${e.t ? `<small class="expl">+${money(e.t)} אנגעשטעלט</small>` : ''}${c ? c.html : ''}</div>`; })()}</div></div>`; }).join('') || '<div class="empty">קיין באצאלונגען</div>'}
@@ -1240,7 +1245,7 @@ function monthDonors(hy, m) {
   const L = [...by.values()].sort((a, b) => b.t - a.t), tot = P.reduce((s, p) => s + p[3], 0);
   const title = m ? HEB.MONTHS[m] + ' ' + repYName(hy, m) : 'גאנץ יאר ' + HEB.gem(hy) + ' (חשון–תשרי)';
   const E = ui.repExp !== false ? expPledges(hy, m) : [], etot = E.reduce((s, c) => s + c[5], 0);
-  modal(`<div class="row"><div><h2 style="margin:0">📅 ${title}</h2><p class="sub" style="margin:2px 0 0">${L.length} נדבנים · ${P.length} נדבות · <b>${money(tot)}</b>${E.length ? ` · <b style="color:var(--green)">+${money(etot)} אנגעשטעלט</b>` : ''}</p></div><div class="spacer"></div>
+  modal(`<div class="row"><div><h2 style="margin:0">${title}</h2><p class="sub" style="margin:2px 0 0">${L.length} נדבנים · ${P.length} נדבות · <b>${money(tot)}</b>${E.length ? ` · <b style="color:var(--green)">+${money(etot)} אנגעשטעלט</b>` : ''}</p></div><div class="spacer"></div>
    <button class="btn ghost sm" onclick="xlsMonth(${hy},'${m}')">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">✕</button></div>
    <div class="scroll" style="max-height:65vh;margin-top:10px"><table><thead><tr><th>#</th><th>נאמען</th><th>טעלעפאן</th><th>נדבות</th><th>סך הכל</th></tr></thead><tbody>
    ${L.map(d => { const a = IDX.by.get(d.c) || { n: '#' + d.c, h: '', ph: [] }; return `<tr><td class="num" style="color:var(--muted)">${d.c}</td><td><a class="name" onclick="closeM();openAcct(${d.c})">${esc(a.h || a.n)}</a><div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(d.c)}</td>
@@ -1331,7 +1336,7 @@ function permForm(tr) {
   const tu = !cur || cur.includes('tuition'), fu = !cur || cur.some(v => v !== 'tuition');
   const area = tu && fu ? 'both' : tu ? 'tu' : 'fund';
   const radio = (v, l) => `<label style="display:flex;gap:8px;align-items:center;font-size:15px;margin:4px 0"><input type="radio" name="parea" value="${v}" ${area === v ? 'checked' : ''} onchange="permAreaCh()"> ${l}</label>`;
-  modal(`<div dir="ltr" style="text-align:left"><h2>🔒 Access for ${esc(name)}</h2>
+  modal(`<div dir="ltr" style="text-align:left"><h2>Access for ${esc(name)}</h2>
    ${tr.querySelector('.ua').checked ? '<p class="sub"><b>This user is an admin</b> – admins always see everything; the choice below only matters if admin is turned off.</p>' : ''}
    <h3 style="margin:10px 0 4px">Which part of the program?</h3>
    ${radio('both', '🎓 + 💵 Both – tuition and fundraising')}${radio('tu', '🎓 Tuition (שכר לימוד) only')}${radio('fund', '💵 Fundraising only')}
@@ -1409,7 +1414,7 @@ async function jlsSchema(file) {
     const hot = t => /cc|credit|card|recur|sched|auto|charge|plan|install/i.test(t.name + ' ' + t.cols.join(' '));
     const txt = L.map(t => (hot(t) ? '* ' : '') + t.name + ' (' + t.rows + '): ' + t.cols.join(', ')).join('\n');
     window._schemaTxt = txt;
-    modal(`<div class="row"><h2 style="margin:0">🔍 JLS טאבעלעס (${L.length})</h2><div class="spacer"></div><button class="btn sm" onclick="navigator.clipboard.writeText(window._schemaTxt).then(()=>toast('✓ Copied'))">📋 Copy all</button><button class="btn ghost sm" onclick="closeM()">✕</button></div>
+    modal(`<div class="row"><h2 style="margin:0">JLS טאבעלעס (${L.length})</h2><div class="spacer"></div><button class="btn sm" onclick="navigator.clipboard.writeText(window._schemaTxt).then(()=>toast('✓ Copied'))">📋 Copy all</button><button class="btn ghost sm" onclick="closeM()">✕</button></div>
      <p class="sub">נאר נעמען פון טאבעלעס און קאלומס, און וויפיל שורות. ★ = מעגליך שייך צו קרעדיט קארדס / פלאנען.</p>
      <div class="scroll" style="max-height:65vh"><table><thead><tr><th>טאבעלע</th><th>שורות</th><th>קאלומס</th></tr></thead><tbody>${L.map(t => `<tr style="${hot(t) ? 'background:#fff8e6' : ''}"><td class="ltr"><b>${hot(t) ? '★ ' : ''}${esc(t.name)}</b></td><td class="num">${t.rows}</td><td class="ltr" style="font-size:12px;white-space:normal">${esc(t.cols.join(', '))}</td></tr>`).join('')}</tbody></table></div>`);
   } catch (e) { busy(false); toast('⚠️ ' + errMsg(e)); }
@@ -1466,6 +1471,6 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); _instE
 window.addEventListener('appinstalled', () => { const b = $('#btnInstall'); if (b) b.style.display = 'none'; toast('✓ אינסטאלירט – איר קענט עס יעצט "Pin to taskbar"'); });
 function installApp() {
   if (_instEv) { _instEv.prompt(); _instEv = null; return; }
-  modal(`<h2>📌 צום Taskbar</h2><ol style="line-height:1.9"><li>אין Chrome אדער Edge, דריקט אויבן רעכטס אויף <b>⋮</b> (אדער <b>…</b>).</li><li>קלייבט <b>Cast, save and share › Install page as app</b> (Chrome) אדער <b>Apps › Install this site as an app</b> (Edge).</li><li>דריקט <b>Install</b>.</li><li>דערנאך: רעכטע מויז אויפן אייקאן אונטן אין Taskbar › <b>Pin to taskbar</b>.</li></ol><div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeM()">OK</button></div>`, 'narrow');
+  modal(`<h2>צום Taskbar</h2><ol style="line-height:1.9"><li>אין Chrome אדער Edge, דריקט אויבן רעכטס אויף <b>⋮</b> (אדער <b>…</b>).</li><li>קלייבט <b>Cast, save and share › Install page as app</b> (Chrome) אדער <b>Apps › Install this site as an app</b> (Edge).</li><li>דריקט <b>Install</b>.</li><li>דערנאך: רעכטע מויז אויפן אייקאן אונטן אין Taskbar › <b>Pin to taskbar</b>.</li></ol><div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeM()">OK</button></div>`, 'narrow');
 }
 boot();

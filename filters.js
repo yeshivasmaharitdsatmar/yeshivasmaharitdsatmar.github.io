@@ -87,7 +87,7 @@ function fltForm(k) {
   // only open pledges / donors due). Say so, and offer to search ALL JLS accounts ('👥 אלע אקאונטס' = tab 'every').
   const cmList = /^cm-/.test(k) && k !== 'cm-every' && k !== 'cm-sel' && !/^cm-jr:/.test(k) && !tu ? k.slice(3) : '';
   const wide = f.udf || f.notCamp || f.gaveCamp;
-  modal(`<h2>🔎 Filter</h2><p class="sub">אלעס וואס איר פילט אויס מוז שטימען. ליידיג = נישט קיין חילוק.</p>
+  modal(`<h2>Filter</h2><p class="sub">אלעס וואס איר פילט אויס מוז שטימען. ליידיג = נישט קיין חילוק.</p>
    ${cmList ? `<div class="fltwhere">⚠️ דער פילטער זוכט נאר אין דער ליסטע <b>${esc(colSrcName(cmList) || cmList)}</b> – נישט אין אלע JLS אקאונטס.
     <label><input type="checkbox" id="fall" ${wide ? 'checked' : ''}> 🌐 Search ALL JLS accounts (👥 אלע אקאונטס)</label></div>` : ''}
    <div class="grid2">

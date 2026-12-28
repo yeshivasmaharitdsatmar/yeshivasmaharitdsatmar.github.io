@@ -119,7 +119,7 @@ function vTuition() {
   R.sort(srt === 'abc' ? (a, b) => ((IDX.by.get(a.code) || {}).lh || '').localeCompare((IDX.by.get(b.code) || {}).lh || '', 'he') : srt === 'bal' ? (a, b) => b.bal - a.bal : (a, b) => b.due - a.due || b.bal - a.bal);
   window._ln = lastNotes(); window._tuR = R;
   const chip = (k, v, t) => `<button class="chip ${ui[k] === v ? 'on' : ''}" onclick="ui.${k}='${v}';ui.tuN=100;vTuition()">${t}</button>`;
-    $('#main').innerHTML = `<div class="row"><div><h2>👨‍👦 עלטערן</h2><p class="sub">JLS קאמפעני ${TU.co}${TU.name ? ' – ' + esc(TU.name) : ''} · דערהיינטיגט ${fmtD((TU.importedAt || '').slice(0, 10))}</p></div><div class="spacer"></div>
+    $('#main').innerHTML = `<div class="row"><div><h2>עלטערן</h2><p class="sub">JLS קאמפעני ${TU.co}${TU.name ? ' – ' + esc(TU.name) : ''} · דערהיינטיגט ${fmtD((TU.importedAt || '').slice(0, 10))}</p></div><div class="spacer"></div>
      <button class="btn ghost" onclick="tuXls()">⬇ Excel</button></div>
    <div class="row" style="margin:10px 0;flex-wrap:wrap;gap:6px">
     <input id="tuq" placeholder="🔍 Search: name, student, phone, #code" value="${esc(ui.tuQ || '')}" style="max-width:260px" oninput="ui.tuQ=this.value;clearTimeout(window._tuT);window._tuT=setTimeout(()=>{vTuition();const e=$('#tuq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},300)">
@@ -237,7 +237,7 @@ function tuFamily(code) {
     tasks: `<div class="row"><button class="btn gold sm" onclick="taskForm(null,${code})">+ New task</button></div>${tasks.map(([id, x]) => `<div class="ph"><span>${x.done ? '✅' : '⬜'} ${esc(x.title)} <small class="heb">${fmtD(x.due)} · ${esc(taskWhos(x).join(', '))}</small></span><button class="btn ghost sm" onclick="taskForm('${id}')">Edit</button></div>`).join('') || '<div class="sub">קיין ארבעטן</div>'}`
   };
   const ph0 = (a.ph || [])[0];
-  modal(`<div class="achead"><div class="acname"><h2>🎓 ${esc(a.h || a.n)}${a.sf ? ` <small>${esc(a.sf)}</small>` : ''}</h2><div class="aceng">${esc(a.h ? a.n : '')}</div>
+  modal(`<div class="achead"><div class="acname"><h2>${esc(a.h || a.n)}${a.sf ? ` <small>${esc(a.sf)}</small>` : ''}</h2><div class="aceng">${esc(a.h ? a.n : '')}</div>
     <div class="acquick">${ph0 ? `<span>📞 <span class="phn">${esc(ph0[1])}</span> ${callBtn(ph0[1], code)}</span>` : ''}${a.a ? `<span>📍 ${mapA(a.a)}</span>` : ''}${tuStChip(f, false)}</div>${crmPills(code) ? `<div class="acflags">${crmPills(code)}</div>` : ''}</div>
    <div class="acbtns"><span class="accode">#${code}</span><button class="btn gold sm" onclick="crmForm(${code})">⏰ Remind me</button><button class="btn ghost sm" onclick="tuStOpen([${code}],false)">📄 Statement</button><button class="btn ghost sm" onclick="tuMailForm(${code})">✉️ Email</button><button class="btn ghost sm" onclick="tuFamXls(${code})">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">✕</button></div></div>
   <div class="stats acstats">
@@ -273,8 +273,8 @@ function tuReady(v) {
     return false;
   }
   if (TU.missing || (!TU.charges.length && !TU.payments.length)) {
-    $('#main').innerHTML = `<h2>🎓 שכר לימוד</h2><div class="banner">ℹ️ <div>עס איז נאך נישט דא קיין שכר לימוד דאטא (JLS קאמפעני ${SET().tuitionCompany === 0 ? 0 : (+SET().tuitionCompany || 15)}).<br>
-      דריקט אויף <b>"דערהיינטיג פון JLS"</b> אויבן און שלעפט אריין די Tuition.mdb פייל – דאן קומט אריין שכר לימוד אויטאמאטיש.</div></div>`;
+    $('#main').innerHTML = `<h2>שכר לימוד</h2><div class="banner">ℹ️ <div>עס איז נאך נישט דא קיין שכר לימוד דאטא (JLS קאמפעני ${SET().tuitionCompany === 0 ? 0 : (+SET().tuitionCompany || 15)}).<br>
+      דריקט אויף <b>"Update from JLS"</b> אויבן און שלעפט אריין די Tuition.mdb פייל – דאן קומט אריין שכר לימוד אויטאמאטיש.</div></div>`;
     return false;
   }
   return true;
@@ -283,7 +283,7 @@ function tuReady(v) {
 // ---------- 🏠 tuition dashboard ----------
 function vTuHome() {
   if (!tuReady('thome')) return;
-  homeHero(tuYears().map(y => ({ y: y.y, t: y.p })), 'שכר לימוד אריינגעקומען');
+  homeHero(tuYears().map(y => ({ y: y.y, t: y.p })), 'שכר לימוד אריינגעקומען זינט חשון', tuSY(todayS()));
   cpHome();
 }
 
@@ -354,7 +354,7 @@ function tuYears() {
 function vTuBill() {
   if (!tuReady('tubill')) return;
   const Y = tuYears(), now = HEB.parts(todayS()), nowY = tuSY(todayS()), max = Math.max(...Y.map(y => y.b), 1), shown = Y.slice(0, ui.tuBN || 4);
-  $('#main').innerHTML = `<div class="row"><div><h2>🧾 Billing – שכר לימוד</h2><p class="sub">יעדעס יאר גייט פון <b>חשון ביז תשרי</b>; יעדן חודש ווערט א ביל. אין יעדן קעסטל: וויפיל מ'האט געבילט, וויפיל איז אריינגעקומען, און וויפיל איז נאך אפן. דריקט אויף א חודש צו זען די פאמיליעס.</p></div><div class="spacer"></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>Billing – שכר לימוד</h2><p class="sub">יעדעס יאר גייט פון <b>חשון ביז תשרי</b>; יעדן חודש ווערט א ביל. אין יעדן קעסטל: וויפיל מ'האט געבילט, וויפיל איז אריינגעקומען, און וויפיל איז נאך אפן. דריקט אויף א חודש צו זען די פאמיליעס.</p></div><div class="spacer"></div>
      <button class="btn ghost" onclick="tuPerForm()">⬇ Excel by Period</button> <button class="btn ghost" onclick="tuBillXls()">⬇ Excel</button></div>
    ${shown.map(y => `<div class="yrcard"><div class="row" style="margin:0 0 8px"><b class="yr">${HEB.gem(y.y)}</b><div class="bar" style="flex:1;height:12px;margin:0"><i style="width:${y.b / max * 100}%"></i></div>
      <span class="dim" style="font-size:13px">${y.n.size} פאמיליעס · ${TU.contracts.filter(c => tuHY(c[2]) === y.y).length} קאנטראקטן</span></div>
@@ -374,7 +374,7 @@ function tuMonthRows(hy, m) {
 function tuMonth(hy, m) {
   const R = tuMonthRows(hy, m), T = R.reduce((t, r) => ({ b: t.b + r.b, o: t.o + r.o, p: t.p + r.p }), { b: 0, o: 0, p: 0 }), ttl = m ? HEB.MONTHS[m] + ' ' + HEB.gem(m === 'Tishri' ? hy + 1 : hy) : 'גאנץ יאר ' + HEB.gem(hy) + ' (חשון–תשרי)';
   window._tuM = { hy, m, R };
-  modal(`<div class="row"><h2 style="margin:0">🧾 ${esc(ttl)}</h2><div class="spacer"></div><button class="btn ghost sm" onclick="tuMonthXls()">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">Back</button></div>
+  modal(`<div class="row"><h2 style="margin:0">${esc(ttl)}</h2><div class="spacer"></div><button class="btn ghost sm" onclick="tuMonthXls()">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">Back</button></div>
    <p class="sub">${R.length} פאמיליעס · געבילט ${money(T.b)} · אריינגעקומען ${money(T.p)} · נאך אפן <b class="bal">${money(T.o)}</b></p>
    <div class="scroll" style="max-height:65vh"><table><thead><tr><th>פאמיליע</th><th class="num">בילס</th><th class="num">געבילט</th><th class="num" title="געלט וואס JLS האט אפלייעט אויף די בילס, אפילו ווען עס איז באצאלט געווארן שפעטער">אפלייעט אויף די בילס</th><th class="num">נאך אפן</th><th class="num" title="באצאלונגען וואס זענען אריינגעקומען אין דעם חודש">אריינגעקומען אין דעם חודש</th></tr></thead><tbody>
    ${R.map(r => `<tr><td><a class="name" onclick="tuFamily(${r.code})">${tuFamName(r.code)}</a> <small class="dim acode">#${r.code}</small></td><td class="num">${r.n}</td><td class="num">${money(r.b)}</td><td class="num">${money(r.pd)}</td><td class="num ${r.o > 0.5 ? 'bal' : ''}">${money(r.o)}</td><td class="num">${money(r.p)}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">—</td></tr>'}</tbody></table></div>`);
@@ -397,7 +397,7 @@ function tuPeriods() {
 }
 function tuPerForm() {
   const P = tuPeriods(), yr = String(new Date().getFullYear() + 1);
-  modal(`<div class="row"><h2 style="margin:0">⬇ Excel by Period</h2><div class="spacer"></div><button class="btn ghost sm" onclick="closeM()">Back</button></div>
+  modal(`<div class="row"><h2 style="margin:0">Excel by Period</h2><div class="spacer"></div><button class="btn ghost sm" onclick="closeM()">Back</button></div>
    <p class="sub">קלויבט אויס די Periods. די עקסעל האט יעדן טאטע וואס איז געבילט געווארן אין איינס פון זיי (איינמאל), אידיש און ענגליש, מיט די טעלעפאן נאמבערס.</p>
    <div class="scroll" style="max-height:55vh">${P.map(x => `<label style="display:block;padding:4px 0"><input type="checkbox" class="tuper" value="${esc(x.p)}"${/^(YG|RG)/i.test(x.p) && x.p.endsWith(yr) ? ' checked' : ''}> <b dir="ltr">${esc(x.p)}</b> <small class="dim">${x.n} פאמיליעס</small></label>`).join('') || '<div class="empty">—</div>'}</div>
    <div class="row"><div class="spacer"></div><button class="btn" onclick="tuPerXls()">⬇ Excel</button></div>`);
@@ -465,7 +465,7 @@ function vTuStmt() {
   if (!tuReady('tustmt')) return;
   const M = tuStMonth(), R = tuStRows(); window._tuStR = R;
   const sel = R.filter(tuStIsSel), withMail = sel.filter(r => emailOf(r.c));
-  $('#main').innerHTML = `<div class="row"><div><h2>📄 סטעיטמענטס – שכר לימוד</h2><p class="sub">איין בלאט פער פאמיליע פאר איין חודש, ווי דער JLS סטעיטמענט: חוב ישן, די בילס און באצאלונגען פון חודש, נשאר חוב, חוב פער תלמיד.</p></div><div class="spacer"></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>סטעיטמענטס – שכר לימוד</h2><p class="sub">איין בלאט פער פאמיליע פאר איין חודש, ווי דער JLS סטעיטמענט: חוב ישן, די בילס און באצאלונגען פון חודש, נשאר חוב, חוב פער תלמיד.</p></div><div class="spacer"></div>
      <button class="btn ghost" onclick="tuStSettings()">⚙️ Text</button></div>
    <div class="row" style="flex-wrap:wrap;gap:8px;margin:10px 0">
     <select onchange="ui.tuSt.ym=this.value;ui.tuSt.sel={};vTuStmt()">${tuStMonthOpts().map(([k, t]) => `<option value="${k}" ${k === ui.tuSt.ym ? 'selected' : ''}>חודש ${esc(t)}</option>`).join('')}</select>
@@ -543,7 +543,7 @@ function tuStOpen(codes, autoPrint) {
 function tuStPrint() {
   const sel = tuStRows().filter(tuStIsSel); if (!sel.length || !tuStOpen(sel.map(r => r.c), true)) return;
   window._tuStMark = sel;
-  modal(`<h2>🖨️ ${sel.length} סטעיטמענטס</h2><p>זיי האבן זיך געעפנט אין א נייעם פענצטער. ווען עס האט גוט געדרוקט, דריקט דא כדי זיי זאלן אנגעמערקט ווערן אלס געשיקט.</p>
+  modal(`<h2>${sel.length} סטעיטמענטס</h2><p>זיי האבן זיך געעפנט אין א נייעם פענצטער. ווען עס האט גוט געדרוקט, דריקט דא כדי זיי זאלן אנגעמערקט ווערן אלס געשיקט.</p>
    <p class="sub">💡 Margins = <b>None</b>, Scale = <b>100%</b>.</p>
    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeM()">Not yet</button><button class="btn" onclick="tuStMark()">✓ Printed – mark</button></div>`, 'narrow');
 }
@@ -565,7 +565,7 @@ function tuStXls() {
 }
 function tuStSettings() {
   const s = SET();
-  modal(`<div dir="ltr" style="text-align:left"><h2>⚙️ Tuition statement text</h2>
+  modal(`<div dir="ltr" style="text-align:left"><h2>Tuition statement text</h2>
    <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:10px"><input type="checkbox" id="tlh" ${stLH() ? 'checked' : ''}> Print on the letterhead (also fundraising statements)</label>
    <label class="f">After the Hebrew name, when JLS has none<input id="tst" dir="rtl" value="${esc(s.tuSuffix != null ? s.tuSuffix : 'נ"י')}"></label>
    <label class="f" style="margin-top:10px">Box text (contact for questions)<textarea id="tsx" dir="rtl" rows="4">${esc(s.tuStText || TU_ST_DEF)}</textarea></label>
@@ -582,7 +582,7 @@ const TU_MAIL_BODY = 'לכבוד {name},\n\nבייגעלייגט איז דער �
 const tuFill = (t, r) => t.split('{name}').join(r.a.h || r.a.n).split('{amount}').join(money(r.bal)).split('{month}').join(r.M ? r.M.name : '');
 function tuMailForm(code) {
   const r = tuStRow(code); if (!r) return; const s = SET(), to = emailOf(code);
-  modal(`<h2>✉️ שכר לימוד צו ${esc(r.a.h || r.a.n)}</h2>
+  modal(`<h2>שכר לימוד צו ${esc(r.a.h || r.a.n)}</h2>
    <div class="grid2"><label class="f" style="grid-column:1/-1">צו<input id="tmt" type="email" style="direction:ltr" value="${esc(to)}" placeholder="name@example.com"></label>
    <label class="f" style="grid-column:1/-1">CC (אפציאנאל)<input id="tmc" style="direction:ltr"></label>
    <label class="f" style="grid-column:1/-1">סאבדזשעקט<input id="tms2" dir="auto" value="${esc(tuFill(s.tuMailSubject || TU_MAIL_SUBJ, r))}"></label>

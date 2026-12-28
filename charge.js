@@ -16,7 +16,7 @@ function chgForm(code, amt, camp) {
   if (!SET().solaIfKey) return chgSetup(code);
   const sc = chgCard(code), nm = (a.n || '').trim(), zip = ((a.a || '').match(/\b(\d{5})(?:-\d{4})?\s*$/) || [])[1] || '';
   const street = (a.a || '').split(',')[0] || '';
-  modal(`<h2>💳 Charge a card – ${esc(a.h || a.n)} <small class="dim">#${code}</small></h2>
+  modal(`<h2>Charge a card – ${esc(a.h || a.n)} <small class="dim">#${code}</small></h2>
    <div class="grid2">
     <label class="f">💵 סכום ($)<input id="cgamt" type="number" min="1" step="0.01" inputmode="decimal" value="${amt ? esc(String(amt)) : ''}" style="direction:ltr;font-size:18px;font-weight:700"></label>
     <label class="f">🎯 קאמפעין<select id="cgcamp">${goalCampOpts(code, camp || goalCampDefault()).replace('כל קאמפעינס (לויט יאר)', '—')}</select></label>
@@ -103,9 +103,9 @@ async function chgSaveOnly(code) {
 }
 // ⚙️ admin: iFields key + who gets the "enter in JLS" to-do
 function chgSetup(code) {
-  if (!isAdmin()) return modal(`<h2>💳 Charge</h2><div class="empty">דער אדמין דארף ערשט אריינלייגן דעם Sola iFields key (⚙️).</div><div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeM()">Close</button></div>`);
+  if (!isAdmin()) return modal(`<h2>Charge</h2><div class="empty">דער אדמין דארף ערשט אריינלייגן דעם Sola iFields key (⚙️).</div><div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeM()">Close</button></div>`);
   const s = SET();
-  modal(`<h2>⚙️ Sola – Charge settings</h2>
+  modal(`<h2>Sola – Charge settings</h2>
    <label class="f">🔑 iFields key <small class="dim">(Sola portal › Settings › Gateway Settings › Keys – דער "iFields" key, נישט דער API key)</small><input id="cgik" style="direction:ltr" value="${esc(s.solaIfKey || '')}" placeholder="ifields_..."></label>
    <div class="f" style="margin-top:10px"><span>🗂️ ווער באקומט די אפיס ארבעט "ענטער אין JLS" (ליידיג = דער אדמין)</span>${whoPick('cgwho', s.chgWho || [])}</div>
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="${code ? `chgForm(${code})` : 'closeM()'}">Back</button> <button class="btn" onclick="chgSetSave(${code || 0})">Save</button></div>`);

@@ -66,10 +66,10 @@ function cpDraw() {
   if (_cpOpen && $('#cplist') && $('#ov').classList.contains('on')) cpShow(_cpOpen);
 }
 function cpShow(k) {
-  if (!cpHas(k)) return toast('לייגט אריין א פרישע JLS פייל ("דערהיינטיג פון JLS")');
+  if (!cpHas(k)) return toast('לייגט אריין א פרישע JLS פייל ("Update from JLS")');
   _cpOpen = k;
-  const [lab, ic, kinds] = CP_BOX[k], L = cpList().filter(o => kinds.includes(o.kind)), main = L.filter(o => o.kind === k), soon = L.filter(o => o.kind !== k);
-  modal(`<h2>${ic} ${lab} (${main.length})</h2><div id="cplist" class="cplist">${main.map(cpRow).join('') || '<div class="empty">✅ גארנישט</div>'}
+  const [lab, , kinds] = CP_BOX[k], L = cpList().filter(o => kinds.includes(o.kind)), main = L.filter(o => o.kind === k), soon = L.filter(o => o.kind !== k);
+  modal(`<h2>${lab} (${main.length})</h2><div id="cplist" class="cplist">${main.map(cpRow).join('') || '<div class="empty">✅ גארנישט</div>'}
     ${soon.length ? `<h3 style="margin:16px 0 4px">📅 עקספייערט דעם חודש (${soon.length})</h3>${soon.map(cpRow).join('')}` : ''}</div>
    <div class="row" style="justify-content:flex-end;margin-top:12px"><small class="dim">JLS: ${engDT(JD.importedAt)}</small> <button class="btn" onclick="closeM()">Close</button></div>`);
 }
@@ -77,6 +77,5 @@ async function cpDone(id) { await emit('cprob', id, { ok: true, by: me, at: new 
 // called by vHome / vTuHome after the hero is drawn
 function cpHome() {
   if (!(AREA === 'tu' ? canView('tuition') : canFund()) || !$('#main')) return;
-  $('#main').insertAdjacentHTML('afterbegin', '<div id="cprob" class="cptiles"></div>');
-  cpDraw();
+  cpDraw();   // #cprob is part of the dashboard (dash.js)
 }

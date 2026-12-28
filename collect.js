@@ -100,6 +100,8 @@ function colReady() {
 }
 
 // ---------- sidebar while in the collection ----------
+// the sidebar is in English (v2.71, owner); the lists themselves keep their Yiddish names
+const COL_EN = (k, l) => ({ today: 'Call Today', pl: 'Pledges', cb: 'Postponed', hold: 'On Hold', all: colArea() === 'fund' ? 'Yeshiva Donors' : 'All Parents', every: 'All Accounts', ign: 'Ignored', con: 'Contacted Today' })[k] || l;
 function colNav() {
   const nav = $('#nav'); let box = $('#colnav');
   if (!box) { box = document.createElement('div'); box.id = 'colnav'; nav.appendChild(box); }
@@ -107,19 +109,19 @@ function colNav() {
   const inFund = AREA === 'fund' && (view === 'fund' || view === 'exp');   // fundraising accounts: own sub-menu too (owner, v1.91)
   nav.classList.toggle('incol', inCol || inFund);
   if (inFund) {
-    box.innerHTML = `<button data-v="home" class="colback">← פאנדרעיזינג</button>
-     <div class="navsec">💵 פאנדרעיזינג חשבונות</div>
-     <button data-v="fund" class="${view === 'fund' ? 'on' : ''}">💵 פאנדרעיזינג געהאלט</button>
-     <button data-v="exp" class="${view === 'exp' ? 'on' : ''}">🍽️ דינער עקספענסעס</button>`;
+    box.innerHTML = `<button data-v="home" class="colback">← Main menu</button>
+     <div class="navsec">Fundraising Accounts</div>
+     <button data-v="fund" class="${view === 'fund' ? 'on' : ''}">Fundraiser Pay</button>
+     <button data-v="exp" class="${view === 'exp' ? 'on' : ''}">Dinner Expenses</button>`;
     return;
   }
   if (!inCol) { box.innerHTML = ''; return; }
   let n = {}; try { const L = colLists(); colTabs().forEach(([k]) => { n[k] = k === 'con' ? conToday().length : k === 'every' ? JD.accounts.filter(a => !a.x).length.toLocaleString() : k === 'today' || k === 'cb' || k === 'ask' ? L[k].filter(r => !r.done).length : L[k].length; }); } catch (e) { }
   const tab = ui.colTab || 'today';
-  box.innerHTML = `<button data-v="${colArea() === 'tu' ? 'thome' : 'home'}" class="colback">← ${colArea() === 'tu' ? 'שכר לימוד' : 'פאנדרעיזינג'}</button>
-   <div class="navsec">${esc(colTitle())}</div>
-   ${colTabs().map(([k, l]) => `<button data-v="col" data-t="${k}" class="${view === 'col' && tab === k ? 'on' : ''}">${l} <span class="cnt ${k === 'cb' ? 'orange' : k === 'hold' ? 'purple' : k === 'con' ? 'green' : 'blue'}">${n[k] != null ? n[k] : ''}</span></button>`).join('')}
-   <button data-v="calling" class="${view === 'calling' ? 'on' : ''}" style="margin-top:10px">▶ Calling mode</button>`;
+  box.innerHTML = `<button data-v="${colArea() === 'tu' ? 'thome' : 'home'}" class="colback">← Main menu</button>
+   <div class="navsec">${colArea() === 'tu' ? 'Tuition Collections' : 'Collections'}</div>
+   ${colTabs().map(([k, l]) => `<button data-v="col" data-t="${k}" class="${view === 'col' && tab === k ? 'on' : ''}">${COL_EN(k, l)} <span class="cnt ${k === 'cb' ? 'orange' : k === 'hold' ? 'purple' : k === 'con' ? 'green' : 'blue'}">${n[k] != null ? n[k] : ''}</span></button>`).join('')}
+   <button data-v="calling" class="${view === 'calling' ? 'on' : ''}" style="margin-top:10px">Calling Mode</button>`;
 }
 
 // Accounts whose pledge is already being paid off (owner, v1.25): an active credit-card plan (JD.ccplans: no end date
@@ -187,7 +189,7 @@ function vCol() {
   const T = narrowed ? { all: L.all.filter(keep), today: L.today.filter(keep), cb: L.cb.filter(keep), hold: L.hold.filter(keep) } : L;
   const out = T.all.reduce((s, r) => s + (r.amt > 0 ? r.amt : 0), 0), done = T.today.filter(r => r.done).length;
   ui.colN = ui.colN || 150;
-  $('#main').innerHTML = `<div class="row"><div><h2>📞 ${esc(colTitle())}</h2><p class="sub">${esc((colTabs().find(x => x[0] === tab) || [])[1] || '')} · ${R.length.toLocaleString()} אקאונטס</p></div><div class="spacer"></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>${esc(colTitle())}</h2><p class="sub">${esc((colTabs().find(x => x[0] === tab) || [])[1] || '')} · ${R.length.toLocaleString()} אקאונטס</p></div><div class="spacer"></div>
      ${tab !== 'all' && tab !== 'con' ? `<button class="btn gold" onclick="colStart('${tab}')">▶ Calling mode</button>` : ''}${colArea() === 'fund' ? `<span class="dim" style="font-size:13px">אדער:</span><select class="mini" onchange="if(this.value)colStart(this.value)"><option value="">▶ Calling mode פון א רופארט…</option>${colSources().filter(([k]) => k.startsWith('jr:')).map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join('')}</select>` : ''}</div>
    <div class="tiles">
     ${colArea() === 'tu' ? `<div class="tile t7"><i>💰</i><h3>שולדיג יעצט</h3><b class="bal">${money(out)}</b><span>${T.all.filter(r => r.amt > 0.5).length} אקאונטס${narrowed ? ' · 🔎' : ''}</span></div>` : ''}
@@ -514,7 +516,7 @@ function bulkCb(k, days, date) {
   return bulkEmit(C.map(c => ({ k: 'col', eid: colKey(c), p: { cb: d } })), C.length + ' – ' + cbWord() + ' ' + fmtD(d));
 }
 function bulkCbForm(k) {
-  modal(`<h2>🔁 ${cbWord()} – ${selSet(k).size} אקאונטס</h2><label class="f">אום וועלכן טאג${dateField('bkd', addDays(todayS(), 1))}</label>
+  modal(`<h2>${cbWord()} – ${selSet(k).size} אקאונטס</h2><label class="f">אום וועלכן טאג${dateField('bkd', addDays(todayS(), 1))}</label>
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="bulkCb('${k}',0,$('#bkd').value)">OK</button></div>`, 'narrow');
 }
 function bulkIgn(k, on) { const C = selCodes(k); return bulkEmit(C.map(c => ({ k: 'col', eid: colKey(c), p: { ign: on } })), C.length + (on ? ' – 🚫 Ignored (מער נישט צו קאלן)' : ' – ↩ צוריק צו קאלן')); }
@@ -524,7 +526,7 @@ function bulkWho(k, who) {
   return bulkEmit(C.map(c => ({ k: 'acct', eid: String(c), p: f === 'assigned' ? asgP(who ? [who] : []) : { [f]: who } })), C.length + ' – ' + (who || 'נישט צוגעטיילט'));
 }
 function bulkNoteForm(k) {
-  modal(`<h2>📝 נאטיץ פאר ${selSet(k).size} אקאונטס</h2><label class="f">די נאטיץ<textarea id="bkn" rows="3"></textarea></label>${micBar('bkn')}
+  modal(`<h2>נאטיץ פאר ${selSet(k).size} אקאונטס</h2><label class="f">די נאטיץ<textarea id="bkn" rows="3"></textarea></label>${micBar('bkn')}
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="bulkNote('${k}')">Save</button></div>`, 'narrow');
   setTimeout(() => $('#bkn').focus(), 50);
 }
@@ -562,7 +564,7 @@ function vDone() {
   const name = c => { const a = IDX.by.get(+c); return a ? `<a class="name" onclick="${AREA === 'tu' ? `tuOpen(${c})` : `openAcct(${c})`}">${esc(a.h || a.n)}</a>` : ''; };
   const day = d => d === t ? 'היינט' : 'נעכטן';
   let cur = '';
-  $('#main').innerHTML = `<div class="row"><div><h2>✅ נגמר מלאכתו</h2><p class="sub">וואס מ'האט פארטיג געמאכט היינט און נעכטן: אפיס ארבעט און אקאונטס (רופן, בעטן, סטעיטמענטס, אימעילס).</p></div></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>נגמר מלאכתו</h2><p class="sub">וואס מ'האט פארטיג געמאכט היינט און נעכטן: אפיס ארבעט און אקאונטס (רופן, בעטן, סטעיטמענטס, אימעילס).</p></div></div>
    <div class="tiles"><div class="tile t2"><i>🗂️</i><h3>אפיס ארבעט געענדיגט</h3><b>${nT}</b><span>היינט און נעכטן</span></div><div class="tile t1"><i>☑️</i><h3>אקאונטס געענדיגט</h3><b>${nA}</b><span>רופן, בעטן, סטעיטמענטס</span></div></div>
    <div class="collist">${L.map(x => { const d = String(x.ts).slice(0, 10), hd = d !== cur ? (cur = d, `<h3 style="margin:14px 0 4px">${day(d)} · ${fmtDual(d)}</h3>`) : '';
      return hd + `<div class="colrow done0" style="border-right:6px solid ${userColor(x.who)}"><span style="font-size:20px">${x.icon}</span><div class="cr1"><b>${esc(x.text)}</b> ${x.code ? '· ' + name(x.code) : ''}
