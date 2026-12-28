@@ -57,7 +57,7 @@ function smsRows() {
       if (!(v >= min)) continue;
     }
     r.body = tpl.replace(/\{(\w+)\}/g, (m, k) => r.vals[k] != null ? r.vals[k] : m).trim() + (s.stop ? '\n' + SMS_STOP : '');
-    r.skip = (S.acct[c] || {}).smsNo ? 'אפגעזאגט (STOP)' : !smsOk(c) ? 'נישט מסכים' : !r.cell ? 'קיין סעלפאון' : '';
+    r.skip = (S.acct[c] || {}).smsNo ? 'Opted out (STOP)' : !smsOk(c) ? 'Not agreed' : !r.cell ? 'No cell phone' : '';
     out.push(r);
   }
   return out.sort((x, y) => (x.skip ? 1 : 0) - (y.skip ? 1 : 0) || (y.o.total || y.o.bal || 0) - (x.o.total || x.o.bal || 0));
@@ -70,17 +70,17 @@ function vSmsc() {
   const chip = (k, v, l) => `<button class="chip ${s[k] === v ? 'on' : ''}" onclick="ui.sms.${k}='${v}';vSmsc()">${l}</button>`;
   const camps = tu ? [] : [...new Set((JD.pledges || []).filter(x => !x[9] && x[5] > 0.009).map(x => +x[6]))].filter(Boolean).sort((a, b) => b - a);
   const tokens = s.mode === 'gen' ? ['name'] : tu ? ['name', 'year', 'total', 'old', 'due'] : ['name', 'balance', 'due', 'campaign'];
-  const TL = { name: 'נאמען', year: 'באלאנס היי-יאר', total: 'באלאנס אינגאנצן', old: 'אלטע יארן', due: 'פעליג יעצט', balance: 'פלעדזש באלאנס', campaign: 'קאמפעין' };
+  const TL = { name: 'Name', year: 'Balance this year', total: 'Total balance', old: 'Old years', due: 'Due now', balance: 'Pledge balance', campaign: 'Campaign' };
   const svcOk = smsSvcOk(SET().smsSvc);
-  $('#main').innerHTML = `<div class="row"><div><h2>SMS – ${tu ? 'שכר לימוד' : 'פאנדרעיזינג'}</h2><p class="sub">שיקט נאר צו די וואס זענען <b>מסכים</b> (✓ ביי זיי) און האבן א <b>סעלפאון</b>. ${tu ? 'יעדער באקומט זיין אייגענעם באלאנס.' : 'יעדער באקומט זיין אייגענעם פלעדזש באלאנס.'}</p></div><div class="spacer"></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>SMS – ${tu ? 'Tuition' : 'Fundraising'}</h2><p class="sub">שיקט נאר צו די וואס זענען <b>מסכים</b> (✓ ביי זיי) און האבן א <b>Cell</b>. ${tu ? 'יעדער באקומט זיין אייגענעם באלאנס.' : 'יעדער באקומט זיין אייגענעם פלעדזש באלאנס.'}</p></div><div class="spacer"></div>
      <button class="btn ghost" onclick="smsSetForm()">⚙️ SMS settings</button></div>
    ${svcOk ? '' : `<div class="banner warn">⚠️ <div><b>שיקן איז נאך נישט אנגעשטעלט.</b> מען דארף א באזונדערע טוויליאו קאמפעין פאר מעלדונגען צו עלטערן/נדבנים. ווען זי איז אפרוווט, לייגט אריין איר Messaging Service SID (MG…) – אדער א ווערופייד טאול-פריי נומער (+18…) – ביי ⚙️ SMS settings.</div></div>`}
-   <div class="box"><div class="row" style="flex-wrap:wrap;margin:0 0 8px">${chip('mode', 'bal', tu ? '💳 יעדנ\'ס באלאנס' : '💳 יעדנ\'ס פלעדזש')}${chip('mode', 'gen', '📢 כללות\'דיגע מעסעדזש')}<span class="bsep"></span>
-     ${s.codes && s.codes.length ? chip('who', 'sel', '☑ אויסגעקליבן (' + s.codes.length + ')') : ''}
-     ${tu ? chip('who', 'yr', 'באלאנס היי-יאר') + chip('who', 'tot', 'באלאנס אינגאנצן') + chip('who', 'all', 'אלע פאמיליעס') : chip('who', 'pl', 'אפענע פלעדזשעס') + chip('who', 'due', 'פעליג דעם חודש') + chip('who', 'yg', 'אלע YG נדבנים')}
-     ${s.mode === 'bal' && !['all', 'yg', 'sel'].includes(s.who) ? `<label class="sub" style="margin:0">מינימום $<input type="number" value="${esc(s.min)}" style="width:80px" onchange="ui.sms.min=+this.value;vSmsc()"></label>` : ''}
-     ${!tu && s.who !== 'yg' ? `<select class="mini" onchange="ui.sms.camp=+this.value||0;vSmsc()"><option value="">אלע קאמפעינס</option>${camps.map(n => `<option value="${n}" ${+s.camp === n ? 'selected' : ''}>${esc((JD.campaigns || {})[n] || '#' + n)}</option>`).join('')}</select>` : ''}</div>
-    <label class="f">מעסעדזש<textarea id="smstx" rows="4" oninput="ui.sms.text=this.value;clearTimeout(window._smsT);window._smsT=setTimeout(smsRefresh,400)">${esc(smsTpl())}</textarea></label>
+   <div class="box"><div class="row" style="flex-wrap:wrap;margin:0 0 8px">${chip('mode', 'bal', tu ? 'Own balance' : 'Own pledge')}${chip('mode', 'gen', 'General message')}<span class="bsep"></span>
+     ${s.codes && s.codes.length ? chip('who', 'sel', 'Selected (' + s.codes.length + ')') : ''}
+     ${tu ? chip('who', 'yr', 'Balance this year') + chip('who', 'tot', 'Total balance') + chip('who', 'all', 'All families') : chip('who', 'pl', 'Open pledges') + chip('who', 'due', 'Due this month') + chip('who', 'yg', 'All YG donors')}
+     ${s.mode === 'bal' && !['all', 'yg', 'sel'].includes(s.who) ? `<label class="sub" style="margin:0">Minimum $<input type="number" value="${esc(s.min)}" style="width:80px" onchange="ui.sms.min=+this.value;vSmsc()"></label>` : ''}
+     ${!tu && s.who !== 'yg' ? `<select class="mini" onchange="ui.sms.camp=+this.value||0;vSmsc()"><option value="">All campaigns</option>${camps.map(n => `<option value="${n}" ${+s.camp === n ? 'selected' : ''}>${esc((JD.campaigns || {})[n] || '#' + n)}</option>`).join('')}</select>` : ''}</div>
+    <label class="f">Message<textarea id="smstx" rows="4" oninput="ui.sms.text=this.value;clearTimeout(window._smsT);window._smsT=setTimeout(smsRefresh,400)">${esc(smsTpl())}</textarea></label>
     <div class="row" style="flex-wrap:wrap;margin:6px 0 0">${tokens.map(k => `<button class="chip" onclick="smsIns('{${k}}')">+ ${TL[k]}</button>`).join('')}<span class="spacer"></span>
      <label class="sub" style="margin:0"><input type="checkbox" ${s.stop ? 'checked' : ''} onchange="ui.sms.stop=this.checked;vSmsc()"> "${SMS_STOP}"</label>
      <button class="btn ghost sm" onclick="smsSaveTpl()">Save text</button></div></div>
@@ -90,14 +90,14 @@ function vSmsc() {
    <div id="smslist">${smsList(R)}</div>`;
 }
 function smsSummary(R, send, segs, sk) {
-  return `<b>${send.length.toLocaleString()}</b> וועלן באקומען · ${segs.toLocaleString()} SMS טיילן · בערך <b>${money(Math.round(segs * SMS_PER_SEG * 100) / 100)}</b>
-   ${Object.keys(sk).length ? `<br><span class="dim">נישט געשיקט: ${Object.entries(sk).map(([k, v]) => k + ' ' + v).join(' · ')}</span>` : ''}`;
+  return `<span dir="ltr"><b>${send.length.toLocaleString()}</b> will get it · ${segs.toLocaleString()} SMS parts · about <b>${money(Math.round(segs * SMS_PER_SEG * 100) / 100)}</b></span>
+   ${Object.keys(sk).length ? `<br><span class="dim">Not sent: ${Object.entries(sk).map(([k, v]) => k + ' ' + v).join(' · ')}</span>` : ''}`;
 }
 function smsList(R) {
-  return `<table><thead><tr><th>נאמען</th><th>סעלפאון</th><th>מעסעדזש</th><th>SMS</th><th></th></tr></thead><tbody>${R.slice(0, 300).map(r => `<tr style="${r.skip ? 'opacity:.55' : ''}">
+  return `<table><thead><tr><th>Name</th><th>Cell</th><th>Message</th><th>SMS</th><th></th></tr></thead><tbody>${R.slice(0, 300).map(r => `<tr style="${r.skip ? 'opacity:.55' : ''}">
     <td><a class="name" onclick="${AREA === 'tu' ? `tuFamily(${r.code})` : `openAcct(${r.code})`}">${esc(r.vals.name)}</a> <small class="dim acode">#${r.code}</small>${whoLine(r.code)}</td>
     <td class="phn">${r.cell ? esc(smsFmtPh(r.cell)) : '—'}</td><td style="font-size:12.5px;white-space:pre-wrap;max-width:520px">${esc(r.body)}</td><td class="num">${smsSegs(r.body)}</td>
-    <td>${r.skip ? `<span class="tag gray">${esc(r.skip)}</span>${r.skip === 'נישט מסכים' ? ` <button class="btn ghost sm" onclick="smsConsentOne(${r.code},true)">✓ Agreed</button>` : ''}` : `<button class="btn ghost sm" title="נישט מער מסכים" onclick="smsConsentOne(${r.code},false)">✕</button>`}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">קיינער</td></tr>'}</tbody></table>${R.length > 300 ? `<p class="sub">ווייזט 300 פון ${R.length.toLocaleString()} (אלע ווערן געשיקט)</p>` : ''}`;
+    <td>${r.skip ? `<span class="tag gray">${esc(r.skip)}</span>${r.skip === 'Not agreed' ? ` <button class="btn ghost sm" onclick="smsConsentOne(${r.code},true)">✓ Agreed</button>` : ''}` : `<button class="btn ghost sm" title="No longer agrees" onclick="smsConsentOne(${r.code},false)">✕</button>`}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">קיינער</td></tr>'}</tbody></table>${R.length > 300 ? `<p class="sub">ווייזט 300 פון ${R.length.toLocaleString()} (אלע ווערן געשיקט)</p>` : ''}`;
 }
 function smsRefresh() { const R = smsRows(), send = R.filter(r => !r.skip), sk = {}; R.filter(r => r.skip).forEach(r => sk[r.skip] = (sk[r.skip] || 0) + 1); $('#smssum').innerHTML = smsSummary(R, send, send.reduce((n, r) => n + smsSegs(r.body), 0), sk); $('#smslist').innerHTML = smsList(R); }
 function smsIns(t) { const e = $('#smstx'), p = e.selectionStart || e.value.length; e.value = e.value.slice(0, p) + t + e.value.slice(e.selectionEnd || p); ui.sms.text = e.value; e.focus(); smsRefresh(); }
@@ -114,7 +114,7 @@ function bulkSmsOk(k, on) { const C = selCodes(k); if (on && !confirm(`${C.lengt
 const smsSvcOk = v => /^MG[0-9a-f]{32}$/i.test(v || '') || /^\+1(800|833|844|855|866|877|888)\d{7}$/.test(v || '');
 function smsSetForm() {
   modal(`<h2>SMS settings</h2>
-   <label class="f">Messaging Service SID פון דער <b>מעלדונגען</b> קאמפעין (MG…), אדער א <b>טאול-פריי</b> נומער (+18…) וואס איז ווערופייד<input id="smssvc" style="direction:ltr" value="${esc(SET().smsSvc || '')}" placeholder="MG0123…"></label>
+   <label class="f">Messaging Service SID פון דער <b>מעלדונגען</b> Campaign (MG…), אדער א <b>טאול-פריי</b> נומער (+18…) וואס איז ווערופייד<input id="smssvc" style="direction:ltr" value="${esc(SET().smsSvc || '')}" placeholder="MG0123…"></label>
    <p class="sub">נישט דער "YG Fund SMS bot" service – דער איז נאר פאר ארבעטער. ליידיג = שיקן איז אפגעשטעלט.</p>
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="smsSetSave()">Save</button></div>`, 'narrow');
 }
@@ -135,5 +135,5 @@ async function smsSend() {
     } catch (e) { busy(false); toast('⚠️ ' + (e.message || e)); bad += send.length - i - ok; break; }
   }
   busy(false); await pullLog(); render();
-  modal(`<h2>SMS</h2><p><b>${ok}</b> געשיקט${bad ? ` · <b class="bal">${bad}</b> נישט` : ''}.</p>${errs.length ? `<div class="scroll" style="max-height:40vh;font-size:13px">${errs.map(esc).join('<br>')}</div>` : ''}<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeM()">Close</button></div>`, 'narrow');
+  modal(`<h2>SMS</h2><p><b>${ok}</b> Sent${bad ? ` · <b class="bal">${bad}</b> not sent` : ''}.</p>${errs.length ? `<div class="scroll" style="max-height:40vh;font-size:13px">${errs.map(esc).join('<br>')}</div>` : ''}<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeM()">Close</button></div>`, 'narrow');
 }

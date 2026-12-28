@@ -16,7 +16,7 @@ const taskArr = x => { const d = x.due ? new Date(x.due + 'T00:00:00').toISOStri
 // owner (v1.85): "אחראי" (who calls an account) can be several people – acct.asg [names]; acct.assigned = the first
 const acctWhos = st => { st = st || {}; return Array.isArray(st.asg) ? st.asg.filter(Boolean) : [st.assigned].filter(Boolean); };
 const asgP = l => { l = [...new Set((l || []).filter(Boolean))]; return { assigned: l[0] || '', asg: l }; };
-const taskWho = x => taskWhos(x).join(' + ') || 'נישט צוגעטיילט';
+const taskWho = x => taskWhos(x).join(' + ') || 'Unassigned';
 // Every event on a private task carries priv+owner, so the database never shows it to others.
 // Each team member has a colour (order of the team list); a task shows the colour of the one who asked for it.
 // No red in the palette (red means "owes"); the admin can pick each user's colour in Settings (setting ucol {name: colour}).
@@ -43,7 +43,7 @@ function whoPick(id, sel) {
    <div class="wplist">${USERS().map(u => `<label style="--uc:${userColor(u)}"><input type="checkbox" value="${esc(u)}" ${sel.includes(u) ? 'checked' : ''} onchange="wpSum('${id}')"> ${esc(u)}</label>`).join('')}</div></div>`;
 }
 function whoPickVals(id) { return [...document.querySelectorAll('#' + id + ' .wplist input:checked')].map(x => x.value); }
-function wpSum(id) { const e = document.getElementById(id); if (!e || !e.querySelector('.wpsum')) return; const v = whoPickVals(id); e.querySelector('.wpsum').innerHTML = v.length ? v.map(userChip).join(' ') : '<span class="dim">נישט צוגעטיילט</span>'; }
+function wpSum(id) { const e = document.getElementById(id); if (!e || !e.querySelector('.wpsum')) return; const v = whoPickVals(id); e.querySelector('.wpsum').innerHTML = v.length ? v.map(userChip).join(' ') : '<span class="dim">Unassigned</span>'; }
 function wpInit(root) { (root || document).querySelectorAll('.wpick').forEach(e => wpSum(e.id)); }
 function wpOpen(id, ev) {
   ev.stopPropagation(); const e = document.getElementById(id), on = !e.classList.contains('on');
@@ -69,10 +69,10 @@ function todoRow(id, x) {
   const a = x.code ? IDX.by.get(+x.code) : null;
   const fr = x.from && x.from !== x.who ? x.from : '';
   return `<div class="task" style="${x.done ? 'opacity:.5;' : ''}${x.from ? 'border-left:6px solid ' + userColor(x.from) + ';' : ''}"><div class="chk" title="געטון" onclick="${x.done ? `taskUndo('${id}')` : `taskDone('${id}')`}">${x.done ? '✓' : ''}</div>
-   <div><div class="t">${x.priv ? '<span class="tag gray">🔒 פריוואט</span> ' : ''}${taskWhos(x).length > 1 ? '<span class="tag custom">👥 ' + taskWhos(x).length + '</span> ' : ''}<a class="tsubj" onclick="taskView('${id}')" title="Click to see everything">${esc(taskSubj(x))}${taskMore(x) ? ' <span class="tmore">▸</span>' : ''}</a>
-    ${a ? `· <a class="name" onclick="${x.area === 'tu' || AREA === 'tu' ? 'tuOpen' : 'openAcct'}(${x.code})">${esc(a.h || a.n)}</a>` : ''} ${x.pri === 'hi' ? '<span class="tag hi">דרינגענד</span>' : ''}
-    ${late ? `<span class="tag late">שפעט ${late} טעג</span>` : (x.due === t && !x.done ? '<span class="tag ask">היינט</span>' : '')}</div>
-   <div class="m"><span>📅 ${x.due ? fmtDual(x.due) : 'אן א דאטום'}</span><span>${taskCat(x) === 'call' ? '📞' : '📋'}</span><span>👤 ${taskWhos(x).map(userChip).join(' + ') || 'נישט צוגעטיילט'}</span>${fr ? `<span>פון ${userChip(fr)}</span>` : ''}${x.note ? `<span title="${esc(x.note)}">📝</span>` : ''}${(x.fwd || []).length ? `<span title="${esc(x.fwd.map(f => (f.by || '') + ' → ' + (f.to || []).join(' + ')).join(' · '))}">➡️ ${x.fwd.length}</span>` : ''}${x.repeat && FREQ[x.repeat] ? `<span>🔁 ${FREQ[x.repeat][0]}</span>` : ''}${x.done ? `<span>✓ ${fmtD(x.doneAt)}</span>` : ''}${x.fm ? frTaskLive(x) : ''}</div>${x.pics && x.pics.length ? `<div class="tpics">${picThumbs(x.pics)}</div>` : ''}</div>
+   <div><div class="t">${x.priv ? '<span class="tag gray">🔒 Private</span> ' : ''}${taskWhos(x).length > 1 ? '<span class="tag custom">👥 ' + taskWhos(x).length + '</span> ' : ''}<a class="tsubj" onclick="taskView('${id}')" title="Click to see everything">${esc(taskSubj(x))}${taskMore(x) ? ' <span class="tmore">▸</span>' : ''}</a>
+    ${a ? `· <a class="name" onclick="${x.area === 'tu' || AREA === 'tu' ? 'tuOpen' : 'openAcct'}(${x.code})">${esc(a.h || a.n)}</a>` : ''} ${x.pri === 'hi' ? '<span class="tag hi">Urgent</span>' : ''}
+    ${late ? `<span class="tag late">Late ${late} days</span>` : (x.due === t && !x.done ? '<span class="tag ask">Today</span>' : '')}</div>
+   <div class="m"><span>📅 ${x.due ? fmtDual(x.due) : 'No date'}</span><span>${taskCat(x) === 'call' ? '📞' : '📋'}</span><span>👤 ${taskWhos(x).map(userChip).join(' + ') || 'Unassigned'}</span>${fr ? `<span>From ${userChip(fr)}</span>` : ''}${x.note ? `<span title="${esc(x.note)}">📝</span>` : ''}${(x.fwd || []).length ? `<span title="${esc(x.fwd.map(f => (f.by || '') + ' → ' + (f.to || []).join(' + ')).join(' · '))}">➡️ ${x.fwd.length}</span>` : ''}${x.repeat && FREQ[x.repeat] ? `<span>🔁 ${FREQ[x.repeat][0]}</span>` : ''}${x.done ? `<span>✓ ${fmtD(x.doneAt)}</span>` : ''}${x.fm ? frTaskLive(x) : ''}</div>${x.pics && x.pics.length ? `<div class="tpics">${picThumbs(x.pics)}</div>` : ''}</div>
    <div class="acts">${x.rc ? `<button class="btn gold sm" onclick="rcOpenTask('${id}')">🖨️ Open receipts</button>` : ''}${x.fm ? `<button class="btn gold sm" onclick="frMailTask('${id}')">✉️ Send to office</button>` : ''}${x.stm ? `<button class="btn gold sm" onclick="stOpenTask()">📄 Open statements</button>` : ''}${x.done ? '' : `<button class="btn sm" onclick="taskDone('${id}')">✓ Done</button>`}<button class="btn ghost sm" onclick="taskForm('${id}')">Edit</button></div></div>`;
 }
 function vTodo() {
@@ -81,23 +81,23 @@ function vTodo() {
   const later = all.filter(([, x]) => !x.done && !taskDue(x));
   const open = all.filter(([, x]) => !x.done && (ui.todoLater || taskDue(x)));
   const F = {
-    mine: ['מיינע', x => taskMine(x)],
-    only: ['נאר איך', x => taskWhos(x).join() === me],
-    priv: ['🔒 פריוואט', x => x.priv],
-    two: ['👥 אפאר באניצער', x => taskWhos(x).length > 1],
-    none: ['נישט צוגעטיילט', x => !taskWhos(x).length],
-    all: ['אלע', () => true]
+    mine: ['Mine', x => taskMine(x)],
+    only: ['Only me', x => taskWhos(x).join() === me],
+    priv: ['🔒 Private', x => x.priv],
+    two: ['👥 Several users', x => taskWhos(x).length > 1],
+    none: ['Unassigned', x => !taskWhos(x).length],
+    all: ['All', () => true]
   };
   const f = F[ui.todoF] ? ui.todoF : 'mine';
   const C = ui.todoC || '', inC = x => !C || taskCat(x) === C;
   let L = ui.todoDone ? all.filter(([, x]) => x.done && F[f][1](x) && inC(x)).sort((a, b) => (b[1].doneAt || '').localeCompare(a[1].doneAt || ''))
     : open.filter(([, x]) => F[f][1](x) && inC(x)).sort((a, b) => (a[1].due || '9999').localeCompare(b[1].due || '9999') || (b[1].pri === 'hi') - (a[1].pri === 'hi'));
-  $('#main').innerHTML = `<div class="row"><div><h2>אפיס ארבעט</h2><p class="sub">אלע זאכן וואס מ'דארף טון. 🔒 פריוואט = נאר דער וואס האט עס געמאכט זעט עס. 👥 = פאר צוויי באניצער צוזאמען.</p></div><div class="spacer"></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>Office Tasks</h2><p class="sub">אלע זאכן וואס מ'דארף טון. 🔒 פריוואט = נאר דער וואס האט עס געמאכט זעט עס. 👥 = פאר צוויי באניצער צוזאמען.</p></div><div class="spacer"></div>
    <button class="btn ghost" onclick="taskPhoto()" title="א נייע אפיס ארבעט מיט א פיקטשער פון טעלעפאן">📷 New from photo</button><button class="btn gold" onclick="taskForm()">+ New item</button></div>
-  <div class="chips" style="margin-bottom:8px">${[['', '🗂️ אלעס'], ['call', '📞 קאלן'], ['proj', '📋 פראיעקטן']].map(([k, l]) => `<button class="chip big ${C === k ? 'on' : ''}" onclick="ui.todoC='${k}';vTodo()">${l} (${open.filter(([, x]) => F[f][1](x) && (!k || taskCat(x) === k)).length})</button>`).join('')}
+  <div class="chips" style="margin-bottom:8px">${[['', '🗂️ All'], ['call', '📞 Calls'], ['proj', '📋 Projects']].map(([k, l]) => `<button class="chip big ${C === k ? 'on' : ''}" onclick="ui.todoC='${k}';vTodo()">${l} (${open.filter(([, x]) => F[f][1](x) && (!k || taskCat(x) === k)).length})</button>`).join('')}
    <span class="dim" style="font-size:12px;margin-inline-start:10px">${USERS().map(userChip).join(' ')}</span></div>
   <div class="row"><div class="chips">${Object.entries(F).map(([k, [l, fn]]) => `<button class="chip ${f === k ? 'on' : ''}" onclick="ui.todoF='${k}';vTodo()">${l} (${open.filter(([, x]) => fn(x)).length})</button>`).join('')}</div>
-   <div class="spacer"></div><label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${ui.todoLater ? 'checked' : ''} onchange="ui.todoLater=this.checked;vTodo()"> 📅 ווייז אויך שפעטערדיגע (${later.length})</label><label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${ui.todoDone ? 'checked' : ''} onchange="ui.todoDone=this.checked;vTodo()"> ווייז וואס איז שוין געטון</label></div>
+   <div class="spacer"></div><label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${ui.todoLater ? 'checked' : ''} onchange="ui.todoLater=this.checked;vTodo()"> 📅 Show later ones too (${later.length})</label><label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${ui.todoDone ? 'checked' : ''} onchange="ui.todoDone=this.checked;vTodo()"> Show finished</label></div>
   ${L.slice(0, 300).map(([id, x]) => todoRow(id, x)).join('') || `<div class="empty">${ui.todoDone ? 'גארנישט' : '🎉 אלעס געטון!'}</div>`}`;
   picInit($('#main'));
   subjFill(L.slice(0, 300));
@@ -141,14 +141,14 @@ function taskView(id) {
   const x = S.task[id]; if (!x) return;
   const a = x.code ? IDX.by.get(+x.code) : null, has = taskWhos(x);
   const others = USERS().filter(u => !has.includes(u));
-  modal(`<div class="row"><h2 style="margin:0">${esc(taskSubj(x))}</h2><div class="spacer"></div>${x.pri === 'hi' ? '<span class="tag hi">דרינגענד</span>' : ''}</div>
+  modal(`<div class="row"><h2 style="margin:0">${esc(taskSubj(x))}</h2><div class="spacer"></div>${x.pri === 'hi' ? '<span class="tag hi">Urgent</span>' : ''}</div>
   <div class="tvfull">${esc(x.title || '')}</div>
   ${x.note ? `<div class="tvnote">📝 ${esc(x.note)}</div>` : ''}
   ${x.pics && x.pics.length ? `<div class="tpics">${picThumbs(x.pics)}</div>` : ''}
-  <div class="m tvmeta"><span>📅 ${x.due ? fmtDual(x.due) : 'אן א דאטום'}</span><span>👤 ${has.map(userChip).join(' + ') || 'נישט צוגעטיילט'}</span>${x.from ? `<span>פון ${userChip(x.from)}</span>` : ''}${x.created ? `<span>🕓 ${engDT(x.created)}</span>` : ''}${a ? `<span><a class="name" onclick="closeM();${x.area === 'tu' || AREA === 'tu' ? 'tuOpen' : 'openAcct'}(${x.code})">${esc(a.h || a.n)}</a></span>` : ''}</div>
+  <div class="m tvmeta"><span>📅 ${x.due ? fmtDual(x.due) : 'No date'}</span><span>👤 ${has.map(userChip).join(' + ') || 'Unassigned'}</span>${x.from ? `<span>From ${userChip(x.from)}</span>` : ''}${x.created ? `<span>🕓 ${engDT(x.created)}</span>` : ''}${a ? `<span><a class="name" onclick="closeM();${x.area === 'tu' || AREA === 'tu' ? 'tuOpen' : 'openAcct'}(${x.code})">${esc(a.h || a.n)}</a></span>` : ''}</div>
   ${(x.fwd || []).length ? `<div class="tvfwd">${x.fwd.map(f => `<div>➡️ ${userChip(f.by)} → ${(f.to || []).map(userChip).join(' + ')} <small class="dim">${f.at ? engDT(f.at) : ''}</small>${f.msg ? ` · ${esc(f.msg)}` : ''}</div>`).join('')}</div>` : ''}
   ${x.priv ? '' : others.length ? `<div class="tvsend"><b>➡️ Send to another user</b>
-   <div class="grid2" style="margin-top:6px"><div class="f">${whoPick('tvw', [])}</div><label class="f"><input id="tvmsg" placeholder="א ווארט צו זיי (אפציאנאל)"></label></div>
+   <div class="grid2" style="margin-top:6px"><div class="f">${whoPick('tvw', [])}</div><label class="f"><input id="tvmsg" placeholder="A word to them (optional)"></label></div>
    <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn gold sm" onclick="taskSend('${id}')">➡️ Send</button></div></div>` : ''}
   <div class="row" style="justify-content:flex-end;margin-top:14px">${x.done ? '' : `<button class="btn sm" onclick="closeM();taskDone('${id}')">✓ Done</button>`}<button class="btn ghost sm" onclick="taskForm('${id}')">Edit</button><button class="btn ghost sm" onclick="closeM()">Close</button></div>`, 'narrow');
   const ps = document.querySelector('#modal .tpics'); if (ps) picInit(ps);
@@ -220,7 +220,7 @@ function picView(im) {
 // in the task form: new files waiting to be uploaded (window._picNew) and saved ones still kept (window._picKeep)
 function picFormHTML(x) {
   window._picKeep = (x.pics || []).slice(); window._picNew = [];
-  return `<div class="f" style="grid-column:1/-1"><span>📷 פיקטשערס</span><div class="tpics" id="tpics"></div>
+  return `<div class="f" style="grid-column:1/-1"><span>📷 Pictures</span><div class="tpics" id="tpics"></div>
    <div class="row" style="margin:6px 0 0;gap:8px"><label class="btn ghost sm">📷 Camera<input type="file" id="tpcam" accept="image/*" capture="environment" hidden onchange="picAdd(this)"></label>
    <label class="btn ghost sm">🖼️ Gallery<input type="file" id="tpf" accept="image/*" multiple hidden onchange="picAdd(this)"></label></div></div>`;
 }
@@ -325,35 +325,35 @@ async function frSnapFix() {
 function frTaskLive(x) {
   if (!x || !x.fm || !JD) return '';
   const m = S.frmail[x.fm.from] || {};
-  if (m.sent) return `<span class="tag ok">✉️ געשיקט ${fmtD(m.sent)} · ${money(m.amount)}</span>`;
+  if (m.sent) return `<span class="tag ok">✉️ Sent ${fmtD(m.sent)} · ${money(m.amount)}</span>`;
   const F = fundCalc(), p = F.periods.find(q => q.from === x.fm.from); if (!p) return '';
-  return `<span title="ווערט דערהיינטיגט אליין ביז עס ווערט געשיקט">⟳ ${money(p.income)} (${p.count})${p.ex ? ' · אן %: −' + money(p.ex) : ''}${p.exp ? ' · 🍽️ −' + money(p.exp) : ''} · ${F.pct}% = <b>${money(p.owed)}</b>${p.late ? ' · +' + money(p.late) + ' שפעט' : ''}</span>${jlsFresh(p) ? '' : '<span class="tag late">JLS נישט דערהיינטיגט</span>'}`;
+  return `<span title="ווערט דערהיינטיגט אליין ביז עס ווערט געשיקט">⟳ ${money(p.income)} (${p.count})${p.ex ? ' · אן %: −' + money(p.ex) : ''}${p.exp ? ' · 🍽️ −' + money(p.exp) : ''} · ${F.pct}% = <b>${money(p.owed)}</b>${p.late ? ' · +' + money(p.late) + ' שפעט' : ''}</span>${jlsFresh(p) ? '' : '<span class="tag late">JLS not updated</span>'}`;
 }
 // JLS is up to date for a period when it was imported after the period's last day (New York date)
 const jlsDay = () => JD && JD.importedAt ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(JD.importedAt)) : '';
 const jlsFresh = p => jlsDay() > p.to;
 function vFund() {
   const F = fundCalc();
-  $('#main').innerHTML = `<div class="row"><div><h2>פאנדרעיזינג חשבונות</h2><p class="sub">פון יעדן דאלער וואס קומט אריין זינט ${fmtDual(F.start)} באקומען די פאנדרעיזערס <b>${F.pct}%</b>. עס ווערט אויסגערעכנט יעדע 2 וואכן. די באצאלונגען צו זיי ווערן אראפגערעכנט.</p></div><div class="spacer"></div>
-   ${SET().frAuto ? `<span class="tag ok" title="ווערט געשיקט אליין ${SET().frAutoDays != null ? SET().frAutoDays : 2} טעג נאך די 2 וואכן">⏰ אויטאמאטיש</span>` : ''}<button class="btn" onclick="frMailForm()">✉️ Email the office</button><button class="btn ghost" onclick="xlsFund()">⬇ Excel</button><button class="btn ghost" onclick="fundSettings()" title="${F.pct}% · ${fmtD(F.start)}">⚙️ Settings</button><button class="btn ghost" onclick="frInForm()">+ Income (not in JLS)</button><button class="btn ghost" onclick="frExForm()">+ Amount without %</button><button class="btn gold" onclick="frForm()">+ Paid the fundraisers</button></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>Fundraiser Pay</h2><p class="sub">פון יעדן דאלער וואס קומט אריין זינט ${fmtDual(F.start)} באקומען די פאנדרעיזערס <b>${F.pct}%</b>. עס ווערט אויסגערעכנט יעדע 2 וואכן. די באצאלונגען צו זיי ווערן אראפגערעכנט.</p></div><div class="spacer"></div>
+   ${SET().frAuto ? `<span class="tag ok" title="ווערט געשיקט אליין ${SET().frAutoDays != null ? SET().frAutoDays : 2} טעג נאך די 2 וואכן">⏰ Automatic</span>` : ''}<button class="btn" onclick="frMailForm()">✉️ Email the office</button><button class="btn ghost" onclick="xlsFund()">⬇ Excel</button><button class="btn ghost" onclick="fundSettings()" title="${F.pct}% · ${fmtD(F.start)}">⚙️ Settings</button><button class="btn ghost" onclick="frInForm()">+ Income (not in JLS)</button><button class="btn ghost" onclick="frExForm()">+ Amount without %</button><button class="btn gold" onclick="frForm()">+ Paid the fundraisers</button></div>
   <div class="stats">
-   <div class="stat"><b>${money(F.totIn)}</b><span>אריינגעקומען זינט ${fmtD(F.start)}</span></div>
-   ${F.totEx ? `<div class="stat"><b>${money(F.totEx)}</b><span>אן פראצענט (אראפגערעכנט)</span></div>` : ''}
-   <div class="stat"><b>${money(F.totExp)}</b><span>🍽️ דינער עקספענסעס – שוין אראפגערעכנט</span></div>
-   <div class="stat"><b>${money(F.totOwed)}</b><span>${F.pct}% קומט די פאנדרעיזערס</span></div>
-   <div class="stat"><b>${money(F.totPaid)}</b><span>שוין באצאלט (${F.paid.length} מאל)</span></div>
-   <div class="stat"><b class="${F.balance > 0.009 ? 'bal' : 'zero'}">${money(F.balance)}</b><span>${F.balance >= 0 ? 'נאך שולדיג' : 'איבערבאצאלט'}</span></div></div>
+   <div class="stat"><b>${money(F.totIn)}</b><span>Came in since ${fmtD(F.start)}</span></div>
+   ${F.totEx ? `<div class="stat"><b>${money(F.totEx)}</b><span>Without % (deducted)</span></div>` : ''}
+   <div class="stat"><b>${money(F.totExp)}</b><span>🍽️ Dinner expenses, deducted</span></div>
+   <div class="stat"><b>${money(F.totOwed)}</b><span>${F.pct}% for the fundraisers</span></div>
+   <div class="stat"><b>${money(F.totPaid)}</b><span>Paid (${F.paid.length} times)</span></div>
+   <div class="stat"><b class="${F.balance > 0.009 ? 'bal' : 'zero'}">${money(F.balance)}</b><span>${F.balance >= 0 ? 'Still owed' : 'Overpaid'}</span></div></div>
   <p class="sub">💡 די JLS באצאלונגען זענען ביז דער לעצטער דערהיינטיגונג (${engD(calIso(new Date(JD.importedAt)))}). דערהיינטיגט פון JLS כדי עס זאל זיין גענוי.</p>
-  <div class="cols"><div><h3>יעדע 2 וואכן</h3>
-   <table><thead><tr><th>תקופה</th><th>באצאל.</th><th>אריינגעקומען</th>${F.totEx ? '<th>אן %</th>' : ''}${F.totExp ? '<th>🍽️ עקספענסעס</th>' : ''}<th>${F.pct}%</th><th>באצאלט</th><th>באלאנס</th><th></th></tr></thead><tbody>
-   ${F.periods.slice().reverse().map(p => `<tr><td style="font-size:13px;white-space:nowrap">${fmtD(p.from)} –<br>${fmtD(p.to)}${p === F.cur ? ' <span class="tag ask">יעצט</span>' : ''}</td><td class="num">${p.count}</td><td class="num">${money(p.income)}${p.late ? `<br><span class="tag ask" title="${p.lateN} באצאלונגען מיט א דאטום פון א פריערדיגע (שוין פארעכנטע) תקופה, שפעטער אריין אין JLS">+${money(p.late)} שפעט</span>` : ''}</td>${F.totEx ? `<td class="num">${p.ex ? '−' + money(p.ex) : ''}</td>` : ''}${F.totExp ? `<td class="num">${p.exp ? '−' + money(p.exp) : ''}</td>` : ''}<td class="num"><b>${money(p.owed)}</b></td><td class="num">${p.paid ? money(p.paid) : ''}</td><td class="num ${p.bal > 0.009 ? 'bal' : 'zero'}">${money(p.bal)}</td><td><button class="btn ghost sm" onclick="frPeriod(${p.k})">Show</button> <button class="btn ghost sm" title="שיק אימעיל צום אפיס" onclick="frMailForm(${p.k})">✉️</button>${(S.frmail[p.from] || {}).sent ? `<br><span class="tag ok">✉️ ${fmtD(S.frmail[p.from].sent)}</span>` : ''}</td></tr>`).join('') || `<tr><td colspan="9" class="empty">הייבט זיך אן ${fmtD(F.start)}</td></tr>`}
+  <div class="cols"><div><h3>Every 2 weeks</h3>
+   <table><thead><tr><th>Period</th><th>Payments</th><th>Came in</th>${F.totEx ? '<th>Without %</th>' : ''}${F.totExp ? '<th>🍽️ Expenses</th>' : ''}<th>${F.pct}%</th><th>Paid</th><th>Balance</th><th></th></tr></thead><tbody>
+   ${F.periods.slice().reverse().map(p => `<tr><td style="font-size:13px;white-space:nowrap">${fmtD(p.from)} –<br>${fmtD(p.to)}${p === F.cur ? ' <span class="tag ask">Now</span>' : ''}</td><td class="num">${p.count}</td><td class="num">${money(p.income)}${p.late ? `<br><span class="tag ask" title="${p.lateN} באצאלונגען מיט א דאטום פון א פריערדיגע (שוין פארעכנטע) תקופה, שפעטער אריין אין JLS">+${money(p.late)} שפעט</span>` : ''}</td>${F.totEx ? `<td class="num">${p.ex ? '−' + money(p.ex) : ''}</td>` : ''}${F.totExp ? `<td class="num">${p.exp ? '−' + money(p.exp) : ''}</td>` : ''}<td class="num"><b>${money(p.owed)}</b></td><td class="num">${p.paid ? money(p.paid) : ''}</td><td class="num ${p.bal > 0.009 ? 'bal' : 'zero'}">${money(p.bal)}</td><td><button class="btn ghost sm" onclick="frPeriod(${p.k})">Show</button> <button class="btn ghost sm" title="שיק אימעיל צום אפיס" onclick="frMailForm(${p.k})">✉️</button>${(S.frmail[p.from] || {}).sent ? `<br><span class="tag ok">✉️ ${fmtD(S.frmail[p.from].sent)}</span>` : ''}</td></tr>`).join('') || `<tr><td colspan="9" class="empty">הייבט זיך אן ${fmtD(F.start)}</td></tr>`}
    </tbody></table></div>
-  <div><h3>באצאלונגען צו די פאנדרעיזערס</h3>
-   <table><thead><tr><th>טאג</th><th>סכום</th><th>צו וועמען</th><th>נאטיץ</th><th></th></tr></thead><tbody>
-   ${F.paid.map(x => `<tr><td class="num">${fmtD(x.date)}</td><td class="num"><b>${money(x.amt)}</b></td><td>${esc(x.to || '')}</td><td style="font-size:13px">${esc(x.note || '')}<br><small class="dim">${esc(x.by || '')}</small></td><td><button class="btn ghost sm" onclick="frForm('${x.id}')">Edit</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">נאך גארנישט באצאלט</td></tr>'}
+  <div><h3>Paid to the fundraisers</h3>
+   <table><thead><tr><th>Date</th><th>Amount</th><th>To whom</th><th>Note</th><th></th></tr></thead><tbody>
+   ${F.paid.map(x => `<tr><td class="num">${fmtD(x.date)}</td><td class="num"><b>${money(x.amt)}</b></td><td>${esc(x.to || '')}</td><td style="font-size:13px">${esc(x.note || '')}<br><small class="dim">${esc(x.by || '')}</small></td><td><button class="btn ghost sm" onclick="frForm('${x.id}')">Edit</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Nothing paid yet</td></tr>'}
    </tbody></table>
-   ${F.exempt.length ? `<h3>סכומים אן פראצענט</h3><table><tbody>${F.exempt.map(x => `<tr><td class="num">${fmtD(x.date)}</td><td class="num">−${money(x.amt)}</td><td style="font-size:13px">${esc(x.note || '')}</td><td><button class="btn ghost sm" onclick="frExForm('${x.id}')">Edit</button></td></tr>`).join('')}</tbody></table>` : ''}
-   ${Object.values(S.frin).some(x => !x.del) ? `<h3>אריינקומען וואס איז נישט אין JLS</h3><table><tbody>${Object.entries(S.frin).filter(([, x]) => !x.del).sort((a, b) => b[1].date.localeCompare(a[1].date)).map(([id, x]) => `<tr><td class="num">${fmtD(x.date)}</td><td class="num">${money(x.amt)}</td><td style="font-size:13px">${esc(x.note || '')}</td><td><button class="btn ghost sm" onclick="frInForm('${id}')">Edit</button></td></tr>`).join('')}</tbody></table>` : ''}
+   ${F.exempt.length ? `<h3>Amounts without %</h3><table><tbody>${F.exempt.map(x => `<tr><td class="num">${fmtD(x.date)}</td><td class="num">−${money(x.amt)}</td><td style="font-size:13px">${esc(x.note || '')}</td><td><button class="btn ghost sm" onclick="frExForm('${x.id}')">Edit</button></td></tr>`).join('')}</tbody></table>` : ''}
+   ${Object.values(S.frin).some(x => !x.del) ? `<h3>Income not in JLS</h3><table><tbody>${Object.entries(S.frin).filter(([, x]) => !x.del).sort((a, b) => b[1].date.localeCompare(a[1].date)).map(([id, x]) => `<tr><td class="num">${fmtD(x.date)}</td><td class="num">${money(x.amt)}</td><td style="font-size:13px">${esc(x.note || '')}</td><td><button class="btn ghost sm" onclick="frInForm('${id}')">Edit</button></td></tr>`).join('')}</tbody></table>` : ''}
   </div></div>`;   // dinner expenses: only through the side menu (owner, v1.92)
   const qi = null;
   if (qi) { if (ui._expFocus) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); ui._expFocus = false; } let tm; qi.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { ui.expQ = qi.value; ui._expFocus = true; vFund(); }, 300); }; }
@@ -364,18 +364,18 @@ function frPeriod(k) {
   modal(`<div class="row"><h2 style="margin:0">${fmtD(p.from)} – ${fmtD(p.to)}</h2><div class="spacer"></div><button class="btn ghost sm" onclick="closeM()">✕</button></div>
    <div class="row"><button class="btn ghost sm" onclick="xlsPeriod(${k})">⬇ Excel</button></div>
    <p class="sub">${p.count} באצאלונגען · ${money(p.income)}${p.ex ? ' · אן פראצענט: −' + money(p.ex) : ''}${p.exp ? ' · 🍽️ עקספענסעס: −' + money(p.exp) : ''} · ${F.pct}% = <b>${money(p.owed)}</b></p>
-   <div class="scroll" style="max-height:60vh"><table><thead><tr><th>טאג</th><th>נאמען</th><th>סכום</th><th>${F.pct}%</th></tr></thead><tbody>
-   ${L.map(i => `<tr><td class="num">${fmtD(i.d)}${i.late ? ' <span class="tag ask" title="פון א פריערדיגע תקופה וואס איז שוין פארעכנט">שפעט</span>' : ''}</td><td>${i.code ? `<a class="name" onclick="closeM();openAcct(${i.code})">${esc(acctName(i.code))}</a>` : esc(i.note || 'אריינקומען')}</td><td class="num">${money(i.amt)}</td><td class="num">${money(i.amt * F.pct / 100)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">גארנישט</td></tr>'}
+   <div class="scroll" style="max-height:60vh"><table><thead><tr><th>Date</th><th>Name</th><th>Amount</th><th>${F.pct}%</th></tr></thead><tbody>
+   ${L.map(i => `<tr><td class="num">${fmtD(i.d)}${i.late ? ' <span class="tag ask" title="פון א פריערדיגע תקופה וואס איז שוין פארעכנט">Late</span>' : ''}</td><td>${i.code ? `<a class="name" onclick="closeM();openAcct(${i.code})">${esc(acctName(i.code))}</a>` : esc(i.note || 'אריינקומען')}</td><td class="num">${money(i.amt)}</td><td class="num">${money(i.amt * F.pct / 100)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">גארנישט</td></tr>'}
    </tbody></table></div>`);
 }
 function frForm(id) {
   const x = id ? S.fr[id] : { date: todayS(), amt: '', to: '', note: '' };
   const names = [...new Set(Object.values(S.fr).map(v => v.to).filter(Boolean))];
-  modal(`<h2>${id ? 'ענדער באצאלונג' : 'באצאלט די פאנדרעיזערס'}</h2><div class="grid2">
-   <label class="f">טאג${dateField('fd', x.date)}</label>
-   <label class="f">סכום $<input id="fa" type="number" step="0.01" value="${esc(x.amt)}"></label>
-   <label class="f">צו וועמען<input id="ft" list="frnames" value="${esc(x.to || '')}"><datalist id="frnames">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
-   <label class="f">נאטיץ (טשעק נומער א.א.וו.)<input id="fn" value="${esc(x.note || '')}"></label></div>
+  modal(`<h2>${id ? 'Edit payment' : 'Paid to the fundraisers'}</h2><div class="grid2">
+   <label class="f">Date${dateField('fd', x.date)}</label>
+   <label class="f">Amount $<input id="fa" type="number" step="0.01" value="${esc(x.amt)}"></label>
+   <label class="f">To whom<input id="ft" list="frnames" value="${esc(x.to || '')}"><datalist id="frnames">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
+   <label class="f">Note (check number etc.)<input id="fn" value="${esc(x.note || '')}"></label></div>
    <div class="row" style="justify-content:flex-end;margin-top:14px">${id ? `<button class="btn red" onclick="frDel('fr','${id}')">Delete</button><div class="spacer"></div>` : ''}<button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="frSave('${id || ''}')">Save</button></div>`, 'narrow');
   setTimeout(() => $('#fa').focus(), 50);
 }
@@ -386,10 +386,10 @@ async function frSave(id) {
 }
 function frInForm(id) {
   const x = id ? S.frin[id] : { date: todayS(), amt: '', note: '' };
-  modal(`<h2>אריינקומען וואס איז נישט אין JLS</h2><p class="sub">נאר אויב דאס געלט ווערט <b>נישט</b> פארשריבן אין JLS (אנדערש ווערט עס צוויי מאל גערעכנט).</p><div class="grid2">
-   <label class="f">טאג${dateField('id_', x.date)}</label>
-   <label class="f">סכום $<input id="ia" type="number" step="0.01" value="${esc(x.amt)}"></label>
-   <label class="f" style="grid-column:1/-1">פון וועמען / נאטיץ<input id="in_" value="${esc(x.note || '')}"></label></div>
+  modal(`<h2>Income not in JLS</h2><p class="sub">נאר אויב דאס געלט ווערט <b>נישט</b> פארשריבן אין JLS (אנדערש ווערט עס צוויי מאל גערעכנט).</p><div class="grid2">
+   <label class="f">Date${dateField('id_', x.date)}</label>
+   <label class="f">Amount $<input id="ia" type="number" step="0.01" value="${esc(x.amt)}"></label>
+   <label class="f" style="grid-column:1/-1">From whom / Note<input id="in_" value="${esc(x.note || '')}"></label></div>
    <div class="row" style="justify-content:flex-end;margin-top:14px">${id ? `<button class="btn red" onclick="frDel('frin','${id}')">Delete</button><div class="spacer"></div>` : ''}<button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="frInSave('${id || ''}')">Save</button></div>`, 'narrow');
 }
 async function frInSave(id) {
@@ -399,10 +399,10 @@ async function frInSave(id) {
 }
 function frExForm(id) {
   const x = id ? S.frex[id] : { date: todayS(), amt: '', note: '' };
-  modal(`<h2>סכום אן פראצענט</h2><p class="sub">אויף דעם סכום באקומען די פאנדרעיזערס <b>נישט</b> קיין פראצענט. עס ווערט אראפגערעכנט פון דעם אריינגעקומענעם געלט אין די 2 וואכן פון דעם טאג.</p><div class="grid2">
-   <label class="f">טאג${dateField('xd', x.date)}</label>
-   <label class="f">סכום $<input id="xa" type="number" step="0.01" value="${esc(x.amt)}"></label>
-   <label class="f" style="grid-column:1/-1">פאר וואס / נאטיץ<input id="xn" value="${esc(x.note || '')}"></label></div>
+  modal(`<h2>Amount without %</h2><p class="sub">אויף דעם סכום באקומען די פאנדרעיזערס <b>נישט</b> קיין פראצענט. עס ווערט אראפגערעכנט פון דעם אריינגעקומענעם געלט אין די 2 וואכן פון דעם טאג.</p><div class="grid2">
+   <label class="f">Date${dateField('xd', x.date)}</label>
+   <label class="f">Amount $<input id="xa" type="number" step="0.01" value="${esc(x.amt)}"></label>
+   <label class="f" style="grid-column:1/-1">For what / Note<input id="xn" value="${esc(x.note || '')}"></label></div>
    <div class="row" style="justify-content:flex-end;margin-top:14px">${id ? `<button class="btn red" onclick="frDel('frex','${id}')">Delete</button><div class="spacer"></div>` : ''}<button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="frExSave('${id || ''}')">Save</button></div>`, 'narrow');
   setTimeout(() => $('#xa').focus(), 50);
 }
@@ -524,31 +524,31 @@ function vShuls() {
     city: (a, b) => (shulCity(a) || 'zz').localeCompare(shulCity(b) || 'zz') || (a.name || '').localeCompare(b.name || '', 'he') }[so];
   if (cmp) T = T.slice().sort(cmp);
   const chip = (k, l) => `<button class="chip ${so === k ? 'on' : ''}" onclick="ui.shSort='${k}';vShuls()">${l}</button>`;
-  $('#main').innerHTML = `<div class="row"><div><h2>שולן</h2><p class="sub">${shulRotOn() ? 'יעדע צווייטע מיטוואך קומט ארויף די קומענדיגע שול אויף דער ליסטע (לויט דער ריי). ' : ''}ביי יעדן נדבן קען מען אויסקלייבן אין וועלכע שול מ'האט אים געטראפן.</p></div><div class="spacer"></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>Shuls</h2><p class="sub">${shulRotOn() ? 'יעדע צווייטע מיטוואך קומט ארויף די קומענדיגע שול אויף דער ליסטע (לויט דער ריי). ' : ''}ביי יעדן נדבן קען מען אויסקלייבן אין וועלכע שול מ'האט אים געטראפן.</p></div><div class="spacer"></div>
    <button class="btn ghost" onclick="shulRotToggle()" title="Every second Wednesday, the next shul on the list">📅 Wednesday rotation: <b>${shulRotOn() ? 'On' : 'Off'}</b></button>${shulRotOn() ? `<button class="btn ghost" onclick="shulStartForm()">📅 Started: ${fmtD(shulStart())}</button>` : ''}<label class="btn ghost">📥 Import Excel<input type="file" accept=".xlsx" hidden onchange="shulImport(this.files[0]);this.value=''"></label><button class="btn ghost" onclick="shulXls()">⬇ Excel</button><button class="btn gold" onclick="shulForm()">+ New shul</button></div>
   ${sch.length ? `<div class="banner">🕍 <div><b>${sch[0].date === todayS() ? 'היינט' : 'קומענדיגע מיטוואך, ' + fmtDual(sch[0].date)}</b>: <b class="big">${esc(sch[0].s.name)}</b><br>${mapA(sch[0].s.addr, '')} ${sch[0].s.addr ? `<a class="name" style="font-size:13px" target="_blank" href="https://maps.google.com/?q=${encodeURIComponent(sch[0].s.addr)}">🗺️ מאפע</a>` : ''}</div></div>` : ''}
-  <div class="cols shcols${shulRotOn() ? '' : ' norot'}"><div><h3>אלע שולן (די ריי)</h3>
+  <div class="cols shcols${shulRotOn() ? '' : ' norot'}"><div><h3>All shuls (in order)</h3>
    <div class="row" style="margin:0 0 8px;flex-wrap:wrap"><input class="search" placeholder="🔍 Search…" value="${esc(ui.shQ || '')}" oninput="ui.shQ=this.value;clearTimeout(window._shT);window._shT=setTimeout(()=>{vShuls();const e=document.querySelector('#main input.search');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)" style="flex:1;min-width:180px">
-    <span class="sub" style="margin:0">Sort:</span>${chip('ord', 'די ריי')}${chip('heb', 'א-ב')}${chip('eng', 'A-Z')}${chip('zip', 'Zip')}${chip('city', 'City')}<span class="sub" style="margin:0">${T.length} שולן</span></div>
-   <table><thead><tr><th>#</th><th>שול</th><th>Zip</th><th>רב / טעלעפאן</th><th>נדבנים</th>${shulRotOn() ? '<th>קומענדיג</th>' : ''}<th></th></tr></thead><tbody>
-   ${T.map(s => `<tr style="${s.paused ? 'opacity:.5' : ''}"><td class="num">${s._n}</td><td><a class="name" onclick="shulDonors('${s.id}')">${esc(s.name)}</a>${s.eng && s.eng !== s.name ? ` <small class="dim ltr">${esc(s.eng)}</small>` : ''}${s.nusach ? ` <span class="tag gray">${esc(s.nusach)}</span>` : ''}${s.paused ? ' <span class="tag gray">אפגעשטעלט</span>' : ''}<br><span style="font-size:12px">${mapA(s.addr, '')}</span>${s.notes ? `<div class="sub" style="margin:2px 0 0">${esc(s.notes)}</div>` : ''}</td>
+    <span class="sub" style="margin:0">Sort:</span>${chip('ord', 'די ריי')}${chip('heb', 'א-ב')}${chip('eng', 'A-Z')}${chip('zip', 'Zip')}${chip('city', 'City')}<span class="sub" style="margin:0">${T.length} shuls</span></div>
+   <table><thead><tr><th>#</th><th>Shul</th><th>Zip</th><th>Rav / Phone</th><th>Donors</th>${shulRotOn() ? '<th>Next</th>' : ''}<th></th></tr></thead><tbody>
+   ${T.map(s => `<tr style="${s.paused ? 'opacity:.5' : ''}"><td class="num">${s._n}</td><td><a class="name" onclick="shulDonors('${s.id}')">${esc(s.name)}</a>${s.eng && s.eng !== s.name ? ` <small class="dim ltr">${esc(s.eng)}</small>` : ''}${s.nusach ? ` <span class="tag gray">${esc(s.nusach)}</span>` : ''}${s.paused ? ' <span class="tag gray">Paused</span>' : ''}<br><span style="font-size:12px">${mapA(s.addr, '')}</span>${s.notes ? `<div class="sub" style="margin:2px 0 0">${esc(s.notes)}</div>` : ''}</td>
     <td class="num" style="font-size:13px">${esc(shulZip(s))}<br><small class="dim">${esc(shulCity(s))}</small></td>
     <td style="font-size:13px">${esc(s.rabbi || '')}${s.phone ? `<br><span class="phn">${callBtn(s.phone)} ${esc(s.phone)}</span>` : ''}</td>
     <td class="num">${(stats[s.id] || {}).n || 0}<br><small class="dim">${money((stats[s.id] || {}).t || 0)}</small></td>${shulRotOn() ? `<td style="font-size:13px">${s.paused ? '' : fmtD(nextOf(s.id))}</td>` : ''}
     <td><div class="acts">${so === 'ord' && !(ui.shQ || '').trim() ? `<button class="btn ghost sm" title="ארויף" onclick="shulMove('${s.id}',-1)">▲</button><button class="btn ghost sm" title="אראפ" onclick="shulMove('${s.id}',1)">▼</button>` : ''}<button class="btn ghost sm" onclick="shulForm('${s.id}')">Edit</button></div></td></tr>`).join('') || '<tr><td colspan="5" class="empty">נאך קיין שולן – דריקט "+ נייע שול"</td></tr>'}
    </tbody></table></div>
-  <div${shulRotOn() ? '' : ' style="display:none"'}><h3>מיטוואכן</h3><table><tbody>${sch.map(v => `<tr><td style="white-space:nowrap">${fmtDual(v.date)}</td><td><b>${esc(v.s.name)}</b></td></tr>`).join('') || '<tr><td class="empty">—</td></tr>'}</tbody></table></div></div>`;
+  <div${shulRotOn() ? '' : ' style="display:none"'}><h3>Wednesdays</h3><table><tbody>${sch.map(v => `<tr><td style="white-space:nowrap">${fmtDual(v.date)}</td><td><b>${esc(v.s.name)}</b></td></tr>`).join('') || '<tr><td class="empty">—</td></tr>'}</tbody></table></div></div>`;
 }
 function shulForm(id) {
   const x = id ? S.shul[id] : { name: '', addr: '', notes: '', paused: false };
   const fld = (fid, l, v, ltr) => `<label class="f">${l}<input id="${fid}" value="${esc(v || '')}"${ltr ? ' style="direction:ltr"' : ''}></label>`;
-  modal(`<h2>${id ? 'ענדער שול' : 'נייע שול'}</h2><div class="grid2">
-   <label class="f" style="grid-column:1/-1">נאמען פון דער שול<input id="sn" value="${esc(x.name)}"></label>
+  modal(`<h2>${id ? 'Edit shul' : 'New shul'}</h2><div class="grid2">
+   <label class="f" style="grid-column:1/-1">Shul name<input id="sn" value="${esc(x.name)}"></label>
    ${fld('se', 'English name', x.eng, 1)}${fld('ssh', 'Short name', x.short, 1)}
-   <label class="f" style="grid-column:1/-1">אדרעס<input id="sa" value="${esc(x.addr || '')}" style="direction:ltr"></label>
-   ${fld('sz', 'Zip', shulZip(x), 1)}${fld('sc', 'City', shulCity(x), 1)}${fld('sr', 'רב', x.rabbi)}${fld('sph', 'טעלעפאן', x.phone, 1)}${fld('snu', 'נוסח', x.nusach)}
-   <label class="f" style="grid-column:1/-1">נאטיץ (גבאי, צייטן א.א.וו.)<input id="snt" value="${esc(x.notes || '')}"></label>
-   <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="sp" ${x.paused ? 'checked' : ''}> אפגעשטעלט (נישט אריין אין דער ריי)</label></div>
+   <label class="f" style="grid-column:1/-1">Address<input id="sa" value="${esc(x.addr || '')}" style="direction:ltr"></label>
+   ${fld('sz', 'Zip', shulZip(x), 1)}${fld('sc', 'City', shulCity(x), 1)}${fld('sr', 'Rabbi', x.rabbi)}${fld('sph', 'Phone', x.phone, 1)}${fld('snu', 'Nusach', x.nusach)}
+   <label class="f" style="grid-column:1/-1">Note (gabbai, times etc.)<input id="snt" value="${esc(x.notes || '')}"></label>
+   <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="sp" ${x.paused ? 'checked' : ''}> Paused (not in the rotation)</label></div>
    <div class="row" style="justify-content:flex-end;margin-top:14px">${id ? `<button class="btn red" onclick="shulDel('${id}')">Delete</button><div class="spacer"></div>` : ''}<button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="shulSave('${id || ''}')">Save</button></div>`, 'narrow');
   setTimeout(() => $('#sn').focus(), 50);
 }
@@ -575,8 +575,8 @@ async function shulMove(id, dir) {
   render();
 }
 function shulStartForm() {
-  modal(`<h2>ווען הייבט זיך אן די ריי?</h2><p class="sub">קלייבט א מיטוואך. פון דעמאלט, יעדע 2 וואכן, קומט ארויף די קומענדיגע שול.</p>
-   <label class="f">ערשטע מיטוואך${dateField('ss', shulStart())}</label>
+  modal(`<h2>When does the rotation start?</h2><p class="sub">קלייבט א מיטוואך. פון דעמאלט, יעדע 2 וואכן, קומט ארויף די קומענדיגע שול.</p>
+   <label class="f">First Wednesday${dateField('ss', shulStart())}</label>
    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="shulStartSave()">Save</button></div>`, 'narrow');
 }
 async function shulStartSave() {
@@ -589,7 +589,7 @@ function shulDonors(id) {
     .sort((a, b) => ((IDX.yg.get(b) || {}).total || 0) - ((IDX.yg.get(a) || {}).total || 0));
   modal(`<div class="row"><div><h2 style="margin:0">${esc(s.name)}</h2><span class="sub">${mapA(s.addr, '')}</span></div><div class="spacer"></div><button class="btn ghost sm" onclick="closeM()">✕</button></div>
    <div class="row"><p class="sub" style="margin:0">${L.length} נדבנים געטראפן אין דער שול</p><div class="spacer"></div><button class="btn ghost sm" onclick="xlsShul('${id}')">⬇ Excel</button></div>
-   <div class="scroll" style="max-height:60vh"><table><thead><tr><th>נאמען</th><th>טעלעפאן</th><th>סך הכל</th><th>לעצטע</th></tr></thead><tbody>
+   <div class="scroll" style="max-height:60vh"><table><thead><tr><th>Name</th><th>Phone</th><th>Total</th><th>Last</th></tr></thead><tbody>
    ${L.map(c => { const a = IDX.by.get(c), g = IDX.yg.get(c) || {}; return `<tr><td><a class="name" onclick="closeM();openAcct(${c})">${esc(a.h || a.n)}</a><div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(c)}</td><td class="num" style="font-size:13px">${a.ph[0] ? callBtn(a.ph[0][1], c) + ' ' + esc(a.ph[0][1]) : ''}</td><td class="num">${money(g.total)}</td><td class="num">${fmtD(g.last)}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">נאך קיינער. עפנט א נדבן און קלייבט אויס די שול.</td></tr>'}
    </tbody></table></div>`);
 }
@@ -862,14 +862,14 @@ function frMailForm(k, asSent) {
   const reBox = sent && sent.sent ? (_fmRe
     ? `<div class="box" style="background:#eef6ff;border-color:#7aa7d8">🔄 די נומערן זענען <b>פון היינט</b> (מיט אלע ענדערונגען אין JLS און די חשבונות). געשיקט ${fmtD(sent.sent)}: <b>${money(sent.amount || 0)}</b> → היינט: <b>${money(p.owed)}</b>. 🍽️ דינער עקספענסעס אראפגערעכנט: ${money(sent.exp || 0)} → <b>${money(p.exp || 0)}</b>. ווען איר שיקט, ווערט די 2 וואכן דערהיינטיגט. <button class="btn ghost sm" onclick="frMailForm(${k}, true)">Show as sent</button></div>`
     : `<div class="box">📋 די נומערן ווי זיי זענען געשיקט געווארן ${fmtD(sent.sent)}. <button class="btn sm" onclick="frMailForm(${k})">🔄 Update to today's numbers</button></div>`) : '';
-  modal(`<h2>אימעיל צום אפיס – טשעקס פאר די פאנדרעיזערס</h2>
+  modal(`<h2>Email to the office – checks for the fundraisers</h2>
    <p class="sub">${fmtD(p.from)} – ${fmtD(p.to)} · אריינגעקומען ${money(p.income)} · ${F.pct}% = <b>${money(p.owed)}</b>${sent && sent.sent ? ` · <span class="tag ok">✉️ שוין געשיקט ${fmtD(sent.sent)}</span>` : ''}</p>
    ${reBox}
    ${jlsFresh(p) ? '' : `<div class="box" style="background:#fdecea;border-color:#e57373">⚠️ JLS איז נאך נישט דערהיינטיגט נאך די 2 וואכן (לעצטע דערהיינטיגונג: ${JD && JD.importedAt ? engDT(JD.importedAt) : '—'}). דערהיינטיגט ערשט פון JLS, כדי אלע באצאלונגען זאלן זיין דערין.</div>`}
-   <div class="grid2"><label class="f" style="grid-column:1/-1">צו (אפיס) – עטליכע מיט קאמעס<input id="fmt" style="direction:ltr" value="${esc(s.frOffice || '')}" placeholder="office@example.com"></label>
-   <label class="f" style="grid-column:1/-1">CC – נאך אימעילס (אפציאנאל), עטליכע מיט קאמעס<input id="fmc" style="direction:ltr" value="${esc(s.frCc || '')}" placeholder="name@example.com, other@example.com"></label>
-   <label class="f" style="grid-column:1/-1">סאבדזשעקט<input id="fms" value="${esc(frFill(s.frMailSubject || FR_SUBJ_DEF, F, p))}"></label>
-   <label class="f" style="grid-column:1/-1">דער בריוו<textarea id="fmb" rows="12">${esc(frFill(s.frMailBody || FR_BODY_DEF, F, p))}</textarea></label></div>
+   <div class="grid2"><label class="f" style="grid-column:1/-1">To (office), separate with commas<input id="fmt" style="direction:ltr" value="${esc(s.frOffice || '')}" placeholder="office@example.com"></label>
+   <label class="f" style="grid-column:1/-1">CC (optional, separate with commas)<input id="fmc" style="direction:ltr" value="${esc(s.frCc || '')}" placeholder="name@example.com, other@example.com"></label>
+   <label class="f" style="grid-column:1/-1">Subject<input id="fms" value="${esc(frFill(s.frMailSubject || FR_SUBJ_DEF, F, p))}"></label>
+   <label class="f" style="grid-column:1/-1">Letter<textarea id="fmb" rows="12">${esc(frFill(s.frMailBody || FR_BODY_DEF, F, p))}</textarea></label></div>
    <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px"><input type="checkbox" id="fmx" checked> לייג צו אן Excel: די נדבנים מיט זייערע נדבות פון די 2 וואכן, און אלע באצאלונגען</label>
    <div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" onclick="frMailPeek(${k})">👁️ Look at / ✏️ Edit the attachment</button><button class="btn ghost sm" onclick="frMailXls(${k})">⬇ Open in Excel</button><label class="btn ghost sm" title="למשל נאכן טוישן אין Excel – די פייל גייט מיט אנשטאט">📎 Attach my own file<input type="file" accept=".xlsx,.xls,.csv,.pdf" style="display:none" onchange="frMailOwn(${k}, this)"></label><span id="fmown"></span></div>
    <div id="fmpv"></div>
@@ -916,25 +916,25 @@ function expFiltered(F) {
 function expSection(F) {
   const L = expFiltered(F), tot = L.reduce((s, x) => s + x.amt, 0), { ys, y } = expYearSel(F), yAll = F.expenses.filter(x => x.hy === y), all = yAll.reduce((s, x) => s + x.amt, 0);
   const Y = F.expYears[y] || { total: all, covered: 0, left: all };
-  return `<div class="box" id="expbox" style="margin-top:18px"><div class="row" style="margin:0 0 10px"><h3 style="margin:0">🍽️ דינער עקספענסעס</h3>
+  return `<div class="box" id="expbox" style="margin-top:18px"><div class="row" style="margin:0 0 10px"><h3 style="margin:0">🍽️ Dinner Expenses</h3>
     <div class="chips">${ys.map(v => `<button class="chip ${v === y ? 'on' : ''}" onclick="ui.expY=${v};vFund()">${HEB.gem(v)}</button>`).join('')}</div><div class="spacer"></div>
     <button class="btn ghost sm" onclick="xlsx([{name:'דינער עקספענסעס',rows:expRows(expFiltered(fundCalc()))}],'dinner-expenses-'+todayS()+'.xlsx')">⬇ Excel</button><button class="btn gold sm" onclick="expForm()">+ New expense</button></div>
    <p class="sub">דאס געלט וואס קומט אריין אין ${HEB.gem(y)} דעקט ערשט די עקספענסעס פון ${HEB.gem(y)}; ערשט דערנאך באקומען די פאנדרעיזערס ${F.pct}%.</p>
-   <div class="stats" style="margin-bottom:10px"><div class="stat"><b>${money(Y.total)}</b><span>עקספענסעס ${HEB.gem(y)}</span></div><div class="stat"><b class="zero">${money(Y.covered)}</b><span>שוין געדעקט פון אריינגעקומענעם געלט</span></div><div class="stat"><b class="${Y.left > 0.009 ? 'bal' : 'zero'}">${money(Y.left)}</b><span>נאך צו דעקן (קיין % ביז דאן)</span></div></div>
+   <div class="stats" style="margin-bottom:10px"><div class="stat"><b>${money(Y.total)}</b><span>Expenses ${HEB.gem(y)}</span></div><div class="stat"><b class="zero">${money(Y.covered)}</b><span>שוין געדעקט פון אריינגעקומענעם געלט</span></div><div class="stat"><b class="${Y.left > 0.009 ? 'bal' : 'zero'}">${money(Y.left)}</b><span>Still to cover (קיין % ביז דאן)</span></div></div>
    <div class="row"><input id="expq" placeholder="🔍 Search: vendor, what, amount, date..." value="${esc(ui.expQ || '')}" style="flex:1;min-width:240px;font-size:15px">
     <b>${L.length} · ${money(tot)}</b>${L.length !== yAll.length ? `<span class="sub" style="margin:0">(פון ${yAll.length} · ${money(all)})</span>` : ''}</div>
-   <table><thead><tr><th>טאג</th><th>פון וועמען</th><th>וואס</th><th>סכום</th><th>אינוואיס</th><th></th></tr></thead><tbody>
+   <table><thead><tr><th>Date</th><th>Vendor</th><th>What</th><th>Amount</th><th>Invoice</th><th></th></tr></thead><tbody>
    ${L.map(x => `<tr><td class="num" style="font-size:13px">${fmtD(x.date)}</td><td><b>${esc(x.vendor || '')}</b></td><td style="font-size:13px">${esc(x.desc || '')}<br><small class="dim">${esc(x.by || '')}</small></td><td class="num"><b>${money(x.amt)}</b>${expDedTag(x)}</td>
     <td>${x.file ? `<button class="btn ghost sm" title="${esc(x.file.name)}" onclick="expOpen('${x.id}')">📎 ${esc(x.file.name.length > 22 ? x.file.name.slice(0, 20) + '…' : x.file.name)}</button>` : '<span class="dim">—</span>'}</td>
     <td><button class="btn ghost sm" onclick="expForm('${x.id}')">Edit</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">נאך קיין עקספענסעס</td></tr>'}
-   </tbody>${L.length ? `<tfoot><tr><td colspan="3" style="text-align:left"><b>סך הכל</b></td><td class="num"><b>${money(tot)}</b></td><td colspan="2"></td></tr></tfoot>` : ''}</table></div>`;
+   </tbody>${L.length ? `<tfoot><tr><td colspan="3" style="text-align:left"><b>Total</b></td><td class="num"><b>${money(tot)}</b></td><td colspan="2"></td></tr></tfoot>` : ''}</table></div>`;
 }
 // ---------- 🍽️ dinner expenses page (owner, v1.54): like QuickBooks – vendors listed on the left, click one for every
 // year and charge with its invoice; yearly report to print or download; ⚠️ when a vendor charged more than the year before.
 function expCard(F) {
   const y = expYearOf(todayS()), Y = F.expYears[y] || { total: 0, covered: 0, left: 0 }, n = F.expenses.filter(x => x.hy === y).length, up = expVendors(F).filter(v => v.up[y]).length;
-  return `<div class="box" style="margin-top:18px;cursor:pointer" onclick="go('exp')"><div class="row" style="margin:0"><h3 style="margin:0">🍽️ דינער עקספענסעס</h3><div class="spacer"></div><button class="btn gold sm">Open ›</button></div>
-   <div class="stats" style="margin:10px 0 0"><div class="stat"><b>${money(Y.total)}</b><span>${HEB.gem(y)} · ${n} עקספענסעס</span></div><div class="stat"><b class="zero">${money(Y.covered)}</b><span>שוין געדעקט</span></div><div class="stat"><b class="${Y.left > 0.009 ? 'bal' : 'zero'}">${money(Y.left)}</b><span>נאך צו דעקן</span></div>${up ? `<div class="stat"><b class="bal">⚠️ ${up}</b><span>פירמעס בעטן מער ווי פאראיאר</span></div>` : ''}</div></div>`;
+  return `<div class="box" style="margin-top:18px;cursor:pointer" onclick="go('exp')"><div class="row" style="margin:0"><h3 style="margin:0">🍽️ Dinner Expenses</h3><div class="spacer"></div><button class="btn gold sm">Open ›</button></div>
+   <div class="stats" style="margin:10px 0 0"><div class="stat"><b>${money(Y.total)}</b><span>${HEB.gem(y)} · ${n} עקספענסעס</span></div><div class="stat"><b class="zero">${money(Y.covered)}</b><span>Covered</span></div><div class="stat"><b class="${Y.left > 0.009 ? 'bal' : 'zero'}">${money(Y.left)}</b><span>Still to cover</span></div>${up ? `<div class="stat"><b class="bal">⚠️ ${up}</b><span>Vendors charging more than last year</span></div>` : ''}</div></div>`;
 }
 // every vendor: totals per Jewish year, and the years it charged more than the year before
 function expVendors(F) {
@@ -953,15 +953,15 @@ const expCatOf = name => ((SET().expVendCat || {})[(name || '').trim().toLowerCa
 const expCatName = id => { const c = expCats().find(x => x.id === id); if (!c) return ''; const p = c.parent && expCats().find(x => x.id === c.parent); return p ? p.name + ' › ' + c.name : c.name; };
 const expCatTree = () => expCats().filter(c => !c.parent).map(t => ({ t, subs: expCats().filter(c => c.parent === t.id) }));
 const expCatIds = id => [id].concat(expCats().filter(c => c.parent === id).map(c => c.id));   // a category with its sub-categories
-const expCatOpts = cur => '<option value="">— בלי קאטעגאריע —</option>' + expCatTree().map(({ t, subs }) => `<option value="${t.id}" ${cur === t.id ? 'selected' : ''}>${esc(t.name)}</option>` + subs.map(s => `<option value="${s.id}" ${cur === s.id ? 'selected' : ''}>&nbsp;&nbsp;&nbsp;↳ ${esc(s.name)}</option>`).join('')).join('');
+const expCatOpts = cur => '<option value="">— No category —</option>' + expCatTree().map(({ t, subs }) => `<option value="${t.id}" ${cur === t.id ? 'selected' : ''}>${esc(t.name)}</option>` + subs.map(s => `<option value="${s.id}" ${cur === s.id ? 'selected' : ''}>&nbsp;&nbsp;&nbsp;↳ ${esc(s.name)}</option>`).join('')).join('');
 async function expSetCat(name, id) { const m = Object.assign({}, SET().expVendCat || {}); const k = (name || '').trim().toLowerCase(); if (id) m[k] = id; else delete m[k]; await emit('settings', 's', { expVendCat: m }); toast('✓ Saved'); render(); }
 function expCatsForm() {
   const C = expCats();
-  modal(`<h2>קאטעגאריעס</h2><p class="sub">טוישט א נאמען, לייגט צו, אדער מעקט אויס. "אונטער" = א סאב־קאטעגאריע.</p>
-   <table id="ecat"><thead><tr><th>נאמען</th><th>אונטער</th><th></th></tr></thead><tbody>${C.map(c => expCatRow(c, C)).join('')}</tbody></table>
+  modal(`<h2>Categories</h2><p class="sub">טוישט א נאמען, לייגט צו, אדער מעקט אויס. "אונטער" = א סאב־קאטעגאריע.</p>
+   <table id="ecat"><thead><tr><th>Name</th><th>Under</th><th></th></tr></thead><tbody>${C.map(c => expCatRow(c, C)).join('')}</tbody></table>
    <div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="expCatAdd()">+ Add</button><div class="spacer"></div><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="expCatsSave()">Save</button></div>`);
 }
-const expCatRow = (c, C) => `<tr data-id="${c.id}"><td><input class="ecn" value="${esc(c.name)}"></td><td><select class="ecp"><option value="">— (הויפט קאטעגאריע)</option>${C.filter(t => !t.parent && t.id !== c.id).map(t => `<option value="${t.id}" ${c.parent === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></td><td><button class="btn ghost sm" onclick="this.closest('tr').remove()">Delete</button></td></tr>`;
+const expCatRow = (c, C) => `<tr data-id="${c.id}"><td><input class="ecn" value="${esc(c.name)}"></td><td><select class="ecp"><option value="">— (main category)</option>${C.filter(t => !t.parent && t.id !== c.id).map(t => `<option value="${t.id}" ${c.parent === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></td><td><button class="btn ghost sm" onclick="this.closest('tr').remove()">Delete</button></td></tr>`;
 function expCatAdd() { const C = expCats(); $('#ecat tbody').insertAdjacentHTML('beforeend', expCatRow({ id: 'c' + Date.now().toString(36), name: '', parent: '' }, C)); const i = $('#ecat tbody tr:last-child .ecn'); if (i) i.focus(); }
 async function expCatsSave() {
   const L = [...document.querySelectorAll('#ecat tbody tr')].map(tr => ({ id: tr.dataset.id, name: tr.querySelector('.ecn').value.trim(), parent: tr.querySelector('.ecp').value })).filter(c => c.name);
@@ -986,11 +986,11 @@ function vExp() {
     return crow(t.id, t.name, all, 0, true) + own.map(v => vrow(v, 1)).join('') + subs.map(s => { const sv = list.filter(v => expCatOf(v.name) === s.id); return (q && !sv.length) ? '' : crow(s.id, s.name, sv, 1) + sv.map(v => vrow(v, 2)).join(''); }).join('');
   }).join('');
   const none = list.filter(v => !expCats().some(c => c.id === expCatOf(v.name)));
-  const side = `<div class="expside"><div class="expvi exphead" onclick="ui.expV='';ui.expC='';vExp()"><b>📋 אלע פירמעס</b><i>${money(grand)}</i></div>
-   ${tree}${none.length ? crow('__none', 'בלי קאטעגאריע', none, 0, true) + none.map(v => vrow(v, 1)).join('') : ''}
+  const side = `<div class="expside"><div class="expvi exphead" onclick="ui.expV='';ui.expC='';vExp()"><b>📋 All vendors</b><i>${money(grand)}</i></div>
+   ${tree}${none.length ? crow('__none', 'No category', none, 0, true) + none.map(v => vrow(v, 1)).join('') : ''}
    <div class="expvi" onclick="expCatsForm()" style="color:var(--muted)"><b>⚙️ קאטעגאריעס…</b></div></div>`;
   const scope = ui.expC === '__none' ? none : ui.expC ? list.filter(v => inCat(v, expCatIds(ui.expC))) : list;
-  const scopeName = ui.expC === '__none' ? 'בלי קאטעגאריע' : ui.expC ? expCatName(ui.expC) : 'אלע פירמעס';
+  const scopeName = ui.expC === '__none' ? 'No category' : ui.expC ? expCatName(ui.expC) : 'All vendors';
   let main;
   const D = ui.expD || {}, dOn = !!(D.f || D.t), listOn = dOn || ui.expList;
   if (listOn) {   // 📅 v2.40 (owner): every charge in one list – by day / date range, select and change many at once
@@ -1002,22 +1002,22 @@ function vExp() {
   } else if (sel) {   // one vendor: every year, every charge with its invoice
     const ys = Object.keys(sel.years).map(Number).sort((a, b) => b - a).filter(v => y === 'all' || v === y);
     main = `<div class="row" style="margin:0 0 8px"><h2 style="margin:0">${esc(sel.name)}</h2><label style="font-size:13px;display:flex;gap:6px;align-items:center">🗂️ <select class="mini" onchange="expSetCat(${esc(JSON.stringify(sel.name))},this.value)">${expCatOpts(expCatOf(sel.name))}</select></label><div class="spacer"></div><button class="btn gold sm" onclick="expForm(null,${esc(JSON.stringify(sel.name))})">+ New expense</button></div>
-     <div class="stats" style="margin-bottom:12px">${Object.keys(sel.years).map(Number).sort((a, b) => b - a).slice(0, 4).map(v => `<div class="stat"><b>${money(sel.years[v])}</b><span>${HEB.gem(v)}${sel.up[v] ? ` <span class="tag late">⚠️ ${expPct(sel.up[v])}</span>` : ''}</span></div>`).join('')}<div class="stat"><b>${money(sel.total)}</b><span>סך הכל אלע יארן</span></div></div>
+     <div class="stats" style="margin-bottom:12px">${Object.keys(sel.years).map(Number).sort((a, b) => b - a).slice(0, 4).map(v => `<div class="stat"><b>${money(sel.years[v])}</b><span>${HEB.gem(v)}${sel.up[v] ? ` <span class="tag late">⚠️ ${expPct(sel.up[v])}</span>` : ''}</span></div>`).join('')}<div class="stat"><b>${money(sel.total)}</b><span>Total, all years</span></div></div>
      ${ys.map(v => { const L = sel.list.filter(x => x.hy === v).sort((a, b) => (a.date || '').localeCompare(b.date || '')); return `<div class="expyr"><div class="row" style="margin:0 0 6px"><h3 style="margin:0">${HEB.gem(v)}</h3>${sel.up[v] ? `<span class="tag late">⚠️ ${expPct(sel.up[v])} מער ווי ${HEB.gem(v - 1)} (${money(sel.years[v - 1])})</span>` : (sel.years[v - 1] ? `<span class="dim" style="font-size:13px">${HEB.gem(v - 1)}: ${money(sel.years[v - 1])}</span>` : '')}<div class="spacer"></div><b>${money(sel.years[v])}</b></div>
-       <table><thead><tr><th>טאג</th><th>וואס</th><th>סכום</th><th>אינוואיס</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td class="num" style="font-size:13px">${fmtD(x.date)}</td><td style="font-size:13px">${esc(x.desc || '')}<br><small class="dim">${esc(x.by || '')}</small></td><td class="num"><b>${money(x.amt)}</b>${expDedTag(x)}</td>
+       <table><thead><tr><th>Date</th><th>What</th><th>Amount</th><th>Invoice</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td class="num" style="font-size:13px">${fmtD(x.date)}</td><td style="font-size:13px">${esc(x.desc || '')}<br><small class="dim">${esc(x.by || '')}</small></td><td class="num"><b>${money(x.amt)}</b>${expDedTag(x)}</td>
         <td>${x.file ? `<button class="btn ghost sm" title="${esc(x.file.name)}" onclick="expOpen('${x.id}')">📎 ${esc(x.file.name.length > 22 ? x.file.name.slice(0, 20) + '…' : x.file.name)}</button>` : '<span class="dim">—</span>'}</td><td><button class="btn ghost sm" onclick="expForm('${x.id}')">Edit</button></td></tr>`).join('')}</tbody></table></div>`; }).join('') || '<div class="empty">—</div>'}`;
   } else {   // all vendors: a table of every vendor × year
     const cols = (y === 'all' ? years : [y, y - 1].filter(v => years.includes(v) || v === y)).slice(0, 6);
     main = `<h2 style="margin:0 0 8px">${ui.expC ? '📁' : '📋'} ${esc(scopeName)} ${y === 'all' ? '' : HEB.gem(y)}</h2>
-     <table><thead><tr><th>פירמע</th>${ui.expC ? '' : '<th>קאטעגאריע</th>'}${cols.map(v => `<th>${HEB.gem(v)}</th>`).join('')}<th></th></tr></thead><tbody>
+     <table><thead><tr><th>Vendor</th>${ui.expC ? '' : '<th>Category</th>'}${cols.map(v => `<th>${HEB.gem(v)}</th>`).join('')}<th></th></tr></thead><tbody>
      ${scope.map(v => `<tr style="cursor:pointer" onclick="ui.expV=${esc(JSON.stringify(v.name))};vExp()"><td><b>${esc(v.name)}</b></td>${ui.expC ? '' : `<td style="font-size:12px">${esc(expCatName(expCatOf(v.name))) || '<span class="dim">—</span>'}</td>`}${cols.map(c => `<td class="num">${v.years[c] ? money(v.years[c]) : '<span class="dim">—</span>'}${v.up[c] ? ` <span class="tag late">⚠️ ${expPct(v.up[c])}</span>` : ''}</td>`).join('')}<td class="dim" style="font-size:12px">${v.list.filter(inY).length} ›</td></tr>`).join('') || `<tr><td colspan="${cols.length + 3}" class="empty">נאך קיין עקספענסעס</td></tr>`}</tbody>
-     <tfoot><tr><td><b>סך הכל</b></td>${ui.expC ? '' : '<td></td>'}${cols.map(c => `<td class="num"><b>${money(scope.reduce((s, v) => s + (v.years[c] || 0), 0))}</b></td>`).join('')}<td></td></tr></tfoot></table>`;
+     <tfoot><tr><td><b>Total</b></td>${ui.expC ? '' : '<td></td>'}${cols.map(c => `<td class="num"><b>${money(scope.reduce((s, v) => s + (v.years[c] || 0), 0))}</b></td>`).join('')}<td></td></tr></tfoot></table>`;
   }
-  $('#main').innerHTML = `<div class="row"><button class="btn ghost sm" onclick="go('fund')">‹ פאנדרעיזינג חשבונות</button><h2 style="margin:0">דינער עקספענסעס</h2><div class="spacer"></div>
+  $('#main').innerHTML = `<div class="row"><button class="btn ghost sm" onclick="go('fund')">‹ Fundraiser Pay</button><h2 style="margin:0">Dinner Expenses</h2><div class="spacer"></div>
     <button class="btn ghost sm" onclick="expReport()">🖨️ Report</button><button class="btn ghost sm" onclick="expReportXls()">⬇ Excel</button><button class="btn gold" onclick="expForm()">+ New expense</button></div>
-   <div class="row" style="margin:8px 0"><div class="chips">${years.map(v => `<button class="chip ${v === y ? 'on' : ''}" onclick="ui.expY=${v};vExp()">${HEB.gem(v)}</button>`).join('')}<button class="chip ${y === 'all' ? 'on' : ''}" onclick="ui.expY='all';vExp()">אלע יארן</button></div>
+   <div class="row" style="margin:8px 0"><div class="chips">${years.map(v => `<button class="chip ${v === y ? 'on' : ''}" onclick="ui.expY=${v};vExp()">${HEB.gem(v)}</button>`).join('')}<button class="chip ${y === 'all' ? 'on' : ''}" onclick="ui.expY='all';vExp()">All years</button></div>
     <input id="expq" placeholder="🔍 Search: vendor, what, amount..." value="${esc(q)}" style="flex:1;min-width:200px;max-width:320px"></div>
-   <div class="row expdrow" style="margin:0 0 10px"><span style="font-size:13px">📅 טאג:</span>${dateField('expdf', D.f, { clear: 1 })}<span style="font-size:13px">ביז</span>${dateField('expdt', D.t, { clear: 1 })}
+   <div class="row expdrow" style="margin:0 0 10px"><span style="font-size:13px">Date</span>${dateField('expdf', D.f, { clear: 1 })}<span style="font-size:13px">Until</span>${dateField('expdt', D.t, { clear: 1 })}
     <button class="chip ${listOn ? 'on' : ''}" onclick="ui.expList=!(${listOn});if(!ui.expList)ui.expD={};ui.expSel=new Set();vExp()" title="אלע עקספענסעס אין איין ליסטע – אויסקלייבן און טוישן אויף איינמאל">🧾 All charges list</button>${dOn ? `<button class="btn ghost sm" onclick="ui.expD={};vExp()">✕ Clear dates</button>` : ''}</div>
    <div class="expgrid"><div class="expmain">${main}</div>${side}</div>`;
   const qi = $('#expq'); if (ui._expFocus) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); ui._expFocus = false; }
@@ -1036,12 +1036,12 @@ function expListHTML(L, title) {
   const all = ids.length && n === ids.length, tot = L.reduce((s, x) => s + x.amt, 0);
   const bar = S0.size ? `<div class="bulkbar"><b>✓ ${S0.size} אויסגעקליבן · ${money(selAmt + (hid ? [...S0].filter(id => !ids.includes(id)).reduce((s, id) => s + (+S.frexp[id].amt || 0), 0) : 0))}</b>${hid ? `<small>(${hid} נישט אין דער ליסטע)</small>` : ''}
      <button class="btn ghost sm" onclick="expBulkForm()">📅 Change date / year / vendor…</button><button class="btn ghost sm" onclick="expBulkDel()">🗑️ Delete</button><button class="btn ghost sm" onclick="ui.expSel=new Set();vExp()">✕ Clear</button></div>`
-    : `<div class="bulkbar off"><span class="dim" style="font-size:13px">☑ קלייבט אויס (אדער אלע אויבן) כדי צו טוישן דעם טאג אויף איינמאל</span></div>`;
+    : `<div class="bulkbar off"><span class="dim" style="font-size:13px">קלייבט אויס (אדער אלע אויבן) כדי צו טוישן דעם טאג אויף איינמאל</span></div>`;
   return `<h2 style="margin:0 0 6px">${title}</h2><div class="row" style="margin:0 0 4px"><b>${L.length} · ${money(tot)}</b></div>${bar}
-   <table><thead><tr><th style="width:28px"><input type="checkbox" class="selcb" ${all ? 'checked' : ''} onclick="expSelAll(this.checked)" title="אלע"></th><th>טאג</th><th>פון וועמען</th><th>וואס</th><th>יאר</th><th>סכום</th><th>אינוואיס</th><th></th></tr></thead><tbody>
+   <table><thead><tr><th style="width:28px"><input type="checkbox" class="selcb" ${all ? 'checked' : ''} onclick="expSelAll(this.checked)" title="אלע"></th><th>Date</th><th>Vendor</th><th>What</th><th>Year</th><th>Amount</th><th>Invoice</th><th></th></tr></thead><tbody>
    ${L.map(x => `<tr${S0.has(x.id) ? ' style="background:#eaf2ff"' : ''}><td><input type="checkbox" class="selcb" ${S0.has(x.id) ? 'checked' : ''} onclick="expSelT('${x.id}',this.checked)"></td><td class="num" style="font-size:13px">${fmtD(x.date)}</td><td><b>${esc(x.vendor || '')}</b></td><td style="font-size:13px">${esc(x.desc || '')}<br><small class="dim">${esc(x.by || '')}</small></td><td style="font-size:12px">${HEB.gem(x.hy)}</td><td class="num"><b>${money(x.amt)}</b>${expDedTag(x)}</td>
     <td>${x.file ? `<button class="btn ghost sm" title="${esc(x.file.name)}" onclick="expOpen('${x.id}')">📎 ${esc(x.file.name.length > 22 ? x.file.name.slice(0, 20) + '…' : x.file.name)}</button>` : '<span class="dim">—</span>'}</td><td><button class="btn ghost sm" onclick="expForm('${x.id}')">Edit</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">קיין עקספענסעס אויף די טעג</td></tr>'}
-   </tbody>${L.length ? `<tfoot><tr><td></td><td colspan="4"><b>סך הכל</b></td><td class="num"><b>${money(tot)}</b></td><td colspan="2"></td></tr></tfoot>` : ''}</table>`;
+   </tbody>${L.length ? `<tfoot><tr><td></td><td colspan="4"><b>Total</b></td><td class="num"><b>${money(tot)}</b></td><td colspan="2"></td></tr></tfoot>` : ''}</table>`;
 }
 function expSelT(id, on) { const s = expSelS(); if (on) s.add(id); else s.delete(id); vExp(); }
 function expSelAll(on) { const s = expSelS(); (window._expIds || []).forEach(id => on ? s.add(id) : s.delete(id)); vExp(); }
@@ -1050,12 +1050,12 @@ function expBulkForm() {
   const L = ids.map(id => S.frexp[id]), dates = [...new Set(L.map(x => x.date))], yrs = [...new Set(L.map(x => +x.hy))];
   const vendors = [...new Set(Object.values(S.frexp).filter(v => !v.del).map(v => v.vendor).filter(Boolean))];
   const yopts = [...new Set([0, -1, 1, -2].map(o => expYearOf(todayS()) + o).concat(yrs))].sort((a, b) => b - a);
-  modal(`<h2>טוישן ${ids.length} עקספענסעס (${money(L.reduce((s, x) => s + (+x.amt || 0), 0))})</h2>
+  modal(`<h2>Change ${ids.length} expenses (${money(L.reduce((s, x) => s + (+x.amt || 0), 0))})</h2>
    <p class="sub">יעצט: ${dates.length === 1 ? fmtD(dates[0]) : dates.length + ' פארשידענע טעג'} · ${yrs.map(v => HEB.gem(v)).join(', ')}. וואס איר לאזט ליידיג בלייבט ווי עס איז.</p><div class="grid2">
-   <label class="f">נייער טאג${dateField('xbd', '', { clear: 1 })}</label>
-   <label class="f">פאר וועלכן יאר (דינער)<select id="xby"><option value="">— לאזן ווי עס איז —</option><option value="auto">לויט דעם נייעם טאג</option>${yopts.map(v => `<option value="${v}">${HEB.gem(v)}</option>`).join('')}</select></label>
-   <label class="f">פון וועמען (פירמע)<input id="xbv" list="xbvl" placeholder="— לאזן ווי עס איז —"><datalist id="xbvl">${vendors.map(v => `<option value="${esc(v)}">`).join('')}</datalist></label>
-   <label class="f">וואס (באשרייבונג)<input id="xbs" placeholder="— לאזן ווי עס איז —"></label></div>
+   <label class="f">New date${dateField('xbd', '', { clear: 1 })}</label>
+   <label class="f">For which year (dinner)<select id="xby"><option value="">— Leave as is —</option><option value="auto">By the new date</option>${yopts.map(v => `<option value="${v}">${HEB.gem(v)}</option>`).join('')}</select></label>
+   <label class="f">Vendor<input id="xbv" list="xbvl" placeholder="— Leave as is —"><datalist id="xbvl">${vendors.map(v => `<option value="${esc(v)}">`).join('')}</datalist></label>
+   <label class="f">Description<input id="xbs" placeholder="— Leave as is —"></label></div>
    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="expBulkSave()">Save all ${ids.length}</button></div>`, 'narrow');
 }
 async function expBulkSave() {
@@ -1080,7 +1080,7 @@ function expRepGroups(vs, y) {
     G.push({ name: t.name, level: 0, vendors: vs.filter(v => cat(v) === t.id), total: all.reduce((s, v) => s + v.years[y], 0) });
     subs.forEach(su => { const L = vs.filter(v => cat(v) === su.id); if (L.length) G.push({ name: su.name, level: 1, vendors: L, total: L.reduce((s, v) => s + v.years[y], 0) }); });
   });
-  const none = vs.filter(v => !known.has(cat(v))); if (none.length) G.push({ name: 'בלי קאטעגאריע', level: 0, vendors: none, total: none.reduce((s, v) => s + v.years[y], 0) });
+  const none = vs.filter(v => !known.has(cat(v))); if (none.length) G.push({ name: 'No category', level: 0, vendors: none, total: none.reduce((s, v) => s + v.years[y], 0) });
   return G;
 }
 function expReport() {
@@ -1116,15 +1116,15 @@ const expDedTag = x => x.ded < x.amt - 0.004 ? `<br><small class="dim" title="נ
 function expForm(id, vendor) {
   const x = id ? S.frexp[id] : { date: todayS(), vendor: vendor || '', desc: '', amt: '', hy: +ui.expY || 0 };
   const vendors = [...new Set(Object.values(S.frexp).filter(v => !v.del).map(v => v.vendor).filter(Boolean))];
-  modal(`<h2>${id ? 'ענדער דינער עקספענס' : 'נייע דינער עקספענס'}</h2><div class="grid2">
-   <label class="f">טאג${dateField('xd', x.date)}</label>
-   <label class="f">סכום $<input id="xa" type="number" step="0.01" value="${esc(x.amt)}"></label>
-   <label class="f" title="ווען נאר א טייל פון דער עקספענס זאל ווערן אראפגערעכנט פון די הכנסה פאר די פאנדרעיזערס">אראפרעכענען פון די הכנסה $<input id="xded" type="number" step="0.01" min="0" value="${esc(x.ded == null ? '' : x.ded)}" placeholder="די גאנצע סכום"></label>
-   <label class="f">פאר וועלכן יאר (דינער)<select id="xy">${[0, -1, 1].map(o => expYearOf(todayS()) + o).sort((a, b) => b - a).map(v => `<option value="${v}" ${v === (+x.hy || expYearOf(x.date || todayS())) ? 'selected' : ''}>${HEB.gem(v)}</option>`).join('')}</select></label>
-   <label class="f">פון וועמען (פירמע)<input id="xv" list="xvl" value="${esc(x.vendor || '')}"><datalist id="xvl">${vendors.map(v => `<option value="${esc(v)}">`).join('')}</datalist></label>
- <label class="f">🗂️ קאטעגאריע (פאר דער פירמע)<select id="xc">${expCatOpts(expCatOf(x.vendor || ''))}</select></label>
-   <label class="f">וואס (באשרייבונג)<input id="xs" value="${esc(x.desc || '')}" placeholder="קעיטערינג, האל, בלומען..."></label>
-   <label class="f" style="grid-column:1/-1">📎 אינוואיס (PDF אדער בילד)<input id="xf" type="file" accept=".pdf,image/*,.doc,.docx,.xls,.xlsx"></label>
+  modal(`<h2>${id ? 'Edit dinner expense' : 'New dinner expense'}</h2><div class="grid2">
+   <label class="f">Date${dateField('xd', x.date)}</label>
+   <label class="f">Amount $<input id="xa" type="number" step="0.01" value="${esc(x.amt)}"></label>
+   <label class="f" title="ווען נאר א טייל פון דער עקספענס זאל ווערן אראפגערעכנט פון די הכנסה פאר די פאנדרעיזערס">Deduct from income $<input id="xded" type="number" step="0.01" min="0" value="${esc(x.ded == null ? '' : x.ded)}" placeholder="The whole amount"></label>
+   <label class="f">For which year (dinner)<select id="xy">${[0, -1, 1].map(o => expYearOf(todayS()) + o).sort((a, b) => b - a).map(v => `<option value="${v}" ${v === (+x.hy || expYearOf(x.date || todayS())) ? 'selected' : ''}>${HEB.gem(v)}</option>`).join('')}</select></label>
+   <label class="f">Vendor<input id="xv" list="xvl" value="${esc(x.vendor || '')}"><datalist id="xvl">${vendors.map(v => `<option value="${esc(v)}">`).join('')}</datalist></label>
+ <label class="f">🗂️ Category (for this vendor)<select id="xc">${expCatOpts(expCatOf(x.vendor || ''))}</select></label>
+   <label class="f">Description<input id="xs" value="${esc(x.desc || '')}" placeholder="Catering, hall, flowers..."></label>
+   <label class="f" style="grid-column:1/-1">📎 Invoice (PDF or picture)<input id="xf" type="file" accept=".pdf,image/*,.doc,.docx,.xls,.xlsx"></label>
    ${x.file ? `<div style="grid-column:1/-1" class="sub">איצטיגע: <a class="name" onclick="expOpen('${id}')">📎 ${esc(x.file.name)}</a> · <label><input type="checkbox" id="xfr"> אראפנעמען</label></div>` : ''}</div>
    <div class="row" style="justify-content:flex-end;margin-top:14px">${id ? `<button class="btn red" onclick="expDel('${id}')">Delete</button><div class="spacer"></div>` : ''}<button class="btn ghost" onclick="closeM()">Back</button><button class="btn" id="xgo" onclick="expSave('${id || ''}')">Save</button></div>`, 'narrow');
   setTimeout(() => $('#xa').focus(), 50);
@@ -1205,6 +1205,6 @@ function notifyCheck() {
   if (!L.length) { box.className = ''; box.innerHTML = ''; return; }
   box.className = 'on';
   box.innerHTML = `<div class="bh">🔔 <b>${L.length}</b> ${L.length === 1 ? 'נייע זאך' : 'נייע זאכן'} פאר אייך</div>
-   ${L.slice(0, 3).map(([, x]) => `<div class="bi" style="border-left:5px solid ${userColor(x.from)}">${esc(x.title)} <small>פון ${userChip(x.from)}</small></div>`).join('')}${L.length > 3 ? '<div class="bi">…</div>' : ''}
+   ${L.slice(0, 3).map(([, x]) => `<div class="bi" style="border-left:5px solid ${userColor(x.from)}">${esc(x.title)} <small>From ${userChip(x.from)}</small></div>`).join('')}${L.length > 3 ? '<div class="bi">…</div>' : ''}
    <div class="row" style="margin-top:8px"><button class="btn gold sm" onclick="go('todo')">Open</button><div class="spacer"></div><button class="btn ghost sm" onclick="markSeen()">Later</button></div>`;
 }

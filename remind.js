@@ -23,14 +23,14 @@ function crmForm(code) {
   modal(`<h2>Remind me to call – ${esc(acctName(code))} <small class="dim">#${code}</small></h2>
    <p class="sub">אין דער צייט קומט א טעקסט (SMS) אדער אן אימעיל מיט זיין נאמען, טעלעפאן און אקאונט נומער.</p>
    <div class="grid2">
-    <label class="f">טאג${dateField('crd', calIso(d))}</label>
-    <label class="f">צייט<input id="crt" type="time" value="${hh}" style="direction:ltr"></label>
-    <label class="f">צו וועמען שיקן דעם טעקסט<select id="crw">${team.map(t => `<option value="${esc(t.name)}" ${t.name === mine ? 'selected' : ''}>${esc(t.name)}${t.phone ? '' : ' (קיין טעלעפאן!)'}</option>`).join('')}</select></label>
-    <label class="f">ווי אזוי<select id="crh">${[['sms', '📱 SMS'], ['email', '✉️ Email'], ['both', '📱 SMS + ✉️ Email']].map(([k, l]) => `<option value="${k}" ${k === crmHow() ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    <label class="f" style="grid-column:1/-1">נאטיץ (אפציאנאל)<input id="crn" placeholder="למשל: פרעגן וועגן דינער"></label></div>
+    <label class="f">Date${dateField('crd', calIso(d))}</label>
+    <label class="f">Time<input id="crt" type="time" value="${hh}" style="direction:ltr"></label>
+    <label class="f">Who gets the text<select id="crw">${team.map(t => `<option value="${esc(t.name)}" ${t.name === mine ? 'selected' : ''}>${esc(t.name)}${t.phone ? '' : ' (no phone!)'}</option>`).join('')}</select></label>
+    <label class="f">How<select id="crh">${[['sms', '📱 SMS'], ['email', '✉️ Email'], ['both', '📱 SMS + ✉️ Email']].map(([k, l]) => `<option value="${k}" ${k === crmHow() ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label class="f" style="grid-column:1/-1">Note (optional)<input id="crn" placeholder="e.g. ask about the dinner"></label></div>
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="${crmBack(code)}">Back</button><button class="btn gold" onclick="crmSave(${code})">⏰ Save reminder</button></div>
-   ${L.length ? `<h3 style="margin:16px 0 6px">⏰ רימיינדערס</h3>${L.map(([id, x]) => `<div class="ph"><span>${x.how === 'email' ? '✉️ ' : x.how === 'both' ? '📱✉️ ' : ''}${crmWhen(x.at)} · ${esc(x.who || '')}${x.note ? ' · ' + esc(x.note) : ''}
-     ${x.sent ? ' <span class="tag ok">✓ געשיקט</span>' : x.skip ? ' <span class="tag gray">נישט געשיקט' + (x.err ? ' – ' + esc(x.err) : '') + '</span>' : x.err ? ' <span class="tag late">⚠️ ' + esc(x.err) + '</span>' : ' <span class="tag gray">ווארט</span>'}</span>
+   ${L.length ? `<h3 style="margin:16px 0 6px">⏰ Reminders</h3>${L.map(([id, x]) => `<div class="ph"><span>${x.how === 'email' ? '✉️ ' : x.how === 'both' ? '📱✉️ ' : ''}${crmWhen(x.at)} · ${esc(x.who || '')}${x.note ? ' · ' + esc(x.note) : ''}
+     ${x.sent ? ' <span class="tag ok">✓ Sent</span>' : x.skip ? ' <span class="tag gray">נישט געשיקט' + (x.err ? ' – ' + esc(x.err) : '') + '</span>' : x.err ? ' <span class="tag late">⚠️ ' + esc(x.err) + '</span>' : ' <span class="tag gray">Waiting</span>'}</span>
      ${x.sent ? '' : `<button class="btn ghost sm" onclick="crmDel('${id}',${code})">✕ Delete</button>`}</div>`).join('')}` : ''}`, 'narrow');
 }
 async function crmSave(code) {

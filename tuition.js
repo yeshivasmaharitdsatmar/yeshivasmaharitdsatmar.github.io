@@ -82,17 +82,17 @@ const tuThisYr = f => f.cur && f.yrBilled > 0.005;
 const tuScope = () => ui.tuScope || 'cur';
 const tuInScope = f => tuScope() === 'all' ? true : tuScope() === 'old' ? !tuThisYr(f) : tuThisYr(f);
 function tuScopeChips(after) {
-  return `<span class="scope">${[['cur', '🎓 די יאר'], ['old', '🕰️ אלטע עלטערן'], ['all', 'אלע']].map(([k, l]) => `<button class="chip ${tuScope() === k ? 'on' : ''}" onclick="ui.tuScope='${k}';${after}">${l}</button>`).join('')}</span>`;
+  return `<span class="scope">${[['cur', '🎓 This year'], ['old', '🕰️ Former parents'], ['all', 'All']].map(([k, l]) => `<button class="chip ${tuScope() === k ? 'on' : ''}" onclick="ui.tuScope='${k}';${after}">${l}</button>`).join('')}</span>`;
 }
 const TU_ST = { ok: ["אחריות'דיג", 'st-ok'], fix: ['צריך תיקון', 'st-fix'], ign: ['איגנארירט', 'st-ign'] };
 function tuStChip(f, long) {
   const s = f.st || {}, d = TU_ST[s.k]; if (!d) return '';
-  const mo = s.mo === null ? 'קיינמאל נישט באצאלט' : s.mo === 0 ? 'באצאלט דעם חודש' : s.mo + ' ' + (s.mo === 1 ? 'חודש' : 'חדשים') + ' אן א באצאלונג';
+  const mo = s.mo === null ? 'Never paid' : s.mo === 0 ? 'Paid this month' : s.mo + ' ' + (s.mo === 1 ? 'month' : 'months') + ' without a payment';
   return `<span class="tag ${d[1]}">${d[0]}</span>${long !== false ? ` <small class="dim">${mo}</small>` : ''}`;
 }
 
 // A balance for the screen: owed in red, a credit in green ("קרעדיט"), zero plain
-const tuBal = (n, strong) => n > 0.005 ? `<span class="bal">${strong ? '<b>' : ''}${money(n)}${strong ? '</b>' : ''}</span>` : n < -0.005 ? `<span class="credit">קרעדיט ${money(-n)}</span>` : money(0);
+const tuBal = (n, strong) => n > 0.005 ? `<span class="bal">${strong ? '<b>' : ''}${money(n)}${strong ? '</b>' : ''}</span>` : n < -0.005 ? `<span class="credit">Credit ${money(-n)}</span>` : money(0);
 const tuKidName = s => s[4] || s[5] ? (s[4] + ' ' + s[5]).trim() : (s[2] + ' ' + s[3]).trim();
 function tuFamName(code) {
   const a = IDX && IDX.by.get(+code);
@@ -119,16 +119,16 @@ function vTuition() {
   R.sort(srt === 'abc' ? (a, b) => ((IDX.by.get(a.code) || {}).lh || '').localeCompare((IDX.by.get(b.code) || {}).lh || '', 'he') : srt === 'bal' ? (a, b) => b.bal - a.bal : (a, b) => b.due - a.due || b.bal - a.bal);
   window._ln = lastNotes(); window._tuR = R;
   const chip = (k, v, t) => `<button class="chip ${ui[k] === v ? 'on' : ''}" onclick="ui.${k}='${v}';ui.tuN=100;vTuition()">${t}</button>`;
-    $('#main').innerHTML = `<div class="row"><div><h2>עלטערן</h2><p class="sub">JLS קאמפעני ${TU.co}${TU.name ? ' – ' + esc(TU.name) : ''} · דערהיינטיגט ${fmtD((TU.importedAt || '').slice(0, 10))}</p></div><div class="spacer"></div>
+    $('#main').innerHTML = `<div class="row"><div><h2>Parents</h2><p class="sub">JLS קאמפעני ${TU.co}${TU.name ? ' – ' + esc(TU.name) : ''} · דערהיינטיגט ${fmtD((TU.importedAt || '').slice(0, 10))}</p></div><div class="spacer"></div>
      <button class="btn ghost" onclick="tuXls()">⬇ Excel</button></div>
    <div class="row" style="margin:10px 0;flex-wrap:wrap;gap:6px">
     <input id="tuq" placeholder="🔍 Search: name, student, phone, #code" value="${esc(ui.tuQ || '')}" style="max-width:260px" oninput="ui.tuQ=this.value;clearTimeout(window._tuT);window._tuT=setTimeout(()=>{vTuition();const e=$('#tuq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},300)">
-    ${fltBar('tu', 'vTuition()')}${chip('tuF', 'cur', '🎓 לערנען יעצט')}${chip('tuF', 'due', '⏰ שולדיג יעצט')}${chip('tuF', 'bal', '📒 מיט באלאנס')}${chip('tuF', 'all', 'אלע (אויך פריער)')}<span class="bsep"></span>${['ok', 'fix', 'ign'].map(k => chip('tuF', k, ({ ok: '🟢', fix: '🟡', ign: '🔴' })[k] + ' ' + TU_ST[k][0] + ' (' + L.filter(f => f.st && f.st.k === k && tuInScope(f)).length + ')')).join('')}${TU_ST[ui.tuF] ? tuScopeChips('vTuition()') : ''}
-    <select class="mini" onchange="ui.tuW=this.value;vTuition()"><option value="">👤 אלע</option><option value="__me" ${ui.tuW === '__me' ? 'selected' : ''}>👤 מיינע</option><option value="__none" ${ui.tuW === '__none' ? 'selected' : ''}>👤 נישט צוגעטיילט</option>${USERS().map(u => `<option ${ui.tuW === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>
-    <select class="mini" onchange="ui.tuSort=this.value;vTuition()"><option value="due">סארטיר: שולדיג יעצט</option><option value="bal" ${srt === 'bal' ? 'selected' : ''}>סארטיר: באלאנס</option><option value="abc" ${srt === 'abc' ? 'selected' : ''}>סארטיר: א-ב</option></select>
-    <span class="dim">${R.length.toLocaleString()} פאמיליעס</span></div>
+    ${fltBar('tu', 'vTuition()')}${chip('tuF', 'cur', '🎓 Learning now')}${chip('tuF', 'due', '⏰ Owe now')}${chip('tuF', 'bal', '📒 With a balance')}${chip('tuF', 'all', 'All (earlier too)')}<span class="bsep"></span>${['ok', 'fix', 'ign'].map(k => chip('tuF', k, ({ ok: '🟢', fix: '🟡', ign: '🔴' })[k] + ' ' + TU_ST[k][0] + ' (' + L.filter(f => f.st && f.st.k === k && tuInScope(f)).length + ')')).join('')}${TU_ST[ui.tuF] ? tuScopeChips('vTuition()') : ''}
+    <select class="mini" onchange="ui.tuW=this.value;vTuition()"><option value="">👤 All</option><option value="__me" ${ui.tuW === '__me' ? 'selected' : ''}>👤 Mine</option><option value="__none" ${ui.tuW === '__none' ? 'selected' : ''}>👤 Unassigned</option>${USERS().map(u => `<option ${ui.tuW === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>
+    <select class="mini" onchange="ui.tuSort=this.value;vTuition()"><option value="due">Sort: owes now</option><option value="bal" ${srt === 'bal' ? 'selected' : ''}>Sort: balance</option><option value="abc" ${srt === 'abc' ? 'selected' : ''}>Sort: א-ב</option></select>
+    <span class="dim">${R.length.toLocaleString()} families</span></div>
    ${(bulkList('tu', R.map(f => f.code)), bulkBar('tu'))}
-   <table><thead><tr><th>${selAllBox('tu')}</th><th>עלטערן</th><th>טעלעפאן</th><th></th></tr></thead><tbody>
+   <table><thead><tr><th>${selAllBox('tu')}</th><th>Parents</th><th>Phone</th><th></th></tr></thead><tbody>
    ${R.slice(0, ui.tuN).map(f => {
     const a = IDX.by.get(f.code) || { ph: [] }, st = S.acct[f.code] || {};
     // v2.01 (owner): the outer list shows only the parent and basic account info (address, father, father-in-law, phones) –
@@ -151,7 +151,7 @@ function tuOpen(code) { if (TU && tuVersion === jlsVersion) return tuFamily(code
 function tuFamOf(code) {
   return tuCalc().L.find(x => x.code === +code) || { code: +code, kids: [], ch: [], pay: [], ct: [], billed: 0, paid: 0, bal: 0, due: 0, yrBilled: 0, yrPaid: 0, last: '', cur: false };
 }
-const tuStatN = n => n < -0.005 ? `<span class="credit">קרעדיט ${money(-n)}</span>` : money(n);
+const tuStatN = n => n < -0.005 ? `<span class="credit">Credit ${money(-n)}</span>` : money(n);
 function tuTabGo(k) { tuTab = k; acctTabGo(k); }
 async function tuAddNote(code) { const t = ($('#tuhn').value || '').trim(); if (!t) return; await emit('hist', uid(), { code: +code, text: t, area: 'tu' }); tuTab = 'hist'; tuFamily(code); }
 async function tuSaveMail(code) { await emit('acct', +code, { email: ($('#tuem').value || '').trim() }); toast('✓ Saved'); }
@@ -174,7 +174,7 @@ function tuFamily(code) {
   const L = (IDX.lk && IDX.lk.get(code)) || { f: [], fl: [], k: [], sl: [] }, udf = (JD.udf || []).filter(u => u[0] === code);
   const st = S.acct[code] || {}, curKids = f.kids.filter(k => !k[8] || k[8] >= t);
   const sum = (L2, i) => Math.round(L2.reduce((s, x) => s + (+x[i] || 0), 0) * 100) / 100;
-  const yrRow = (y, n) => `<tr class="yrsep"><td colspan="${n}">📅 ${HEB.gem(y)}</td></tr>`;
+  const yrRow = (y, n) => `<tr class="yrsep"><td colspan="${n}">${HEB.gem(y)}</td></tr>`;
   // Children: classes per year from JLS StudentDate, open balance per child (bills due, not on hold)
   const kidOpen = n => Math.round(f.ch.reduce((s, c) => s + (c[10] === n && !c[7] && c[2] && c[2] <= t ? +c[5] || 0 : 0), 0) * 100) / 100;
   const kidYears = n => (TU.enroll || []).filter(e => e[0] === n).sort((x, y) => (x[2] || '').localeCompare(y[2] || '')).map(e => `${e[2] ? HEB.gem(tuHY(e[2])) : ''}${e[4] ? ': ' + esc(e[4]) : ''}`).join(' · ');
@@ -196,44 +196,44 @@ function tuFamily(code) {
     ['tasks', '✅ Tasks (' + tasks.filter(x => !x[1].done).length + ')']];
   if (!tabs.some(x => x[0] === tuTab)) tuTab = 'gen';
   const body = {
-    gen: `<div class="cols"><div class="box acb-blue"><div class="k">📞 טעלעפאן · 🏠 אדרעס</div>
-   ${(a.ph || []).map(x => `<div class="ph"><span>${esc(x[0] || 'טעלעפאן')}</span><span class="num"><span class="phn">${esc(x[1])}</span> ${callBtn(x[1], code)}</span></div>`).join('') || '<div class="sub">קיין טעלעפאן</div>'}
+    gen: `<div class="cols"><div class="box acb-blue"><div class="k">📞 Phone & Address</div>
+   ${(a.ph || []).map(x => `<div class="ph"><span>${esc(x[0] || 'Phone')}</span><span class="num"><span class="phn">${esc(x[1])}</span> ${callBtn(x[1], code)}</span></div>`).join('') || '<div class="sub">קיין טעלעפאן</div>'}
    <div style="margin:8px 0 4px">🏠 ${mapA(a.a)}</div>
    ${a.w || a.wh ? `<div style="margin:4px 0">👩 <b>${esc(a.wh || a.w)}</b> <span class="heb">${esc(a.wh ? a.w : '')}</span></div>` : ''}
    ${(a.em || []).map(e => `<div style="margin:4px 0">✉️ <span class="ltr">${esc(e)}</span></div>`).join('')}
-   ${a.x ? '<span class="tag gray">נישט אקטיוו אין JLS</span>' : ''}</div>
-  <div class="box acb-gold"><div class="k">🎓 שכר לימוד</div>
-   <div class="ph"><span>ווי ער באצאלט</span><span>${tuStChip(f) || '—'}</span></div>
-   <div class="ph"><span>לעצטע באצאלונג</span><span class="num">${f.last ? fmtD(f.last) : '—'}</span></div>
-   <div class="ph"><span>תלמידים יעצט</span><span>${curKids.map(k => `<b>${esc(tuKidName(k))}</b>${k[6] ? ` <small class="dim">${esc(k[6])}</small>` : ''}`).join(', ') || '—'}</span></div>
+   ${a.x ? '<span class="tag gray">Inactive in JLS</span>' : ''}</div>
+  <div class="box acb-gold"><div class="k">🎓 Tuition</div>
+   <div class="ph"><span>How he pays</span><span>${tuStChip(f) || '—'}</span></div>
+   <div class="ph"><span>Last payment</span><span class="num">${f.last ? fmtD(f.last) : '—'}</span></div>
+   <div class="ph"><span>Students now</span><span>${curKids.map(k => `<b>${esc(tuKidName(k))}</b>${k[6] ? ` <small class="dim">${esc(k[6])}</small>` : ''}`).join(', ') || '—'}</span></div>
    <div class="grid2" style="margin-top:8px">
-    <label class="f">ווער קאלט וועגן שכר לימוד${whoSel(`tuAssign(${code},this.value)`, st.tuWho || '')}</label>
-    <label class="f">✉️ אימעיל פאר סטעיטמענטס<span class="row" style="margin:0;gap:4px;flex-wrap:nowrap"><input id="tuem" type="email" style="direction:ltr;flex:1" value="${esc(typeof emailOf === 'function' ? emailOf(code) : st.email || '')}" placeholder="name@example.com"><button class="btn sm" onclick="tuSaveMail(${code})">Save</button></span></label></div></div></div>`,
-    kids: `<table class="actbl"><thead><tr><th>נאמען</th><th>קלאס</th><th>אנגעהויבן</th><th>געלערנט ביז</th><th>קלאסן לויט יאר</th><th class="num">אפן (פעליג)</th></tr></thead><tbody>
-    ${f.kids.slice().sort((x, y) => (!x[8] || x[8] >= t ? 0 : 1) - (!y[8] || y[8] >= t ? 0 : 1) || (y[7] || '').localeCompare(x[7] || '')).map(k => { const o = kidOpen(k[0]), old = k[8] && k[8] < t; return `<tr style="${old ? 'opacity:.55' : ''}"><td><b>${esc((k[4] + ' ' + k[5]).trim())}</b> <small class="dim">${esc((k[2] + ' ' + k[3]).trim())}</small>${old ? ` <span class="tag gray">געלערנט ביז ${HEB.gem(tuHY(k[8]))}</span>` : ''}</td><td>${esc(k[6])}</td><td class="num">${fmtD(k[7])}</td><td class="num">${k[8] ? fmtD(k[8]) : ''}</td><td style="font-size:12px">${kidYears(k[0])}</td><td class="num">${o > 0.005 ? tuBal(o) : ''}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">—</td></tr>'}</tbody></table>`,
-    ct: ct.length ? `<table class="actbl"><thead><tr><th>יאר</th><th>וואס</th><th>תלמיד</th><th class="num">סכום</th><th>פון – ביז</th><th>Period</th><th>נאטיץ</th></tr></thead><tbody>
-    ${ct.map(c => `<tr style="${c[3] && c[3] < t ? 'opacity:.6' : ''}"><td>${HEB.gem(tuHY(c[2]))}</td><td>${esc(c[5] || c[4])}${c[10] ? ' <span class="tag gray">סקאלערשיפ</span>' : ''}</td><td style="font-size:13px">${esc(kidOf(c[9]))}</td><td class="num">${money(c[6])}</td><td class="num" style="font-size:13px">${fmtD(c[2])} – ${c[3] ? fmtD(c[3]) : ''}</td><td style="font-size:12px">${esc(c[8] || '')}</td><td style="font-size:12px">${esc(c[11])}</td></tr>`).join('')}</tbody>
-     <tfoot><tr class="tot"><td colspan="3"><b>סך הכל (${ct.length})</b></td><td class="num"><b>${money(sum(ct, 6))}</b></td><td colspan="3"></td></tr></tfoot></table>` : '<div class="empty">קיין קאנטראקטן</div>',
-    ch: ch.length ? (ys = null, `<table class="actbl"><thead><tr><th>פעליג</th><th>וואס</th><th>Period</th><th>קינד</th><th class="num">סכום</th><th class="num">באצאלט</th><th class="num">באלאנס</th></tr></thead><tbody>
+    <label class="f">Who calls about tuition${whoSel(`tuAssign(${code},this.value)`, st.tuWho || '')}</label>
+    <label class="f">✉️ Email for statements<span class="row" style="margin:0;gap:4px;flex-wrap:nowrap"><input id="tuem" type="email" style="direction:ltr;flex:1" value="${esc(typeof emailOf === 'function' ? emailOf(code) : st.email || '')}" placeholder="name@example.com"><button class="btn sm" onclick="tuSaveMail(${code})">Save</button></span></label></div></div></div>`,
+    kids: `<table class="actbl"><thead><tr><th>Name</th><th>Class</th><th>Started</th><th>Learned until</th><th>Classes by year</th><th class="num">Open (due)</th></tr></thead><tbody>
+    ${f.kids.slice().sort((x, y) => (!x[8] || x[8] >= t ? 0 : 1) - (!y[8] || y[8] >= t ? 0 : 1) || (y[7] || '').localeCompare(x[7] || '')).map(k => { const o = kidOpen(k[0]), old = k[8] && k[8] < t; return `<tr style="${old ? 'opacity:.55' : ''}"><td><b>${esc((k[4] + ' ' + k[5]).trim())}</b> <small class="dim">${esc((k[2] + ' ' + k[3]).trim())}</small>${old ? ` <span class="tag gray">Until ${HEB.gem(tuHY(k[8]))}</span>` : ''}</td><td>${esc(k[6])}</td><td class="num">${fmtD(k[7])}</td><td class="num">${k[8] ? fmtD(k[8]) : ''}</td><td style="font-size:12px">${kidYears(k[0])}</td><td class="num">${o > 0.005 ? tuBal(o) : ''}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">—</td></tr>'}</tbody></table>`,
+    ct: ct.length ? `<table class="actbl"><thead><tr><th>Year</th><th>What</th><th>Student</th><th class="num">Amount</th><th>From – to</th><th>Period</th><th>Note</th></tr></thead><tbody>
+    ${ct.map(c => `<tr style="${c[3] && c[3] < t ? 'opacity:.6' : ''}"><td>${HEB.gem(tuHY(c[2]))}</td><td>${esc(c[5] || c[4])}${c[10] ? ' <span class="tag gray">Scholarship</span>' : ''}</td><td style="font-size:13px">${esc(kidOf(c[9]))}</td><td class="num">${money(c[6])}</td><td class="num" style="font-size:13px">${fmtD(c[2])} – ${c[3] ? fmtD(c[3]) : ''}</td><td style="font-size:12px">${esc(c[8] || '')}</td><td style="font-size:12px">${esc(c[11])}</td></tr>`).join('')}</tbody>
+     <tfoot><tr class="tot"><td colspan="3"><b>Total (${ct.length})</b></td><td class="num"><b>${money(sum(ct, 6))}</b></td><td colspan="3"></td></tr></tfoot></table>` : '<div class="empty">קיין קאנטראקטן</div>',
+    ch: ch.length ? (ys = null, `<table class="actbl"><thead><tr><th>Due</th><th>What</th><th>Period</th><th>Child</th><th class="num">Amount</th><th class="num">Paid</th><th class="num">Balance</th></tr></thead><tbody>
     ${ch.map(c => { const y = tuSY(c[2]); const sep = y !== ys ? (ys = y, yrRow(y, 7)) : ''; return sep + `<tr style="${c[7] ? 'opacity:.55' : ''}"><td class="num">${fmtD(c[2])}</td><td>${esc(c[6])}${c[7] ? ' <span class="tag gray">Hold</span>' : ''}${c[8] ? `<br><small class="dim">${esc(c[8])}</small>` : ''}</td><td style="font-size:12px">${esc(c[11] || '')}</td><td style="font-size:13px">${esc(kidOf(c[10]))}</td>
       <td class="num">${money(c[3])}</td><td class="num">${money(c[4])}</td><td class="num ${c[5] > 0.5 && c[2] <= t && !c[7] ? 'bal' : 'zero'}">${money(c[5])}</td></tr>`; }).join('')}</tbody>
-     <tfoot><tr class="tot"><td colspan="4"><b>סך הכל (${ch.length})</b></td><td class="num"><b>${money(sum(ch.filter(c => !c[7]), 3))}</b></td><td class="num"><b>${money(sum(ch.filter(c => !c[7]), 4))}</b></td><td class="num"><b>${money(sum(ch.filter(c => !c[7]), 5))}</b></td></tr></tfoot></table>`) : '<div class="empty">קיין בילס</div>',
-    pay: pay.length ? (ys = null, `<table class="actbl paytbl"><thead><tr><th>דאטום</th><th class="num">סכום</th><th>ווי</th><th>שעק #</th><th>Period</th><th>תלמיד</th><th>רעסיט #</th><th>נאטיץ</th></tr></thead><tbody>
-    ${pay.map(p => { const y = tuSY(p[2]); const sep = y !== ys ? (ys = y, yrRow(y, 8)) : ''; return sep + `<tr style="${p[7] ? 'opacity:.5' : ''}"><td class="num">${fmtD(p[2])}</td><td class="num">${money(p[3])}${p[7] ? ` <span class="tag late">ריפאנד ${money(p[7])}</span>` : ''}</td><td>${esc(p[4])}</td><td class="num">${esc(p[5])}</td><td style="font-size:12px">${esc(p[8] || '')}</td><td style="font-size:13px">${esc(kidOf(p[9]))}</td><td class="num" style="font-size:12px">${esc(p[10] || '')}</td><td style="font-size:12px">${esc(p[6])}</td></tr>`; }).join('')}</tbody>
-     <tfoot><tr class="tot"><td><b>סך הכל (${pay.length})</b></td><td class="num"><b>${money(Math.round(pay.reduce((s, p) => s + (+p[3] || 0) - (+p[7] || 0), 0) * 100) / 100)}</b></td><td colspan="6"></td></tr></tfoot></table>`) : '<div class="empty">קיין באצאלונגען</div>',
-    hist: `<div class="row"><input id="tuhn" placeholder="שרייבט א נאטיץ..." style="flex:1" onkeydown="if(event.key==='Enter')tuAddNote(${code})"><button class="btn" onclick="tuAddNote(${code})">Add</button></div>${micBar('tuhn', code, `tuTab='hist';tuFamily(${code})`)}<div class="hist">${hist.map(h => `<div><small>${fmtD((h.at || '').slice(0, 10))} · ${esc(h.by || '')}${h.edAt ? ' <span class="dim">(טוישט)</span>' : ''}${histBtns(h._id, `tuFamily(${code})`)}</small><br>${esc(h.text)}${voiceTag(h)}</div>`).join('') || '<div class="sub">נאך קיין נאטיצן</div>'}</div>`,
-    all: led.length ? `<table class="actbl"><thead><tr><th>דאטום</th><th>סארט</th><th>באשרייבונג</th><th>קינד</th><th class="num">טשארדזש</th><th class="num">באצאלט</th><th class="num">באלאנס</th></tr></thead><tbody>
+     <tfoot><tr class="tot"><td colspan="4"><b>Total (${ch.length})</b></td><td class="num"><b>${money(sum(ch.filter(c => !c[7]), 3))}</b></td><td class="num"><b>${money(sum(ch.filter(c => !c[7]), 4))}</b></td><td class="num"><b>${money(sum(ch.filter(c => !c[7]), 5))}</b></td></tr></tfoot></table>`) : '<div class="empty">קיין בילס</div>',
+    pay: pay.length ? (ys = null, `<table class="actbl paytbl"><thead><tr><th>Date</th><th class="num">Amount</th><th>How</th><th>Check #</th><th>Period</th><th>Student</th><th>Receipt #</th><th>Note</th></tr></thead><tbody>
+    ${pay.map(p => { const y = tuSY(p[2]); const sep = y !== ys ? (ys = y, yrRow(y, 8)) : ''; return sep + `<tr style="${p[7] ? 'opacity:.5' : ''}"><td class="num">${fmtD(p[2])}</td><td class="num">${money(p[3])}${p[7] ? ` <span class="tag late">Refund ${money(p[7])}</span>` : ''}</td><td>${esc(p[4])}</td><td class="num">${esc(p[5])}</td><td style="font-size:12px">${esc(p[8] || '')}</td><td style="font-size:13px">${esc(kidOf(p[9]))}</td><td class="num" style="font-size:12px">${esc(p[10] || '')}</td><td style="font-size:12px">${esc(p[6])}</td></tr>`; }).join('')}</tbody>
+     <tfoot><tr class="tot"><td><b>Total (${pay.length})</b></td><td class="num"><b>${money(Math.round(pay.reduce((s, p) => s + (+p[3] || 0) - (+p[7] || 0), 0) * 100) / 100)}</b></td><td colspan="6"></td></tr></tfoot></table>`) : '<div class="empty">קיין באצאלונגען</div>',
+    hist: `<div class="row"><input id="tuhn" placeholder="Write a note..." style="flex:1" onkeydown="if(event.key==='Enter')tuAddNote(${code})"><button class="btn" onclick="tuAddNote(${code})">Add</button></div>${micBar('tuhn', code, `tuTab='hist';tuFamily(${code})`)}<div class="hist">${hist.map(h => `<div><small>${fmtD((h.at || '').slice(0, 10))} · ${esc(h.by || '')}${h.edAt ? ' <span class="dim">(טוישט)</span>' : ''}${histBtns(h._id, `tuFamily(${code})`)}</small><br>${esc(h.text)}${voiceTag(h)}</div>`).join('') || '<div class="sub">נאך קיין נאטיצן</div>'}</div>`,
+    all: led.length ? `<table class="actbl"><thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Child</th><th class="num">Charge</th><th class="num">Paid</th><th class="num">Balance</th></tr></thead><tbody>
     ${led.map(r => { const x = r.x; return r.k === 'c'
       ? `<tr style="${x[7] ? 'opacity:.55' : ''}"><td class="num">${fmtD(r.d)}</td><td>🧾 Charge</td><td>${esc(x[6])}${x[7] ? ' <span class="tag gray">Hold</span>' : ''}</td><td style="font-size:13px">${esc(kidOf(x[10]))}</td><td class="num">${money(x[3])}</td><td></td><td class="num">${tuBal(r.bal)}</td></tr>`
-      : `<tr style="${x[7] ? 'opacity:.55' : ''}"><td class="num">${fmtD(r.d)}</td><td>💵 Payment</td><td>${esc(x[4])}${x[5] ? ' #' + esc(x[5]) : ''}${x[7] ? ` <span class="tag late">ריפאנד ${money(x[7])}</span>` : ''}</td><td style="font-size:13px">${esc(kidOf(x[9]))}</td><td></td><td class="num" style="color:var(--green);font-weight:700">${money(x[3])}</td><td class="num">${tuBal(r.bal)}</td></tr>`; }).join('')}</tbody>
-     <tfoot><tr class="tot"><td colspan="6"><b>באלאנס</b></td><td class="num"><b>${money(f.bal)}</b></td></tr></tfoot></table>` : '<div class="empty">—</div>',
+      : `<tr style="${x[7] ? 'opacity:.55' : ''}"><td class="num">${fmtD(r.d)}</td><td>💵 Payment</td><td>${esc(x[4])}${x[5] ? ' #' + esc(x[5]) : ''}${x[7] ? ` <span class="tag late">Refund ${money(x[7])}</span>` : ''}</td><td style="font-size:13px">${esc(kidOf(x[9]))}</td><td></td><td class="num" style="color:var(--green);font-weight:700">${money(x[3])}</td><td class="num">${tuBal(r.bal)}</td></tr>`; }).join('')}</tbody>
+     <tfoot><tr class="tot"><td colspan="6"><b>Balance</b></td><td class="num"><b>${money(f.bal)}</b></td></tr></tfoot></table>` : '<div class="empty">—</div>',
     add: `<div class="cols"><div class="box acb-blue"><div class="k">➕ Additional Info (JLS)</div>
-     <div class="ph"><span>אקאונט #</span><span class="num">${code}</span></div>
+     <div class="ph"><span>Account #</span><span class="num">${code}</span></div>
      ${a.co ? `<div class="ph"><span>Company</span><span>${esc(a.co)}</span></div>` : ''}
      ${udf.map(u => `<div class="ph"><span>${esc(u[1])}</span><span>${esc(u[2])}</span></div>`).join('')}
      ${!udf.length && !a.co ? '<div class="sub">—</div>' : ''}</div>
      <div class="box acb-gold"><div class="k">🔗 Linked</div>
-     ${[['👴 טאטע (אביו)', L.f], ['👴 שווער (חותנו)', L.fl], ['👦 זין', L.k], ['🤵 איידעמס', L.sl]].filter(x => x[1].length).map(([h, l]) => `<div class="sub" style="margin:8px 0 0;font-weight:700">${h}</div>${l.map(tuLinkRow).join('')}`).join('') || '<div class="sub">—</div>'}</div></div>`,
+     ${[['Father', L.f], ['Father-in-law', L.fl], ['Sons', L.k], ['Sons-in-law', L.sl]].filter(x => x[1].length).map(([h, l]) => `<div class="sub" style="margin:8px 0 0;font-weight:700">${h}</div>${l.map(tuLinkRow).join('')}`).join('') || '<div class="sub">—</div>'}</div></div>`,
     tasks: `<div class="row"><button class="btn gold sm" onclick="taskForm(null,${code})">+ New task</button></div>${tasks.map(([id, x]) => `<div class="ph"><span>${x.done ? '✅' : '⬜'} ${esc(x.title)} <small class="heb">${fmtD(x.due)} · ${esc(taskWhos(x).join(', '))}</small></span><button class="btn ghost sm" onclick="taskForm('${id}')">Edit</button></div>`).join('') || '<div class="sub">קיין ארבעטן</div>'}`
   };
   const ph0 = (a.ph || [])[0];
@@ -241,10 +241,10 @@ function tuFamily(code) {
     <div class="acquick">${ph0 ? `<span>📞 <span class="phn">${esc(ph0[1])}</span> ${callBtn(ph0[1], code)}</span>` : ''}${a.a ? `<span>📍 ${mapA(a.a)}</span>` : ''}${tuStChip(f, false)}</div>${crmPills(code) ? `<div class="acflags">${crmPills(code)}</div>` : ''}</div>
    <div class="acbtns"><span class="accode">#${code}</span><button class="btn gold sm" onclick="crmForm(${code})">⏰ Remind me</button><button class="btn ghost sm" onclick="tuStOpen([${code}],false)">📄 Statement</button><button class="btn ghost sm" onclick="tuMailForm(${code})">✉️ Email</button><button class="btn ghost sm" onclick="tuFamXls(${code})">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">✕</button></div></div>
   <div class="stats acstats">
-   <div class="stat ${f.due > 0.5 ? 's-red' : 's-ok'}"><i>⏰</i><b>${tuStatN(f.due)}</b><span>שולדיג יעצט</span></div>
-   <div class="stat s-blue"><i>⚖️</i><b>${tuStatN(f.bal)}</b><span>באלאנס</span></div>
-   <div class="stat s-gold"><i>🧾</i><b>${money(f.yrBilled)}</b><span>געטשארדזשט דאס יאר</span></div>
-   <div class="stat s-green"><i>💵</i><b>${money(f.yrPaid)}</b><span>באצאלט דאס יאר</span></div></div>
+   <div class="stat ${f.due > 0.5 ? 's-red' : 's-ok'}"><i>⏰</i><b>${tuStatN(f.due)}</b><span>Owes now</span></div>
+   <div class="stat s-blue"><i>⚖️</i><b>${tuStatN(f.bal)}</b><span>Balance</span></div>
+   <div class="stat s-gold"><i>🧾</i><b>${money(f.yrBilled)}</b><span>Charged this year</span></div>
+   <div class="stat s-green"><i>💵</i><b>${money(f.yrPaid)}</b><span>Paid this year</span></div></div>
   <div class="tabs2 acctabs tutabs" id="acctabs">${tabs.map(([k, l]) => `<button data-t="${k}" class="${tuTab === k ? 'on' : ''}" onclick="tuTabGo('${k}')">${l}</button>`).join('')}</div>
   ${tabs.map(([k]) => `<div class="acctp" data-t="${k}" style="${tuTab === k ? '' : 'display:none'}">${body[k]}</div>`).join('')}`, 'acctwin');
 }
@@ -273,7 +273,7 @@ function tuReady(v) {
     return false;
   }
   if (TU.missing || (!TU.charges.length && !TU.payments.length)) {
-    $('#main').innerHTML = `<h2>שכר לימוד</h2><div class="banner">ℹ️ <div>עס איז נאך נישט דא קיין שכר לימוד דאטא (JLS קאמפעני ${SET().tuitionCompany === 0 ? 0 : (+SET().tuitionCompany || 15)}).<br>
+    $('#main').innerHTML = `<h2>Tuition</h2><div class="banner">ℹ️ <div>עס איז נאך נישט דא קיין שכר לימוד דאטא (JLS קאמפעני ${SET().tuitionCompany === 0 ? 0 : (+SET().tuitionCompany || 15)}).<br>
       דריקט אויף <b>"Update from JLS"</b> אויבן און שלעפט אריין די Tuition.mdb פייל – דאן קומט אריין שכר לימוד אויטאמאטיש.</div></div>`;
     return false;
   }
@@ -335,10 +335,10 @@ function tuPctYears() {
 function tuPctLine(y) {
   const o = tuPctYears()[y]; if (!o || (o.pct == null && !o.old)) return '';
   const tip = `${HEB.gem(o.y)}: פון חשון ${HEB.gem(o.y)} ביז תשרי ${HEB.gem(o.y + 1)}`;
-  return `<div class="tupline" title="${tip}">📊 <b>${HEB.gem(o.y)}</b> <small class="dim">(חשון – תשרי)</small>
-    ${o.pct != null ? `<span class="tupct${o.down ? ' down' : ''}">${o.down ? '▼ ' : ''}${o.pct}%</span> פון ${o.isCur ? 'די הייאריגע בילס ביז היינט' : 'די בילס פון יאר'} <small class="dim">(${money(o.isCur ? o.curD : o.cur)} פון ${money(o.isCur ? o.bd : o.b)})</small>` : ''}
-    ${o.old > 0.5 ? `<span class="tupsep">·</span>💼 <b>${money(o.old)}</b> אפלייעט צו אלטע חשבונות${o.oldPct != null ? ` <span class="tupct old">${o.oldPct}%</span> <small class="dim">פון ${money(o.oldDebt)} אלטן חוב</small>` : ''}` : ''}
-    ${o.ahead > 0.5 ? `<span class="tupsep">·</span><small>⏩ ${money(o.ahead)} פאר שפעטערדיגע בילס</small>` : ''}</div>`;
+  return `<div class="tupline" dir="ltr" title="${tip}"><b>${HEB.gem(o.y)}</b> <small class="dim">(חשון – תשרי)</small>
+    ${o.pct != null ? `<span class="tupct${o.down ? ' down' : ''}">${o.down ? '▼ ' : ''}${o.pct}%</span> of ${o.isCur ? "this year's bills until today" : "the year's bills"} <small class="dim">(${money(o.isCur ? o.curD : o.cur)} of ${money(o.isCur ? o.bd : o.b)})</small>` : ''}
+    ${o.old > 0.5 ? `<span class="tupsep">·</span><b>${money(o.old)}</b> applied to old bills${o.oldPct != null ? ` <span class="tupct old">${o.oldPct}%</span> <small class="dim">of ${money(o.oldDebt)} old balance</small>` : ''}` : ''}
+    ${o.ahead > 0.5 ? `<span class="tupsep">·</span><small>${money(o.ahead)} for later bills</small>` : ''}</div>`;
 }
 function tuYears() {
   const Y = {}, G = y => Y[y] || (Y[y] = { y, b: 0, bd: 0, p: 0, o: 0, n: new Set(), m: {} }), M = (o, m) => o.m[m] || (o.m[m] = { b: 0, p: 0, o: 0 }), t = todayS();
@@ -354,14 +354,14 @@ function tuYears() {
 function vTuBill() {
   if (!tuReady('tubill')) return;
   const Y = tuYears(), now = HEB.parts(todayS()), nowY = tuSY(todayS()), max = Math.max(...Y.map(y => y.b), 1), shown = Y.slice(0, ui.tuBN || 4);
-  $('#main').innerHTML = `<div class="row"><div><h2>Billing – שכר לימוד</h2><p class="sub">יעדעס יאר גייט פון <b>חשון ביז תשרי</b>; יעדן חודש ווערט א ביל. אין יעדן קעסטל: וויפיל מ'האט געבילט, וויפיל איז אריינגעקומען, און וויפיל איז נאך אפן. דריקט אויף א חודש צו זען די פאמיליעס.</p></div><div class="spacer"></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>Tuition Billing</h2><p class="sub">יעדעס יאר גייט פון <b>חשון ביז תשרי</b>; יעדן חודש ווערט א ביל. אין יעדן קעסטל: וויפיל מ'האט געבילט, וויפיל איז אריינגעקומען, און וויפיל איז נאך אפן. דריקט אויף א חודש צו זען די פאמיליעס.</p></div><div class="spacer"></div>
      <button class="btn ghost" onclick="tuPerForm()">⬇ Excel by Period</button> <button class="btn ghost" onclick="tuBillXls()">⬇ Excel</button></div>
    ${shown.map(y => `<div class="yrcard"><div class="row" style="margin:0 0 8px"><b class="yr">${HEB.gem(y.y)}</b><div class="bar" style="flex:1;height:12px;margin:0"><i style="width:${y.b / max * 100}%"></i></div>
-     <span class="dim" style="font-size:13px">${y.n.size} פאמיליעס · ${TU.contracts.filter(c => tuHY(c[2]) === y.y).length} קאנטראקטן</span></div>
+     <span class="dim" style="font-size:13px">${y.n.size} families · ${TU.contracts.filter(c => tuHY(c[2]) === y.y).length} contracts</span></div>
     ${tuPctLine(y.y)}
     <div class="mgrid" style="--n:${tuMonthsOf(y.y).length + 1}">${tuMonthsOf(y.y).map(m => { const v = y.m[m], cur = now && nowY === y.y && now.m === m;
-      return `<div class="mbox${v ? ' click' : ' empty0'}${cur ? ' cur' : ''}"${v ? ` onclick="tuMonth(${y.y},'${m}')"` : ''}><span>${HEB.MONTHS[m]}</span><b>${v ? money(v.b) : '—'}</b>${v ? `<small>💵 ${money(v.p)}</small>${v.o > 0.5 ? `<small class="bal">אפן ${money(v.o)}</small>` : ''}` : ''}</div>`; }).join('')}
-     <div class="mbox tot click" onclick="tuMonth(${y.y},'')"><span>ס"ה ${HEB.gem(y.y)}</span><b>${money(y.b)}</b><small>💵 ${money(y.p)}</small>${y.o > 0.5 ? `<small class="bal">אפן ${money(y.o)}</small>` : ''}</div></div></div>`).join('') || '<div class="empty">קיין בילס</div>'}
+      return `<div class="mbox${v ? ' click' : ' empty0'}${cur ? ' cur' : ''}"${v ? ` onclick="tuMonth(${y.y},'${m}')"` : ''}><span>${HEB.MONTHS[m]}</span><b>${v ? money(v.b) : '—'}</b>${v ? `<small>Paid ${money(v.p)}</small>${v.o > 0.5 ? `<small class="bal">Open ${money(v.o)}</small>` : ''}` : ''}</div>`; }).join('')}
+     <div class="mbox tot click" onclick="tuMonth(${y.y},'')"><span>Total ${HEB.gem(y.y)}</span><b>${money(y.b)}</b><small>Paid ${money(y.p)}</small>${y.o > 0.5 ? `<small class="bal">Open ${money(y.o)}</small>` : ''}</div></div></div>`).join('') || '<div class="empty">קיין בילס</div>'}
    ${Y.length > shown.length ? `<div class="more"><button class="btn ghost" onclick="ui.tuBN=(ui.tuBN||4)+6;vTuBill()">Show more years (${Y.length - shown.length})</button></div>` : ''}`;
 }
 function tuMonthRows(hy, m) {
@@ -375,8 +375,8 @@ function tuMonth(hy, m) {
   const R = tuMonthRows(hy, m), T = R.reduce((t, r) => ({ b: t.b + r.b, o: t.o + r.o, p: t.p + r.p }), { b: 0, o: 0, p: 0 }), ttl = m ? HEB.MONTHS[m] + ' ' + HEB.gem(m === 'Tishri' ? hy + 1 : hy) : 'גאנץ יאר ' + HEB.gem(hy) + ' (חשון–תשרי)';
   window._tuM = { hy, m, R };
   modal(`<div class="row"><h2 style="margin:0">${esc(ttl)}</h2><div class="spacer"></div><button class="btn ghost sm" onclick="tuMonthXls()">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">Back</button></div>
-   <p class="sub">${R.length} פאמיליעס · געבילט ${money(T.b)} · אריינגעקומען ${money(T.p)} · נאך אפן <b class="bal">${money(T.o)}</b></p>
-   <div class="scroll" style="max-height:65vh"><table><thead><tr><th>פאמיליע</th><th class="num">בילס</th><th class="num">געבילט</th><th class="num" title="געלט וואס JLS האט אפלייעט אויף די בילס, אפילו ווען עס איז באצאלט געווארן שפעטער">אפלייעט אויף די בילס</th><th class="num">נאך אפן</th><th class="num" title="באצאלונגען וואס זענען אריינגעקומען אין דעם חודש">אריינגעקומען אין דעם חודש</th></tr></thead><tbody>
+   <p class="sub">${R.length} families · Billed ${money(T.b)} · Came in ${money(T.p)} · Still open <b class="bal">${money(T.o)}</b></p>
+   <div class="scroll" style="max-height:65vh"><table><thead><tr><th>Family</th><th class="num">Bills</th><th class="num">Billed</th><th class="num" title="געלט וואס JLS האט אפלייעט אויף די בילס, אפילו ווען עס איז באצאלט געווארן שפעטער">Applied to the bills</th><th class="num">Still open</th><th class="num" title="באצאלונגען וואס זענען אריינגעקומען אין דעם חודש">Came in that month</th></tr></thead><tbody>
    ${R.map(r => `<tr><td><a class="name" onclick="tuFamily(${r.code})">${tuFamName(r.code)}</a> <small class="dim acode">#${r.code}</small></td><td class="num">${r.n}</td><td class="num">${money(r.b)}</td><td class="num">${money(r.pd)}</td><td class="num ${r.o > 0.5 ? 'bal' : ''}">${money(r.o)}</td><td class="num">${money(r.p)}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">—</td></tr>'}</tbody></table></div>`);
 }
 function tuMonthXls() {
@@ -465,19 +465,19 @@ function vTuStmt() {
   if (!tuReady('tustmt')) return;
   const M = tuStMonth(), R = tuStRows(); window._tuStR = R;
   const sel = R.filter(tuStIsSel), withMail = sel.filter(r => emailOf(r.c));
-  $('#main').innerHTML = `<div class="row"><div><h2>סטעיטמענטס – שכר לימוד</h2><p class="sub">איין בלאט פער פאמיליע פאר איין חודש, ווי דער JLS סטעיטמענט: חוב ישן, די בילס און באצאלונגען פון חודש, נשאר חוב, חוב פער תלמיד.</p></div><div class="spacer"></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>Tuition Statements</h2><p class="sub">איין בלאט פער פאמיליע פאר איין חודש, ווי דער JLS סטעיטמענט: חוב ישן, די בילס און באצאלונגען פון חודש, נשאר חוב, חוב פער תלמיד.</p></div><div class="spacer"></div>
      <button class="btn ghost" onclick="tuStSettings()">⚙️ Text</button></div>
    <div class="row" style="flex-wrap:wrap;gap:8px;margin:10px 0">
-    <select onchange="ui.tuSt.ym=this.value;ui.tuSt.sel={};vTuStmt()">${tuStMonthOpts().map(([k, t]) => `<option value="${k}" ${k === ui.tuSt.ym ? 'selected' : ''}>חודש ${esc(t)}</option>`).join('')}</select>
+    <select onchange="ui.tuSt.ym=this.value;ui.tuSt.sel={};vTuStmt()">${tuStMonthOpts().map(([k, t]) => `<option value="${k}" ${k === ui.tuSt.ym ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
     <input placeholder="🔍 Search: name / #code" value="${esc(ui.tuSt.q)}" style="max-width:200px" onchange="ui.tuSt.q=this.value;vTuStmt()">
-    <label style="font-size:13px">מינימום חוב $<input type="number" value="${ui.tuSt.min}" style="width:80px" onchange="ui.tuSt.min=+this.value||0;vTuStmt()"></label>
-    <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${ui.tuSt.all ? 'checked' : ''} onchange="ui.tuSt.all=this.checked;vTuStmt()"> אויך די וואס זענען אויסגעגליכן</label>
+    <label style="font-size:13px">Minimum owed $<input type="number" value="${ui.tuSt.min}" style="width:80px" onchange="ui.tuSt.min=+this.value||0;vTuStmt()"></label>
+    <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${ui.tuSt.all ? 'checked' : ''} onchange="ui.tuSt.all=this.checked;vTuStmt()"> Also those with nothing owed</label>
     <div class="spacer"></div><span class="dim">${sel.length} אויסגעקליבן · ${money(sel.reduce((s, r) => s + r.bal, 0))}</span>
     <button class="btn" onclick="tuStPrint()">🖨️ Print (${sel.length})</button><button class="btn gold" onclick="tuStMailAll()">✉️ Send email (${withMail.length})</button><button class="btn ghost" onclick="tuStXls()">⬇ Excel</button></div>
-   <table><thead><tr><th><input type="checkbox" ${sel.length === R.length && R.length ? 'checked' : ''} onchange="tuStAll(this.checked)"></th><th>פאמיליע</th><th>אדרעס</th><th>אימעיל</th><th class="num">חוב ישן</th><th class="num">${esc(HEB.MONTHS[M.m])}</th><th class="num">נשאר חוב</th><th>לעצטע מאל געשיקט</th><th></th></tr></thead><tbody>
+   <table><thead><tr><th><input type="checkbox" ${sel.length === R.length && R.length ? 'checked' : ''} onchange="tuStAll(this.checked)"></th><th>Family</th><th>Address</th><th>Email</th><th class="num">Old balance</th><th class="num">${esc(HEB.MONTHS[M.m])}</th><th class="num">Balance owed</th><th>Last sent</th><th></th></tr></thead><tbody>
    ${R.map(r => `<tr><td><input type="checkbox" ${tuStIsSel(r) ? 'checked' : ''} onchange="ui.tuSt.sel[${r.c}]=this.checked;vTuStmt()"></td>
     <td><a class="name" onclick="tuFamily(${r.c})">${tuFamName(r.c)}</a> <small class="dim acode">#${r.c}</small>${whoLine(r.c)}</td>
-    <td style="font-size:13px">${r.a.a ? `<span class="ltr">${esc(r.a.a)}</span>` : '<span class="tag late">⚠️ קיין אדרעס</span>'}</td>
+    <td style="font-size:13px">${r.a.a ? `<span class="ltr">${esc(r.a.a)}</span>` : '<span class="tag late">⚠️ No address</span>'}</td>
     <td style="font-size:12px" class="ltr">${esc(emailOf(r.c))}</td>
     <td class="num">${money(r.st.old)}</td><td class="num">${money(r.st.L.reduce((s, x) => s + x.ch - x.pay, 0))}</td><td class="num ${r.bal > 0.5 ? 'bal' : ''}"><b>${money(r.bal)}</b></td>
     <td style="font-size:13px">${tuStSent(r.c) ? `<span class="tag ok">✓ ${fmtD(tuStSent(r.c))}</span>` : ''}</td>
@@ -543,7 +543,7 @@ function tuStOpen(codes, autoPrint) {
 function tuStPrint() {
   const sel = tuStRows().filter(tuStIsSel); if (!sel.length || !tuStOpen(sel.map(r => r.c), true)) return;
   window._tuStMark = sel;
-  modal(`<h2>${sel.length} סטעיטמענטס</h2><p>זיי האבן זיך געעפנט אין א נייעם פענצטער. ווען עס האט גוט געדרוקט, דריקט דא כדי זיי זאלן אנגעמערקט ווערן אלס געשיקט.</p>
+  modal(`<h2>${sel.length} statements</h2><p>זיי האבן זיך געעפנט אין א נייעם פענצטער. ווען עס האט גוט געדרוקט, דריקט דא כדי זיי זאלן אנגעמערקט ווערן אלס געשיקט.</p>
    <p class="sub">💡 Margins = <b>None</b>, Scale = <b>100%</b>.</p>
    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeM()">Not yet</button><button class="btn" onclick="tuStMark()">✓ Printed – mark</button></div>`, 'narrow');
 }
@@ -582,12 +582,12 @@ const TU_MAIL_BODY = 'לכבוד {name},\n\nבייגעלייגט איז דער �
 const tuFill = (t, r) => t.split('{name}').join(r.a.h || r.a.n).split('{amount}').join(money(r.bal)).split('{month}').join(r.M ? r.M.name : '');
 function tuMailForm(code) {
   const r = tuStRow(code); if (!r) return; const s = SET(), to = emailOf(code);
-  modal(`<h2>שכר לימוד צו ${esc(r.a.h || r.a.n)}</h2>
-   <div class="grid2"><label class="f" style="grid-column:1/-1">צו<input id="tmt" type="email" style="direction:ltr" value="${esc(to)}" placeholder="name@example.com"></label>
-   <label class="f" style="grid-column:1/-1">CC (אפציאנאל)<input id="tmc" style="direction:ltr"></label>
-   <label class="f" style="grid-column:1/-1">סאבדזשעקט<input id="tms2" dir="auto" value="${esc(tuFill(s.tuMailSubject || TU_MAIL_SUBJ, r))}"></label>
-   <label class="f" style="grid-column:1/-1">דער בריוו<textarea id="tmb2" dir="auto" rows="7">${esc(tuFill(s.tuMailBody || TU_MAIL_BODY, r))}</textarea></label></div>
-   <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px"><input type="checkbox" id="tmpdf" checked> 📎 לייג צו דעם סטעיטמענט פון חודש ${esc(r.M.name)} (PDF) – נשאר חוב ${money(r.bal)}</label>
+  modal(`<h2>Tuition email to ${esc(r.a.h || r.a.n)}</h2>
+   <div class="grid2"><label class="f" style="grid-column:1/-1">To<input id="tmt" type="email" style="direction:ltr" value="${esc(to)}" placeholder="name@example.com"></label>
+   <label class="f" style="grid-column:1/-1">CC (optional)<input id="tmc" style="direction:ltr"></label>
+   <label class="f" style="grid-column:1/-1">Subject<input id="tms2" dir="auto" value="${esc(tuFill(s.tuMailSubject || TU_MAIL_SUBJ, r))}"></label>
+   <label class="f" style="grid-column:1/-1">Letter<textarea id="tmb2" dir="auto" rows="7">${esc(tuFill(s.tuMailBody || TU_MAIL_BODY, r))}</textarea></label></div>
+   <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px"><input type="checkbox" id="tmpdf" checked> 📎 Attach the statement of ${esc(r.M.name)} (PDF), balance ${money(r.bal)}</label>
    <div id="tmerr" class="bal" style="font-size:13px;margin-top:6px"></div>
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" id="tmgo" onclick="tuMailGo(${+code})">✉️ Send</button></div>`, 'narrow');
 }
@@ -617,6 +617,6 @@ async function tuStMailAll() {
   }
   busy(false);
   if (ok.length) await tuStMark(ok, 'mail');
-  if (bad.length) modal(`<h2>⚠️ ${bad.length} זענען נישט אוועק</h2><div class="scroll" style="max-height:50vh">${bad.map(x => `<div style="font-size:13px;margin:4px 0">${esc(x)}</div>`).join('')}</div><div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeM()">OK</button></div>`, 'narrow');
+  if (bad.length) modal(`<h2>⚠️ ${bad.length} were not sent</h2><div class="scroll" style="max-height:50vh">${bad.map(x => `<div style="font-size:13px;margin:4px 0">${esc(x)}</div>`).join('')}</div><div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeM()">OK</button></div>`, 'narrow');
   else toast('✓ ' + ok.length + ' אימעילס געשיקט');
 }

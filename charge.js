@@ -18,9 +18,9 @@ function chgForm(code, amt, camp) {
   const street = (a.a || '').split(',')[0] || '';
   modal(`<h2>Charge a card – ${esc(a.h || a.n)} <small class="dim">#${code}</small></h2>
    <div class="grid2">
-    <label class="f">💵 סכום ($)<input id="cgamt" type="number" min="1" step="0.01" inputmode="decimal" value="${amt ? esc(String(amt)) : ''}" style="direction:ltr;font-size:18px;font-weight:700"></label>
-    <label class="f">🎯 קאמפעין<select id="cgcamp">${goalCampOpts(code, camp || goalCampDefault()).replace('כל קאמפעינס (לויט יאר)', '—')}</select></label>
-    <label class="f" style="grid-column:1/-1">נאטיץ (קומט אין JLS אפיס ארבעט)<input id="cgnote" maxlength="150"></label>
+    <label class="f">💵 Amount ($)<input id="cgamt" type="number" min="1" step="0.01" inputmode="decimal" value="${amt ? esc(String(amt)) : ''}" style="direction:ltr;font-size:18px;font-weight:700"></label>
+    <label class="f">🎯 Campaign<select id="cgcamp">${goalCampOpts(code, camp || goalCampDefault()).replace('כל קאמפעינס (לויט יאר)', '—')}</select></label>
+    <label class="f" style="grid-column:1/-1">Note (goes into the JLS office task)<input id="cgnote" maxlength="150"></label>
    </div>
    ${sc ? `<div class="chgsaved"><label><input type="radio" name="cgsrc" value="saved" checked onchange="chgSrc()"> 💾 געשפארטע קארטל: <b>${esc(sc.type || '')} ••${esc(sc.last4 || '')}</b> <small class="dim">${sc.exp ? esc(sc.exp.slice(0, 2) + '/' + sc.exp.slice(2)) : ''}</small></label>
      <label><input type="radio" name="cgsrc" value="new" onchange="chgSrc()"> ➕ א נייע קארטל</label></div>` : ''}
@@ -106,8 +106,8 @@ function chgSetup(code) {
   if (!isAdmin()) return modal(`<h2>Charge</h2><div class="empty">דער אדמין דארף ערשט אריינלייגן דעם Sola iFields key (⚙️).</div><div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeM()">Close</button></div>`);
   const s = SET();
   modal(`<h2>Sola – Charge settings</h2>
-   <label class="f">🔑 iFields key <small class="dim">(Sola portal › Settings › Gateway Settings › Keys – דער "iFields" key, נישט דער API key)</small><input id="cgik" style="direction:ltr" value="${esc(s.solaIfKey || '')}" placeholder="ifields_..."></label>
-   <div class="f" style="margin-top:10px"><span>🗂️ ווער באקומט די אפיס ארבעט "ענטער אין JLS" (ליידיג = דער אדמין)</span>${whoPick('cgwho', s.chgWho || [])}</div>
+   <label class="f">🔑 iFields key <small class="dim">(Sola portal › Settings › Gateway Settings › Keys – the "iFields" key, not the API key)</small><input id="cgik" style="direction:ltr" value="${esc(s.solaIfKey || '')}" placeholder="ifields_..."></label>
+   <div class="f" style="margin-top:10px"><span>🗂️ Who gets the task "enter in JLS" (empty = the admin)</span>${whoPick('cgwho', s.chgWho || [])}</div>
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="${code ? `chgForm(${code})` : 'closeM()'}">Back</button> <button class="btn" onclick="chgSetSave(${code || 0})">Save</button></div>`);
 }
 async function chgSetSave(code) {
@@ -120,7 +120,7 @@ async function chgSetSave(code) {
 function chgBox(code) {
   const L = chgList(code), sc = chgCard(code);
   if (!L.length && !sc) return '';
-  return `<div class="box acb-green" style="margin-bottom:10px"><div class="k">💳 געטשארדזשט דא אין די פראגראם${sc ? ` · 💾 ${esc(sc.type || '')} ••${esc(sc.last4 || '')} <button class="btn ghost sm" onclick="chgForget(${code})">✕ Forget card</button>` : ''}</div>
+  return `<div class="box acb-green" style="margin-bottom:10px"><div class="k">💳 Charged here in the program${sc ? ` · 💾 ${esc(sc.type || '')} ••${esc(sc.last4 || '')} <button class="btn ghost sm" onclick="chgForget(${code})">✕ Forget card</button>` : ''}</div>
    ${L.map(x => `<div class="ph"><span>${fmtD((x.at || '').slice(0, 10))} · <b>${money(x.amt)}</b> · ${esc(x.type || '')} ••${esc(x.last4 || '')} <small class="dim">Ref #${esc(x.ref || x.id)} · ${esc(x.by || '')}</small></span></div>`).join('')}</div>`;
 }
 async function chgForget(code) { if (!confirm('אויסמעקן די געשפארטע קארטל?')) return; await emit('card', String(code), { token: '', del: true }); openAcct(code); }

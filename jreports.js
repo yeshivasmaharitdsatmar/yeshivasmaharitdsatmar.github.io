@@ -45,7 +45,7 @@ function jrRun(d) {
 }
 function vJrep() {
   if (!JD.udf || !JD.camphits) {
-    $('#main').innerHTML = `<h2>רופארטס</h2><div class="empty">כדי די רופארטס זאלן ארבעטן, דריקט איינמאל <b>"⟳ Update from JLS"</b> (עס נעמט יעצט אויך די UDF פעלדער און ווער האט געגעבן צו יעדן קאמפעין).</div>`;
+    $('#main').innerHTML = `<h2>Reports</h2><div class="empty">כדי די רופארטס זאלן ארבעטן, דריקט איינמאל <b>"⟳ Update from JLS"</b> (עס נעמט יעצט אויך די UDF פעלדער און ווער האט געגעבן צו יעדן קאמפעין).</div>`;
     return;
   }
   if (!S.jrep.r983) { jrEnsureDefault().then(render); }
@@ -64,18 +64,18 @@ function vJrep() {
   });
   window._jrL = L; ui.jrN = ui.jrN || 200;
   const X = jrIndex(), T = cur ? (cur.udf || '').toUpperCase() : '';
-  $('#main').innerHTML = `<div class="row"><div><h2>רופארטס</h2><p class="sub">ליסטעס פון JLS צו קאלן. קליקט אויף א רופארט, און עס ווייזט ווער עס פאסט.</p></div><div class="spacer"></div><button class="btn gold" onclick="jrForm()">+ New report</button></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>Reports</h2><p class="sub">ליסטעס פון JLS צו קאלן. קליקט אויף א רופארט, און עס ווייזט ווער עס פאסט.</p></div><div class="spacer"></div><button class="btn gold" onclick="jrForm()">+ New report</button></div>
   <div class="chips" style="margin-bottom:12px">${D.map(d => `<button class="chip ${cur && d.id === cur.id ? 'on' : ''}" onclick="ui.jr='${d.id}';ui.jrN=200;vJrep()">${esc(d.name)}</button>`).join('')}</div>
   ${cur ? `<div class="box" style="margin-bottom:12px"><div class="row" style="margin:0"><div><b style="font-size:17px;color:var(--navy)">${esc(cur.name)}</b><div class="sub" style="margin:2px 0 0">
     ${T ? `<b>${esc(T)}</b> = ${cur.vals && cur.vals.length ? cur.vals.map(esc).join(', ') : 'יעדער ווערט'}` : 'אלע אקאונטס'}
     ${cur.camp ? ` · <b>נישט</b> געגעבן און נישט צוגעזאגט צו: <b>${esc(JD.campaigns[cur.camp] || '')}</b> #${cur.camp}` : ''}${cur.tag ? ` · 🏷️ ${esc(cur.tag)}` : ''}${cur.active ? ' · נאר אקטיווע' : ''}</div></div>
-    <div class="spacer"></div><b style="font-size:22px;color:var(--navy)">${L.length.toLocaleString()}</b><span class="sub" style="margin:0">מענטשן${L.length !== all.length ? ' (פון ' + all.length.toLocaleString() + ')' : ''}</span>
+    <div class="spacer"></div><b style="font-size:22px;color:var(--navy)">${L.length.toLocaleString()}</b><span class="sub" style="margin:0">people${L.length !== all.length ? ' (of ' + all.length.toLocaleString() + ')' : ''}</span>
     <button class="btn ghost sm" onclick="jrForm('${cur.id}')">✏️ Edit</button><button class="btn ghost sm" onclick="jrExcel()">⬇ Excel</button><button class="btn gold sm" onclick="colStart('jr:${cur.id}')">▶ Calling mode</button>${fltBar('jr', 'vJrep()')}</div></div>
   <div class="row"><input id="jrq" placeholder="🔍 Search: name, phone, address, #code..." value="${esc(ui.jrQ || '')}" style="flex:1;min-width:240px;font-size:15px">
-   <div class="chips">${[['', 'אלע'], ['__me', '👤 נאר מיינע'], ['__none', 'נישט צוגעטיילט']].map(([k, l]) => `<button class="chip ${who === k ? 'on' : ''}" onclick="ui.jrWho='${k}';ui.jrN=200;vJrep()">${l}</button>`).join('')}</div>
-   <select class="mini" onchange="ui.jrWho=this.value;ui.jrN=200;vJrep()"><option value="">👤 ווער קאלט...</option>${USERS().map(u => `<option value="${esc(u)}" ${who === u ? 'selected' : ''}>👤 ${esc(u)}</option>`).join('')}</select></div>
+   <div class="chips">${[['', 'All'], ['__me', 'Only mine'], ['__none', 'Unassigned']].map(([k, l]) => `<button class="chip ${who === k ? 'on' : ''}" onclick="ui.jrWho='${k}';ui.jrN=200;vJrep()">${l}</button>`).join('')}</div>
+   <select class="mini" onchange="ui.jrWho=this.value;ui.jrN=200;vJrep()"><option value="">👤 Who calls...</option>${USERS().map(u => `<option value="${esc(u)}" ${who === u ? 'selected' : ''}>👤 ${esc(u)}</option>`).join('')}</select></div>
   ${(bulkList('jr', L.map(a => a.c)), bulkBar('jr'))}
-  <table><thead><tr><th>${selAllBox('jr')}</th><th>#</th><th>נאמען</th><th>טעלעפאן</th><th>אדרעס</th><th>${esc(T || 'UDF')}</th><th>YG סך הכל</th><th>לעצטע</th><th>ווער קאלט / נאטיץ</th><th></th></tr></thead><tbody>
+  <table><thead><tr><th>${selAllBox('jr')}</th><th>#</th><th>Name</th><th>Phone</th><th>Address</th><th>${esc(T || 'UDF')}</th><th>YG Total</th><th>Last</th><th>Caller / Note</th><th></th></tr></thead><tbody>
   ${L.slice(0, ui.jrN).map(a => { const g = IDX.yg.get(a.c), st = S.acct[a.c] || {}; return `<tr><td>${selBox('jr', a.c)}</td><td class="num acode" style="color:var(--muted)">${a.c}</td>
    <td><a class="name" onclick="openAcct(${a.c})">${esc(a.h || a.n)}</a> ${tagChips(a.c)}<div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(a.c, 1)}</td>
    <td class="num" style="font-size:13px">${a.ph.slice(0, 2).map(p => callBtn(p[1], a.c) + ' ' + esc(p[1])).join('<br>')}</td>
@@ -92,13 +92,13 @@ function jrForm(id) {
   const types = [...X.types.keys()].sort();
   const YC = ygCamps(), camps = [...X.campN.entries()].filter(([n]) => YC.has(+n) || +n === +d.camp).sort((a, b) => b[0] - a[0]).slice(0, 400);
   const tags = allTags();
-  modal(`<h2>${id ? '✏️ טויש רופארט' : '+ נייער רופארט'}</h2><div class="grid2">
-   <label class="f" style="grid-column:1/-1">נאמען פון רופארט<input id="jn" value="${esc(d.name)}"></label>
-   <label class="f">UDF פעלד<select id="ju" onchange="jrVals()"><option value="">— נישט קיין UDF —</option>${types.map(t => `<option ${t === (d.udf || '').toUpperCase() ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-   <label class="f">נישט געגעבן צו קאמפעין<select id="jc"><option value="">—</option>${camps.map(([n, cnt]) => `<option value="${n}" ${+d.camp === n ? 'selected' : ''}>#${n} ${esc(JD.campaigns[n] || '')} (${cnt})</option>`).join('')}</select></label>
+  modal(`<h2>${id ? 'Edit report' : 'New report'}</h2><div class="grid2">
+   <label class="f" style="grid-column:1/-1">Report name<input id="jn" value="${esc(d.name)}"></label>
+   <label class="f">UDF field<select id="ju" onchange="jrVals()"><option value="">— No UDF —</option>${types.map(t => `<option ${t === (d.udf || '').toUpperCase() ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+   <label class="f">Not given to campaign<select id="jc"><option value="">—</option>${camps.map(([n, cnt]) => `<option value="${n}" ${+d.camp === n ? 'selected' : ''}>#${n} ${esc(JD.campaigns[n] || '')} (${cnt})</option>`).join('')}</select></label>
    <div style="grid-column:1/-1"><div class="sub" style="margin:4px 0">ווערטן (ליידיג = יעדער ווערט):</div><div id="jv" class="chips"></div></div>
    <label class="f">🏷️ Only with this flag (optional)<select id="jt"><option value="">—</option>${tags.map(t => `<option ${t === d.tag ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-   <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="ja" ${d.active ? 'checked' : ''}> נאר אקטיווע אקאונטס</label></div>
+   <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="ja" ${d.active ? 'checked' : ''}> Only active accounts</label></div>
    <div class="row" style="justify-content:flex-end;margin-top:14px">${id ? `<button class="btn red" onclick="jrDel('${id}')">Delete</button><div class="spacer"></div>` : ''}<button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="jrSave('${id || ''}')">Save</button></div>`, 'narrow');
   window._jrSel = new Set((d.vals || []).map(String));
   jrVals();
@@ -106,7 +106,7 @@ function jrForm(id) {
 function jrVals() {
   const X = jrIndex(), T = $('#ju').value, m = X.types.get(T) || new Map();
   const vals = [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'he', { numeric: true }));
-  $('#jv').innerHTML = T ? vals.map(([v, n]) => `<label class="chip" style="display:inline-flex;gap:5px;align-items:center"><input type="checkbox" class="jvc" value="${esc(v)}" ${window._jrSel.has(v) ? 'checked' : ''}> ${esc(v || '(ליידיג)')} <small class="dim">${n}</small></label>`).join('') : '<span class="sub">קלייבט ערשט א UDF פעלד</span>';
+  $('#jv').innerHTML = T ? vals.map(([v, n]) => `<label class="chip" style="display:inline-flex;gap:5px;align-items:center"><input type="checkbox" class="jvc" value="${esc(v)}" ${window._jrSel.has(v) ? 'checked' : ''}> ${esc(v || '(empty)')} <small class="dim">${n}</small></label>`).join('') : '<span class="sub">קלייבט ערשט א UDF פעלד</span>';
 }
 async function jrSave(id) {
   const name = $('#jn').value.trim(); if (!name) { $('#jn').focus(); return; }
@@ -144,7 +144,7 @@ function tagEditor(code) {
     <div class="wplist">${L.map(t => `<label><input type="checkbox" value="${esc(t)}" ${T.includes(t) ? 'checked' : ''} onchange="tagSet(${code},this.value,this.checked)"> ${esc(t)}</label>`).join('')}
      <div style="display:flex;gap:6px;padding:6px;border-top:1px solid var(--line);margin-top:4px"><input id="tgin" placeholder="+ Another flag..." style="flex:1;min-width:120px" onkeydown="if(event.key==='Enter'){event.preventDefault();tagAdd(${code})}"><button type="button" class="btn ghost sm" onclick="tagAdd(${code})">Add</button></div></div></div></div>`;
 }
-function tagSelHTML(code) { const T = tagsOf(code); return T.length ? T.map(t => tagChip(t, ` <a style="cursor:pointer" title="אראפנעמען" onclick="tagDel(${code},'${esc(t).replace(/'/g, '&#39;')}')">✕</a>`)).join('') : '<span class="dim" style="font-size:13px">קיין Flags</span>'; }
+function tagSelHTML(code) { const T = tagsOf(code); return T.length ? T.map(t => tagChip(t, ` <a style="cursor:pointer" title="אראפנעמען" onclick="tagDel(${code},'${esc(t).replace(/'/g, '&#39;')}')">✕</a>`)).join('') : '<span class="dim" style="font-size:13px">No flags</span>'; }
 async function tagSet(code, t, on) {
   const T = tagsOf(code);
   await emit('acct', code, { tags: on ? [...new Set(T.concat(t))] : T.filter(x => x !== t) });
