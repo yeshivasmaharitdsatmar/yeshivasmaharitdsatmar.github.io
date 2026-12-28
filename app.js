@@ -581,6 +581,7 @@ function render() {
   applyPerms();
   colNav();
   gsShow();
+  navIcons();
   initDateFields($('#main'));   // date boxes on a page (e.g. "רוף צוריק אום" in Calling mode), not only in windows
   notifyCheck();
 }

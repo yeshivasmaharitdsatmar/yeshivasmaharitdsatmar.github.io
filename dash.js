@@ -79,3 +79,35 @@ function gsInit() {
   i.onkeydown = e => { if (e.key === 'Enter') { const L = gsFind(i.value); if (L.length) gsOpen(L[0].c); } else if (e.key === 'Escape') { i.value = ''; show(); } };
   document.addEventListener('mousedown', e => { if (!e.target.closest('#gs')) box.classList.remove('on'); });
 }
+
+// ---------- a thin line symbol on every menu button (owner), all in one style; key = data-v, or data-v:data-t in the collection ----------
+const NAV_ICO = (() => {
+  const phone = '<path d="M6.500 3.500h3l1.500 4-2 1.500a11 11 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/>',
+    people = '<circle cx="9" cy="8" r="3.200"/><path d="M3 19.500c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500M15.500 5.200a3.200 3.200 0 0 1 0 5.600M17.500 14.500c2.100.7 3.500 2.500 3.500 5"/>',
+    home = '<path d="M3.500 11L12 4l8.500 7M6 9.500V20h12V9.500M10 20v-5.500h4V20"/>',
+    sheet = '<path d="M6 3h8l4.500 4.500V21H6zM14 3v4.500h4.500M9 12h6.500M9 16h6.500"/>',
+    check = '<circle cx="12" cy="12" r="8.500"/><path d="M8 12.300l2.800 2.800L16.200 9.500"/>',
+    card = '<rect x="3" y="5.500" width="18" height="13" rx="2"/><path d="M3 10h18M6.500 15h4"/>';
+  return {
+    home, thome: home, col: phone, 'col:today': phone, calling: '<path d="M4.500 14v-2a7.500 7.500 0 0 1 15 0v2"/><rect x="3" y="13.500" width="4" height="6" rx="1.500"/><rect x="17" y="13.500" width="4" height="6" rx="1.500"/><path d="M19 19.500c0 1.500-2 2-5 2"/>',
+    rcpt: '<path d="M5.500 3v18l2.200-1.500 2.150 1.500L12 19.500l2.150 1.500 2.150-1.500 2.200 1.500V3l-2.200 1.500L14.150 3 12 4.500 9.850 3 7.700 4.500zM9 9.500h6M9 13.500h6"/>',
+    tustmt: sheet, todo: '<rect x="5" y="4.500" width="14" height="16.500" rx="2"/><path d="M9 3h6v3.500H9zM8.500 12l1.300 1.300 2.200-2.500M8.500 17l1.300 1.300 2.200-2.500M14 12.500h2.500M14 17.500h2.500"/>',
+    fund: '<circle cx="12" cy="12" r="8.500"/><path d="M12 6.500v11M14.800 9c-.4-1-1.500-1.500-2.800-1.500-1.600 0-2.800.8-2.800 2.100 0 3 5.800 1.700 5.800 4.700 0 1.400-1.300 2.200-3 2.200-1.500 0-2.700-.6-3.100-1.700"/>',
+    shuls: '<path d="M4 21V11l8-5 8 5v10zM12 6V3M9.500 21v-5a2.500 2.500 0 0 1 5 0v5M2.500 21h19"/>',
+    reports: '<path d="M4 3.500V20.500H21M8 17v-5M12 17V8M16 17v-7M20 17V6"/>', jrep: '<path d="M8.500 6h12M8.500 12h12M8.500 18h12"/><circle cx="4.500" cy="6" r="1"/><circle cx="4.500" cy="12" r="1"/><circle cx="4.500" cy="18" r="1"/>',
+    tuition: people, tubill: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 6.500h8v3H8zM8.500 13.500h.01M12 13.500h.01M15.500 13.500h.01M8.500 17.500h.01M12 17.500h.01M15.500 17.500h.01"/>',
+    smsc: '<path d="M4 4.500h16a1.500 1.500 0 0 1 1.500 1.500v9.500A1.500 1.500 0 0 1 20 17h-8l-5 4v-4H4a1.500 1.500 0 0 1-1.500-1.500V6A1.500 1.500 0 0 1 4 4.500zM7 9h10M7 12.500h6"/>',
+    tzetl: '<path d="M7 8.500V3h10v5.500M7 17H4.500A1.500 1.500 0 0 1 3 15.500V10a1.500 1.500 0 0 1 1.500-1.500h15A1.500 1.500 0 0 1 21 10v5.500a1.500 1.500 0 0 1-1.500 1.500H17M7 14h10v7H7z"/>',
+    done: check, 'col:con': check, settings: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h7M15 17h5"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="17" r="2"/>',
+    exp: '<path d="M7 3v7a2.500 2.500 0 0 0 5 0V3M9.500 3v18M17 21v-7h-2.500V8c0-3 1-5 2.500-5z"/>',
+    'col:pl': card, 'col:cb': '<path d="M19.500 12a7.500 7.500 0 1 1-2.400-5.500M19.500 3.500v4h-4M12 8v4.200l2.800 1.800"/>', 'col:hold': '<circle cx="12" cy="12" r="8.500"/><path d="M10 9v6M14 9v6"/>',
+    'col:all': colArea => colArea ? people : '<path d="M12 20S4 15.300 4 9.500A4.300 4.300 0 0 1 12 7.300 4.300 4.300 0 0 1 20 9.500C20 15.300 12 20 12 20z"/>', 'col:every': people, 'col:ign': '<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>'
+  };
+})();
+function navIcons() {
+  document.querySelectorAll('#nav button[data-v]:not(.colback)').forEach(b => {
+    if (b.querySelector('.nico')) return;
+    let p = NAV_ICO[b.dataset.t ? b.dataset.v + ':' + b.dataset.t : b.dataset.v]; if (typeof p === 'function') p = p(AREA === 'tu'); if (!p) return;
+    b.insertAdjacentHTML('afterbegin', `<svg class="nico" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`);
+  });
+}

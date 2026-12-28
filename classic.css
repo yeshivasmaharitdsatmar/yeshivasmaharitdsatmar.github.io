@@ -4,7 +4,7 @@
    left in English with the logo on top. Remove this file's <link> in index.html to get the look of v2.70 back. ===== */
 :root{
   --bg:#fbf8f1;--edge:#dcc794;--gold:#b98d3a;--line:#e8dfc9;--muted:#6b7280;--panel:rgba(255,255,255,.66);--thead:#f6efdf;
-  --shadow:none;--shadow2:0 3px 12px rgba(90,70,25,.10);--navw:222px;--paper:none;
+  --shadow:none;--shadow2:0 3px 12px rgba(90,70,25,.10);--navw:246px;--paper:none;
   --coins-side:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14'%3E%3Cpath d='M9.500 0V14' stroke='%23dcc794'/%3E%3Ccircle cx='4.500' cy='7' r='3.600' fill='%23fbeecb' stroke='%23d2ab58'/%3E%3Ccircle cx='4.500' cy='7' r='1.700' fill='none' stroke='%23e2c583' stroke-width='.8'/%3E%3C/svg%3E");
   --coins-top:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='M0 9.500H14' stroke='%23dcc794'/%3E%3Ccircle cx='7' cy='4.500' r='3.600' fill='%23fbeecb' stroke='%23d2ab58'/%3E%3Ccircle cx='7' cy='4.500' r='1.700' fill='none' stroke='%23e2c583' stroke-width='.8'/%3E%3C/svg%3E");
 }
@@ -41,7 +41,7 @@ body.locked .gs,body.locked .hart{display:none}
   .brand small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
   nav button,nav button.navhome{flex:none;margin:0;text-align:left;font-size:14px;font-weight:600;color:var(--ink);background:rgba(255,255,255,.5);border:1px solid var(--edge);border-left:4px solid #d9b765;border-radius:7px;padding:6px 10px;box-shadow:none}
   nav button:hover,nav button.navhome:hover{background:#fff;color:var(--navy);border-color:var(--gold)}
-  nav button.on,nav button.navhome.on{background:#ecd79f;border-color:#d2ab58;color:#2b2208;box-shadow:none;font-weight:700}
+  nav button.on,nav button.navhome.on{background:#ecd79f;border:1px solid #d2ab58;border-left:4px solid #c79a3c;color:#2b2208;box-shadow:none;font-weight:700}
   nav button .cnt,nav button.on .cnt{margin:0 0 0 auto;background:#fff;color:var(--navy);box-shadow:0 0 0 1px var(--edge);white-space:nowrap}
   nav .navsec{padding:8px 4px 2px;letter-spacing:.3px;font-size:12px;color:var(--muted)}
   nav button.colback{background:none;border-color:transparent;color:#7a5a17!important}
@@ -125,3 +125,7 @@ tbody tr:hover td{background:rgba(255,255,255,.85)}
 .expci{background:#fbf5e6;color:var(--navy);border-bottom-color:var(--line)}.expci.top{background:#f6ecd2}
 .expci:hover{background:#f3e6c4}.expci.on,.expvi.on{background:#ecd79f}
 td.ltr,td.phn{display:table-cell}   /* keeps the line under every cell */
+/* a thin line symbol on every menu button (navIcons in dash.js) */
+.nico{flex:none;width:18px;height:18px;margin-inline-end:4px;vertical-align:-4px;fill:none;stroke:#a67c2c;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+nav button.on .nico{stroke:#4a3808}
+@media (min-width:901px){nav button{white-space:nowrap}}
