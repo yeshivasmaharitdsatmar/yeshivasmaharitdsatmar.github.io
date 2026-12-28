@@ -4,10 +4,12 @@
    left in English with the logo on top. Remove this file's <link> in index.html to get the look of v2.70 back. ===== */
 :root{
   --bg:#fbf8f1;--edge:#dcc794;--gold:#b98d3a;--line:#e8dfc9;--muted:#6b7280;--panel:rgba(255,255,255,.66);--thead:#f6efdf;
-  --shadow:none;--shadow2:0 3px 12px rgba(90,70,25,.10);--navw:222px;--paper:url(collect-pattern.svg);
+  --shadow:none;--shadow2:0 3px 12px rgba(90,70,25,.10);--navw:222px;--paper:none;
   --coins-side:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14'%3E%3Cpath d='M9.500 0V14' stroke='%23dcc794'/%3E%3Ccircle cx='4.500' cy='7' r='3.600' fill='%23fbeecb' stroke='%23d2ab58'/%3E%3Ccircle cx='4.500' cy='7' r='1.700' fill='none' stroke='%23e2c583' stroke-width='.8'/%3E%3C/svg%3E");
   --coins-top:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='M0 9.500H14' stroke='%23dcc794'/%3E%3Ccircle cx='7' cy='4.500' r='3.600' fill='%23fbeecb' stroke='%23d2ab58'/%3E%3Ccircle cx='7' cy='4.500' r='1.700' fill='none' stroke='%23e2c583' stroke-width='.8'/%3E%3C/svg%3E");
 }
+/* the drawings are only behind the dashboard; every other page is plain (owner) */
+body.dashpg{--paper:url(collect-pattern.svg)}
 body:not(.locked){background:var(--bg) var(--paper) fixed}
 body{font-size:14px}
 

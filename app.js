@@ -574,6 +574,7 @@ function render() {
   if (AREA === 'fund' && TU_VIEWS.includes(view)) view = 'home';
   if (!canView(view)) view = AREA === 'tu' ? 'thome' : 'home';
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.v === view && (!x.dataset.a || x.dataset.a === AREA)));
+  document.body.classList.toggle('dashpg', view === 'home' || view === 'thome');   // the drawings behind the page: dashboard only
   if (!JD) { vWelcome(); return; }
   counts();
   ({ home: vHome, done: vDone, col: vCol, calling: vCalling, thome: vTuHome, tubill: vTuBill, tustmt: vTuStmt, tuition: vTuition, rcpt: vRcpt, jrep: vJrep, todo: vTodo, fund: vFund, exp: vExp, smsc: vSmsc, tzetl: vTzetl, shuls: vShuls, today: vToday, pledges: vPledges, accounts: vAccounts, reports: vReports, settings: vSettings }[view] || vHome)();
