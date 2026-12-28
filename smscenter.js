@@ -72,7 +72,7 @@ function vSmsc() {
   const tokens = s.mode === 'gen' ? ['name'] : tu ? ['name', 'year', 'total', 'old', 'due'] : ['name', 'balance', 'due', 'campaign'];
   const TL = { name: 'נאמען', year: 'באלאנס היי-יאר', total: 'באלאנס אינגאנצן', old: 'אלטע יארן', due: 'פעליג יעצט', balance: 'פלעדזש באלאנס', campaign: 'קאמפעין' };
   const svcOk = smsSvcOk(SET().smsSvc);
-  $('#main').innerHTML = `<div class="row"><div><h2>📱 SMS – ${tu ? 'שכר לימוד' : 'פאנדרעיזינג'}</h2><p class="sub">שיקט נאר צו די וואס זענען <b>מסכים</b> (✓ ביי זיי) און האבן א <b>סעלפאון</b>. ${tu ? 'יעדער באקומט זיין אייגענעם באלאנס.' : 'יעדער באקומט זיין אייגענעם פלעדזש באלאנס.'}</p></div><div class="spacer"></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>SMS – ${tu ? 'שכר לימוד' : 'פאנדרעיזינג'}</h2><p class="sub">שיקט נאר צו די וואס זענען <b>מסכים</b> (✓ ביי זיי) און האבן א <b>סעלפאון</b>. ${tu ? 'יעדער באקומט זיין אייגענעם באלאנס.' : 'יעדער באקומט זיין אייגענעם פלעדזש באלאנס.'}</p></div><div class="spacer"></div>
      <button class="btn ghost" onclick="smsSetForm()">⚙️ SMS settings</button></div>
    ${svcOk ? '' : `<div class="banner warn">⚠️ <div><b>שיקן איז נאך נישט אנגעשטעלט.</b> מען דארף א באזונדערע טוויליאו קאמפעין פאר מעלדונגען צו עלטערן/נדבנים. ווען זי איז אפרוווט, לייגט אריין איר Messaging Service SID (MG…) – אדער א ווערופייד טאול-פריי נומער (+18…) – ביי ⚙️ SMS settings.</div></div>`}
    <div class="box"><div class="row" style="flex-wrap:wrap;margin:0 0 8px">${chip('mode', 'bal', tu ? '💳 יעדנ\'ס באלאנס' : '💳 יעדנ\'ס פלעדזש')}${chip('mode', 'gen', '📢 כללות\'דיגע מעסעדזש')}<span class="bsep"></span>
@@ -113,7 +113,7 @@ function bulkSms(k) { const s = smsState(); s.codes = selCodes(k).map(Number); s
 function bulkSmsOk(k, on) { const C = selCodes(k); if (on && !confirm(`${C.length} אקאונטס אנצייכענען אלס מסכים צו באקומען SMS (מויל'דיג)?`)) return; bulkEmit(C.map(c => ({ k: 'acct', eid: String(c), p: on ? { smsOk: true, smsOkAt: todayS(), smsOkBy: me } : { smsOk: false } })), C.length + (on ? ' marked as agreed' : ' unmarked')); }
 const smsSvcOk = v => /^MG[0-9a-f]{32}$/i.test(v || '') || /^\+1(800|833|844|855|866|877|888)\d{7}$/.test(v || '');
 function smsSetForm() {
-  modal(`<h2>⚙️ SMS settings</h2>
+  modal(`<h2>SMS settings</h2>
    <label class="f">Messaging Service SID פון דער <b>מעלדונגען</b> קאמפעין (MG…), אדער א <b>טאול-פריי</b> נומער (+18…) וואס איז ווערופייד<input id="smssvc" style="direction:ltr" value="${esc(SET().smsSvc || '')}" placeholder="MG0123…"></label>
    <p class="sub">נישט דער "YG Fund SMS bot" service – דער איז נאר פאר ארבעטער. ליידיג = שיקן איז אפגעשטעלט.</p>
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="smsSetSave()">Save</button></div>`, 'narrow');
@@ -135,5 +135,5 @@ async function smsSend() {
     } catch (e) { busy(false); toast('⚠️ ' + (e.message || e)); bad += send.length - i - ok; break; }
   }
   busy(false); await pullLog(); render();
-  modal(`<h2>📱 SMS</h2><p><b>${ok}</b> געשיקט${bad ? ` · <b class="bal">${bad}</b> נישט` : ''}.</p>${errs.length ? `<div class="scroll" style="max-height:40vh;font-size:13px">${errs.map(esc).join('<br>')}</div>` : ''}<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeM()">Close</button></div>`, 'narrow');
+  modal(`<h2>SMS</h2><p><b>${ok}</b> געשיקט${bad ? ` · <b class="bal">${bad}</b> נישט` : ''}.</p>${errs.length ? `<div class="scroll" style="max-height:40vh;font-size:13px">${errs.map(esc).join('<br>')}</div>` : ''}<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeM()">Close</button></div>`, 'narrow');
 }

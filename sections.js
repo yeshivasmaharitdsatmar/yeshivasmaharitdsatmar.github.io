@@ -59,7 +59,7 @@ const chY = d => { const h = validD(d) ? HEB.parts(d) : null; return !h ? 0 : h.
 function vHome() {
   const Y = {}, now = chY(todayS());
   JD.payments.forEach(p => { if (p[9]) return; const y = chY(p[2]); if (y && y <= now) Y[y] = (Y[y] || 0) + p[3]; });
-  homeHero(Object.keys(Y).map(y => ({ y: +y, t: Y[y] })).sort((a, b) => b.y - a.y), 'אריינגעקומען פון חשון', now);
+  homeHero(Object.keys(Y).map(y => ({ y: +y, t: Y[y] })).sort((a, b) => b.y - a.y), 'Raised since Cheshvan', now);
   cpHome();
 }
 
@@ -92,7 +92,7 @@ function vTodo() {
   const C = ui.todoC || '', inC = x => !C || taskCat(x) === C;
   let L = ui.todoDone ? all.filter(([, x]) => x.done && F[f][1](x) && inC(x)).sort((a, b) => (b[1].doneAt || '').localeCompare(a[1].doneAt || ''))
     : open.filter(([, x]) => F[f][1](x) && inC(x)).sort((a, b) => (a[1].due || '9999').localeCompare(b[1].due || '9999') || (b[1].pri === 'hi') - (a[1].pri === 'hi'));
-  $('#main').innerHTML = `<div class="row"><div><h2>🗂️ אפיס ארבעט</h2><p class="sub">אלע זאכן וואס מ'דארף טון. 🔒 פריוואט = נאר דער וואס האט עס געמאכט זעט עס. 👥 = פאר צוויי באניצער צוזאמען.</p></div><div class="spacer"></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>אפיס ארבעט</h2><p class="sub">אלע זאכן וואס מ'דארף טון. 🔒 פריוואט = נאר דער וואס האט עס געמאכט זעט עס. 👥 = פאר צוויי באניצער צוזאמען.</p></div><div class="spacer"></div>
    <button class="btn ghost" onclick="taskPhoto()" title="א נייע אפיס ארבעט מיט א פיקטשער פון טעלעפאן">📷 New from photo</button><button class="btn gold" onclick="taskForm()">+ New item</button></div>
   <div class="chips" style="margin-bottom:8px">${[['', '🗂️ אלעס'], ['call', '📞 קאלן'], ['proj', '📋 פראיעקטן']].map(([k, l]) => `<button class="chip big ${C === k ? 'on' : ''}" onclick="ui.todoC='${k}';vTodo()">${l} (${open.filter(([, x]) => F[f][1](x) && (!k || taskCat(x) === k)).length})</button>`).join('')}
    <span class="dim" style="font-size:12px;margin-inline-start:10px">${USERS().map(userChip).join(' ')}</span></div>
@@ -443,7 +443,7 @@ function xlsShul(id) {
 async function frDel(k, id) { if (!confirm('אויסמעקן?')) return; await emit(k, id, { del: true }); closeM(); render(); }
 function fundSettings() {
   const F = fundCalc();
-  modal(`<div dir="ltr" style="text-align:left"><h2>⚙️ Fundraising settings</h2><div class="grid2">
+  modal(`<div dir="ltr" style="text-align:left"><h2>Fundraising settings</h2><div class="grid2">
    <label class="f">Percentage for the fundraisers<input id="fp" type="number" min="0" max="100" step="0.5" value="${F.pct}"></label>
    <label class="f">Starting from (first day of the first 2 weeks)${dateField('fs', F.start)}</label></div>
    <p class="sub" style="margin-top:8px">Rosh Hashana 5787 = ${fmtD(RH5787)}. Every 2 weeks from that day is a new period.</p>
@@ -575,7 +575,7 @@ async function shulMove(id, dir) {
   render();
 }
 function shulStartForm() {
-  modal(`<h2>📅 ווען הייבט זיך אן די ריי?</h2><p class="sub">קלייבט א מיטוואך. פון דעמאלט, יעדע 2 וואכן, קומט ארויף די קומענדיגע שול.</p>
+  modal(`<h2>ווען הייבט זיך אן די ריי?</h2><p class="sub">קלייבט א מיטוואך. פון דעמאלט, יעדע 2 וואכן, קומט ארויף די קומענדיגע שול.</p>
    <label class="f">ערשטע מיטוואך${dateField('ss', shulStart())}</label>
    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="shulStartSave()">Save</button></div>`, 'narrow');
 }
@@ -587,7 +587,7 @@ async function shulStartSave() {
 function shulDonors(id) {
   const s = S.shul[id], L = Object.entries(S.acct).filter(([, st]) => st.shul === id).map(([c]) => +c).filter(c => IDX.by.has(c))
     .sort((a, b) => ((IDX.yg.get(b) || {}).total || 0) - ((IDX.yg.get(a) || {}).total || 0));
-  modal(`<div class="row"><div><h2 style="margin:0">🕍 ${esc(s.name)}</h2><span class="sub">${mapA(s.addr, '')}</span></div><div class="spacer"></div><button class="btn ghost sm" onclick="closeM()">✕</button></div>
+  modal(`<div class="row"><div><h2 style="margin:0">${esc(s.name)}</h2><span class="sub">${mapA(s.addr, '')}</span></div><div class="spacer"></div><button class="btn ghost sm" onclick="closeM()">✕</button></div>
    <div class="row"><p class="sub" style="margin:0">${L.length} נדבנים געטראפן אין דער שול</p><div class="spacer"></div><button class="btn ghost sm" onclick="xlsShul('${id}')">⬇ Excel</button></div>
    <div class="scroll" style="max-height:60vh"><table><thead><tr><th>נאמען</th><th>טעלעפאן</th><th>סך הכל</th><th>לעצטע</th></tr></thead><tbody>
    ${L.map(c => { const a = IDX.by.get(c), g = IDX.yg.get(c) || {}; return `<tr><td><a class="name" onclick="closeM();openAcct(${c})">${esc(a.h || a.n)}</a><div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(c)}</td><td class="num" style="font-size:13px">${a.ph[0] ? callBtn(a.ph[0][1], c) + ' ' + esc(a.ph[0][1]) : ''}</td><td class="num">${money(g.total)}</td><td class="num">${fmtD(g.last)}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">נאך קיינער. עפנט א נדבן און קלייבט אויס די שול.</td></tr>'}
@@ -728,7 +728,7 @@ function callSetup() {
   const t = callTpl(), yl = t.match(/^(https?:\/\/[^/]+)\/servlet\?key=number=\{digits\}$/);
   const ls = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
   const mode = t.startsWith('tlqc:') ? 'tl' : callIsPost(t) || (ls('yg_call_src') && /%PhoneNum%|\{num1\}/.test(t)) ? 'jls' : t === 'tel:{num}' ? 'tel' : yl ? 'yealink' : 'custom';
-  modal(`<div dir="ltr" style="text-align:left"><h2>📞 Calling from this computer</h2>
+  modal(`<div dir="ltr" style="text-align:left"><h2>Calling from this computer</h2>
    <p class="sub">When you click 📞 next to a donor, it calls him through your office phone. This setting is for <b>this</b> computer only and is not uploaded.</p>
    <label class="f">Which phone<select id="cs" onchange="callMode(this.value)">
     <option value="tl" ${mode === 'tl' ? 'selected' : ''}>TekLink office phone (quickcall)</option>
@@ -862,7 +862,7 @@ function frMailForm(k, asSent) {
   const reBox = sent && sent.sent ? (_fmRe
     ? `<div class="box" style="background:#eef6ff;border-color:#7aa7d8">🔄 די נומערן זענען <b>פון היינט</b> (מיט אלע ענדערונגען אין JLS און די חשבונות). געשיקט ${fmtD(sent.sent)}: <b>${money(sent.amount || 0)}</b> → היינט: <b>${money(p.owed)}</b>. 🍽️ דינער עקספענסעס אראפגערעכנט: ${money(sent.exp || 0)} → <b>${money(p.exp || 0)}</b>. ווען איר שיקט, ווערט די 2 וואכן דערהיינטיגט. <button class="btn ghost sm" onclick="frMailForm(${k}, true)">Show as sent</button></div>`
     : `<div class="box">📋 די נומערן ווי זיי זענען געשיקט געווארן ${fmtD(sent.sent)}. <button class="btn sm" onclick="frMailForm(${k})">🔄 Update to today's numbers</button></div>`) : '';
-  modal(`<h2>✉️ אימעיל צום אפיס – טשעקס פאר די פאנדרעיזערס</h2>
+  modal(`<h2>אימעיל צום אפיס – טשעקס פאר די פאנדרעיזערס</h2>
    <p class="sub">${fmtD(p.from)} – ${fmtD(p.to)} · אריינגעקומען ${money(p.income)} · ${F.pct}% = <b>${money(p.owed)}</b>${sent && sent.sent ? ` · <span class="tag ok">✉️ שוין געשיקט ${fmtD(sent.sent)}</span>` : ''}</p>
    ${reBox}
    ${jlsFresh(p) ? '' : `<div class="box" style="background:#fdecea;border-color:#e57373">⚠️ JLS איז נאך נישט דערהיינטיגט נאך די 2 וואכן (לעצטע דערהיינטיגונג: ${JD && JD.importedAt ? engDT(JD.importedAt) : '—'}). דערהיינטיגט ערשט פון JLS, כדי אלע באצאלונגען זאלן זיין דערין.</div>`}
@@ -957,7 +957,7 @@ const expCatOpts = cur => '<option value="">— בלי קאטעגאריע —</o
 async function expSetCat(name, id) { const m = Object.assign({}, SET().expVendCat || {}); const k = (name || '').trim().toLowerCase(); if (id) m[k] = id; else delete m[k]; await emit('settings', 's', { expVendCat: m }); toast('✓ Saved'); render(); }
 function expCatsForm() {
   const C = expCats();
-  modal(`<h2>🗂️ קאטעגאריעס</h2><p class="sub">טוישט א נאמען, לייגט צו, אדער מעקט אויס. "אונטער" = א סאב־קאטעגאריע.</p>
+  modal(`<h2>קאטעגאריעס</h2><p class="sub">טוישט א נאמען, לייגט צו, אדער מעקט אויס. "אונטער" = א סאב־קאטעגאריע.</p>
    <table id="ecat"><thead><tr><th>נאמען</th><th>אונטער</th><th></th></tr></thead><tbody>${C.map(c => expCatRow(c, C)).join('')}</tbody></table>
    <div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="expCatAdd()">+ Add</button><div class="spacer"></div><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="expCatsSave()">Save</button></div>`);
 }
@@ -1013,7 +1013,7 @@ function vExp() {
      ${scope.map(v => `<tr style="cursor:pointer" onclick="ui.expV=${esc(JSON.stringify(v.name))};vExp()"><td><b>${esc(v.name)}</b></td>${ui.expC ? '' : `<td style="font-size:12px">${esc(expCatName(expCatOf(v.name))) || '<span class="dim">—</span>'}</td>`}${cols.map(c => `<td class="num">${v.years[c] ? money(v.years[c]) : '<span class="dim">—</span>'}${v.up[c] ? ` <span class="tag late">⚠️ ${expPct(v.up[c])}</span>` : ''}</td>`).join('')}<td class="dim" style="font-size:12px">${v.list.filter(inY).length} ›</td></tr>`).join('') || `<tr><td colspan="${cols.length + 3}" class="empty">נאך קיין עקספענסעס</td></tr>`}</tbody>
      <tfoot><tr><td><b>סך הכל</b></td>${ui.expC ? '' : '<td></td>'}${cols.map(c => `<td class="num"><b>${money(scope.reduce((s, v) => s + (v.years[c] || 0), 0))}</b></td>`).join('')}<td></td></tr></tfoot></table>`;
   }
-  $('#main').innerHTML = `<div class="row"><button class="btn ghost sm" onclick="go('fund')">‹ פאנדרעיזינג חשבונות</button><h2 style="margin:0">🍽️ דינער עקספענסעס</h2><div class="spacer"></div>
+  $('#main').innerHTML = `<div class="row"><button class="btn ghost sm" onclick="go('fund')">‹ פאנדרעיזינג חשבונות</button><h2 style="margin:0">דינער עקספענסעס</h2><div class="spacer"></div>
     <button class="btn ghost sm" onclick="expReport()">🖨️ Report</button><button class="btn ghost sm" onclick="expReportXls()">⬇ Excel</button><button class="btn gold" onclick="expForm()">+ New expense</button></div>
    <div class="row" style="margin:8px 0"><div class="chips">${years.map(v => `<button class="chip ${v === y ? 'on' : ''}" onclick="ui.expY=${v};vExp()">${HEB.gem(v)}</button>`).join('')}<button class="chip ${y === 'all' ? 'on' : ''}" onclick="ui.expY='all';vExp()">אלע יארן</button></div>
     <input id="expq" placeholder="🔍 Search: vendor, what, amount..." value="${esc(q)}" style="flex:1;min-width:200px;max-width:320px"></div>
@@ -1037,7 +1037,7 @@ function expListHTML(L, title) {
   const bar = S0.size ? `<div class="bulkbar"><b>✓ ${S0.size} אויסגעקליבן · ${money(selAmt + (hid ? [...S0].filter(id => !ids.includes(id)).reduce((s, id) => s + (+S.frexp[id].amt || 0), 0) : 0))}</b>${hid ? `<small>(${hid} נישט אין דער ליסטע)</small>` : ''}
      <button class="btn ghost sm" onclick="expBulkForm()">📅 Change date / year / vendor…</button><button class="btn ghost sm" onclick="expBulkDel()">🗑️ Delete</button><button class="btn ghost sm" onclick="ui.expSel=new Set();vExp()">✕ Clear</button></div>`
     : `<div class="bulkbar off"><span class="dim" style="font-size:13px">☑ קלייבט אויס (אדער אלע אויבן) כדי צו טוישן דעם טאג אויף איינמאל</span></div>`;
-  return `<h2 style="margin:0 0 6px">🧾 ${title}</h2><div class="row" style="margin:0 0 4px"><b>${L.length} · ${money(tot)}</b></div>${bar}
+  return `<h2 style="margin:0 0 6px">${title}</h2><div class="row" style="margin:0 0 4px"><b>${L.length} · ${money(tot)}</b></div>${bar}
    <table><thead><tr><th style="width:28px"><input type="checkbox" class="selcb" ${all ? 'checked' : ''} onclick="expSelAll(this.checked)" title="אלע"></th><th>טאג</th><th>פון וועמען</th><th>וואס</th><th>יאר</th><th>סכום</th><th>אינוואיס</th><th></th></tr></thead><tbody>
    ${L.map(x => `<tr${S0.has(x.id) ? ' style="background:#eaf2ff"' : ''}><td><input type="checkbox" class="selcb" ${S0.has(x.id) ? 'checked' : ''} onclick="expSelT('${x.id}',this.checked)"></td><td class="num" style="font-size:13px">${fmtD(x.date)}</td><td><b>${esc(x.vendor || '')}</b></td><td style="font-size:13px">${esc(x.desc || '')}<br><small class="dim">${esc(x.by || '')}</small></td><td style="font-size:12px">${HEB.gem(x.hy)}</td><td class="num"><b>${money(x.amt)}</b>${expDedTag(x)}</td>
     <td>${x.file ? `<button class="btn ghost sm" title="${esc(x.file.name)}" onclick="expOpen('${x.id}')">📎 ${esc(x.file.name.length > 22 ? x.file.name.slice(0, 20) + '…' : x.file.name)}</button>` : '<span class="dim">—</span>'}</td><td><button class="btn ghost sm" onclick="expForm('${x.id}')">Edit</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">קיין עקספענסעס אויף די טעג</td></tr>'}
@@ -1050,7 +1050,7 @@ function expBulkForm() {
   const L = ids.map(id => S.frexp[id]), dates = [...new Set(L.map(x => x.date))], yrs = [...new Set(L.map(x => +x.hy))];
   const vendors = [...new Set(Object.values(S.frexp).filter(v => !v.del).map(v => v.vendor).filter(Boolean))];
   const yopts = [...new Set([0, -1, 1, -2].map(o => expYearOf(todayS()) + o).concat(yrs))].sort((a, b) => b - a);
-  modal(`<h2>📅 טוישן ${ids.length} עקספענסעס (${money(L.reduce((s, x) => s + (+x.amt || 0), 0))})</h2>
+  modal(`<h2>טוישן ${ids.length} עקספענסעס (${money(L.reduce((s, x) => s + (+x.amt || 0), 0))})</h2>
    <p class="sub">יעצט: ${dates.length === 1 ? fmtD(dates[0]) : dates.length + ' פארשידענע טעג'} · ${yrs.map(v => HEB.gem(v)).join(', ')}. וואס איר לאזט ליידיג בלייבט ווי עס איז.</p><div class="grid2">
    <label class="f">נייער טאג${dateField('xbd', '', { clear: 1 })}</label>
    <label class="f">פאר וועלכן יאר (דינער)<select id="xby"><option value="">— לאזן ווי עס איז —</option><option value="auto">לויט דעם נייעם טאג</option>${yopts.map(v => `<option value="${v}">${HEB.gem(v)}</option>`).join('')}</select></label>
@@ -1116,7 +1116,7 @@ const expDedTag = x => x.ded < x.amt - 0.004 ? `<br><small class="dim" title="נ
 function expForm(id, vendor) {
   const x = id ? S.frexp[id] : { date: todayS(), vendor: vendor || '', desc: '', amt: '', hy: +ui.expY || 0 };
   const vendors = [...new Set(Object.values(S.frexp).filter(v => !v.del).map(v => v.vendor).filter(Boolean))];
-  modal(`<h2>🍽️ ${id ? 'ענדער דינער עקספענס' : 'נייע דינער עקספענס'}</h2><div class="grid2">
+  modal(`<h2>${id ? 'ענדער דינער עקספענס' : 'נייע דינער עקספענס'}</h2><div class="grid2">
    <label class="f">טאג${dateField('xd', x.date)}</label>
    <label class="f">סכום $<input id="xa" type="number" step="0.01" value="${esc(x.amt)}"></label>
    <label class="f" title="ווען נאר א טייל פון דער עקספענס זאל ווערן אראפגערעכנט פון די הכנסה פאר די פאנדרעיזערס">אראפרעכענען פון די הכנסה $<input id="xded" type="number" step="0.01" min="0" value="${esc(x.ded == null ? '' : x.ded)}" placeholder="די גאנצע סכום"></label>
@@ -1207,28 +1207,4 @@ function notifyCheck() {
   box.innerHTML = `<div class="bh">🔔 <b>${L.length}</b> ${L.length === 1 ? 'נייע זאך' : 'נייע זאכן'} פאר אייך</div>
    ${L.slice(0, 3).map(([, x]) => `<div class="bi" style="border-left:5px solid ${userColor(x.from)}">${esc(x.title)} <small>פון ${userChip(x.from)}</small></div>`).join('')}${L.length > 3 ? '<div class="bi">…</div>' : ''}
    <div class="row" style="margin-top:8px"><button class="btn gold sm" onclick="go('todo')">Open</button><div class="spacer"></div><button class="btn ghost sm" onclick="markSeen()">Later</button></div>`;
-}
-
-// ---------- 🏠 home page (v1.27): no second dashboard – the sidebar is the dashboard. A moving picture instead:
-// coins falling into a tzedakah box with the yeshiva logo, the flowing words "פרוטה לפרוטה מצטרפות לחשבון גדול",
-// the total that came in this Jewish year (counting up) and, small, a table of every year. ----------
-function homeHero(years, sub, hyNow) {
-  const hy = hyNow || (HEB.parts(todayS()) || {}).y, cur = (years.find(y => y.y === hy) || { t: 0 }).t;
-  // the new blue $100 bill: the US government's SPECIMEN picture (public domain, sent by the owner with the face
-  // already covered), kept small (280 px, bill100.jpg). Every third one falls as a bundle with a "$10,000" band.
-  const bill = band => `<img src="bill100.jpg" alt="" draggable="false">${band ? '<span class="band">$10,000</span>' : ''}`;
-  const coins = Array.from({ length: 8 }, (_, i) => `<i class="coin bill${i % 3 === 1 ? ' bundle' : ''}" style="--d:${(i * 0.6).toFixed(2)}s;--x:${[-34, 22, -8, 38, -40, 6, 28, -20][i]}px;--r:${[-24, 18, -10, 30, -32, 12, 22, -16][i]}deg">${bill(i % 3 === 1)}</i>`).join('');
-  $('#main').innerHTML = `<div class="hero">
-   <h1 class="hero-t">פרוטה לפרוטה מצטרפות לחשבון גדול</h1>
-   <div class="hero-box">
-    <div class="coins">${coins}</div>
-    <div class="pushke"><div class="slot"></div><div class="face"><img src="logo.png" alt=""><span>ישיבת מהרי"ט ד'סאטמאר</span></div><div class="shine2"></div></div>
-    <div class="glow"></div>
-   </div>
-   <div class="hero-sum"><small>${esc(sub)} ${HEB.gem(hy)}</small><b id="heroN" data-n="${cur}">$0</b><span>${fmtDual(todayS())}</span><span class="dim" style="font-size:11px">JLS דאטא פון ${JD && JD.importedAt ? engDT(JD.importedAt) : '—'}</span></div>
-   ${years.length ? `<table class="hero-yrs"><thead><tr>${years.slice(0, 10).map(y => `<th>${HEB.gem(y.y)}</th>`).join('')}</tr></thead><tbody><tr>${years.slice(0, 10).map(y => `<td>${money(y.t)}</td>`).join('')}</tr></tbody></table>` : ''}
-  </div>`;
-  const el = $('#heroN'), end = +el.dataset.n, t0 = performance.now(), dur = 1800;
-  const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = money(Math.round(end * e)); if (k < 1 && document.body.contains(el)) requestAnimationFrame(step); else el.textContent = money(end); };
-  requestAnimationFrame(step);
 }

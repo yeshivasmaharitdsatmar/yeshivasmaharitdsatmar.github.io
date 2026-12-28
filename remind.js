@@ -20,7 +20,7 @@ function crmForm(code) {
   const hh = String(d.getHours()).padStart(2, '0') + ':00';
   const team = TEAM.filter(t => t.name), mine = team.some(t => t.name === me) ? me : (team[0] || {}).name || '';
   const L = crmOf(code);
-  modal(`<h2>⏰ Remind me to call – ${esc(acctName(code))} <small class="dim">#${code}</small></h2>
+  modal(`<h2>Remind me to call – ${esc(acctName(code))} <small class="dim">#${code}</small></h2>
    <p class="sub">אין דער צייט קומט א טעקסט (SMS) אדער אן אימעיל מיט זיין נאמען, טעלעפאן און אקאונט נומער.</p>
    <div class="grid2">
     <label class="f">טאג${dateField('crd', calIso(d))}</label>

@@ -79,7 +79,7 @@ function rcList() {
 }
 const rcIsSel = p => { const v = ui.rc.sel[rcKey(p)]; return v === undefined ? !rcPrinted(p) : v; };
 function rcTabs() {
-  return `<div class="row"><h2 style="margin:0">🧾 רעסיטס/סטעיטמענטס</h2></div><div class="tabs2" style="margin-top:6px">${[['rc', '🧾 רעסיטס'], ['st', '📄 סטעיטמענטס (אפענע פלעדזשעס)']].map(([k, l]) => `<button class="${(ui.rcTab || 'rc') === k ? 'on' : ''}" onclick="ui.rcTab='${k}';render()">${l}</button>`).join('')}</div>`;
+  return `<div class="row"><h2 style="margin:0">רעסיטס/סטעיטמענטס</h2></div><div class="tabs2" style="margin-top:6px">${[['rc', '🧾 רעסיטס'], ['st', '📄 סטעיטמענטס (אפענע פלעדזשעס)']].map(([k, l]) => `<button class="${(ui.rcTab || 'rc') === k ? 'on' : ''}" onclick="ui.rcTab='${k}';render()">${l}</button>`).join('')}</div>`;
 }
 function vRcpt() {
   if (ui.rcTab === 'st') return vStmt();
@@ -175,7 +175,7 @@ function rcPrint() {
   const sel = rcList().filter(rcIsSel); if (!sel.length) return;
   if (!rcOpen(sel.map(rcData), true)) return;
   window._rcToMark = sel;
-  modal(`<h2>🖨️ ${sel.length} רעסיטס</h2><p>די רעסיטס האבן זיך געעפנט אין א נייעם פענצטער. ווען עס האט גוט געדרוקט, דריקט דא אונטן כדי זיי זאלן אנגעמערקט ווערן אלס געדרוקט.</p>
+  modal(`<h2>${sel.length} רעסיטס</h2><p>די רעסיטס האבן זיך געעפנט אין א נייעם פענצטער. ווען עס האט גוט געדרוקט, דריקט דא אונטן כדי זיי זאלן אנגעמערקט ווערן אלס געדרוקט.</p>
    <p class="sub">💡 אין פרינט פענצטער: Margins = <b>None</b>, Scale = <b>100%</b>, "Background graphics" = אן.</p>
    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeM()">Not yet</button><button class="btn" onclick="rcMark()">✓ Printed – mark</button></div>`, 'narrow');
 }
@@ -202,7 +202,7 @@ function rcEdit(i) {
   const p = window._rcL[i]; if (!p) return;
   const d = rcData(p);
   const f = (id, label, v, ltr, full) => `<label class="f"${full ? ' style="grid-column:1/-1"' : ''}>${label}<input id="${id}" value="${esc(v == null ? '' : v)}"${ltr ? ' style="direction:ltr"' : ''}></label>`;
-  modal(`<h2>✏️ טויש דעם טעקסט אויף דער רעסיט</h2><p class="sub">נאר פאר <b>די</b> רעסיט. JLS ווערט נישט געטוישט.</p><div class="grid2">
+  modal(`<h2>טויש דעם טעקסט אויף דער רעסיט</h2><p class="sub">נאר פאר <b>די</b> רעסיט. JLS ווערט נישט געטוישט.</p><div class="grid2">
    ${f('ret', 'נאמען אויבן (אונטער "מעלת כבוד")', d.top, false, true)}
    ${f('rea', 'סכום $', d.amt, true)}${f('red', 'טאג (YYYY-MM-DD)', d.date, true)}
    ${f('reh', 'נאמען אויף לשון קודש (אדרעס)', d.heb, false, true)}${f('ree', 'נאמען אויף ענגליש', d.eng, true, true)}
@@ -221,7 +221,7 @@ async function rcEditSave(key, reset, preview) {
 }
 function rcSettings() {
   const s = SET();
-  modal(`<div dir="ltr" style="text-align:left"><h2>⚙️ Receipt settings</h2><div class="grid2">
+  modal(`<div dir="ltr" style="text-align:left"><h2>Receipt settings</h2><div class="grid2">
    <label class="f">"Received by" (empty = the solicitor from JLS)<input id="rsb" dir="auto" value="${esc(s.rcptBy || '')}"></label>
    <label class="f">After the name, when JLS has none (e.g. הי"ו)<input id="rss" dir="rtl" value="${esc(s.rcptSuffix != null ? s.rcptSuffix : 'הי"ו')}"></label>
    <label class="f">Who gets the to-do every 2 weeks<select id="rsw">${USERS().map(u => `<option ${u === rcWho() ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></label></div>
@@ -467,7 +467,7 @@ function stPreview(i) { const r = window._stR[i]; if (r) stOpen([r], false); }
 function stPrint() {
   const sel = stRows().filter(stIsSel); if (!sel.length || !stOpen(sel, true)) return;
   window._stToMark = sel;
-  modal(`<h2>🖨️ ${sel.length} סטעיטמענטס</h2><p>זיי האבן זיך געעפנט אין א נייעם פענצטער. ווען עס האט גוט געדרוקט, דריקט דא כדי זיי זאלן אנגעמערקט ווערן אלס געשיקט.</p>
+  modal(`<h2>${sel.length} סטעיטמענטס</h2><p>זיי האבן זיך געעפנט אין א נייעם פענצטער. ווען עס האט גוט געדרוקט, דריקט דא כדי זיי זאלן אנגעמערקט ווערן אלס געשיקט.</p>
    <p class="sub">💡 Margins = <b>None</b>, Scale = <b>100%</b>.</p>
    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeM()">Not yet</button><button class="btn" onclick="stMark()">✓ Printed – mark</button></div>`, 'narrow');
 }
@@ -488,7 +488,7 @@ function stExcel() {
 }
 function stSettings() {
   const s = SET();
-  modal(`<div dir="ltr" style="text-align:left"><h2>⚙️ Statement text</h2>
+  modal(`<div dir="ltr" style="text-align:left"><h2>Statement text</h2>
    <label class="f">Top line (before the name)<input id="stt" dir="rtl" value="${esc(s.stmtTitle && s.stmtTitle !== 'לכבוד' ? s.stmtTitle : STMT_TOP_DEF)}"></label>
    <label class="f" style="margin-top:10px">Before the name (second line)<input id="stpre" dir="rtl" value="${esc(s.stmtPre != null ? s.stmtPre : STMT_PRE_DEF)}"></label>
    <label class="f" style="margin-top:10px">The letter<textarea id="stx" dir="rtl" rows="6">${esc(s.stmtText || STMT_TEXT_DEF)}</textarea></label>
@@ -578,7 +578,7 @@ async function rcSendMail(p, to) {
 function rcMailOne(i) {
   const p = window._rcL[i]; if (!p) return;
   const d = rcData(p), to = emailOf(p[1]);
-  modal(`<h2>✉️ שיק די רעסיט אין אימעיל</h2><p class="sub">${esc(d.top || d.eng)} · <b>$${rcMoney(d.amt)}</b> · ${fmtD(d.date)}</p>
+  modal(`<h2>שיק די רעסיט אין אימעיל</h2><p class="sub">${esc(d.top || d.eng)} · <b>$${rcMoney(d.amt)}</b> · ${fmtD(d.date)}</p>
    <label class="f">צו וועלכן אימעיל<input id="mto" type="email" style="direction:ltr" value="${esc(to)}" placeholder="name@example.com"></label>
    <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px"><input type="checkbox" id="msave" ${to ? '' : 'checked'}> Save this e-mail on the donor</label>
    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" id="msend" onclick="rcMailGo(${i})">✉️ Send</button></div>`, 'narrow');
@@ -607,7 +607,7 @@ async function rcMailSel() {
     try { await rcSendMail(L[k]); ok++; } catch (e) { rcMailErr(e); bad.push(acctName(L[k][1]) + ': ' + (e.message || e)); if (/provider|not set|not allowed|logged|function|fetch/i.test(e.message || '')) break; }
   }
   busy(false); render();
-  if (bad.length) modal(`<h2>✉️ ${ok} געשיקט, ${bad.length} נישט</h2><div class="scroll" style="max-height:50vh;font-size:13px">${bad.map(esc).join('<br>')}</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" onclick="closeM()">OK</button></div>`, 'narrow');
+  if (bad.length) modal(`<h2>${ok} געשיקט, ${bad.length} נישט</h2><div class="scroll" style="max-height:50vh;font-size:13px">${bad.map(esc).join('<br>')}</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" onclick="closeM()">OK</button></div>`, 'narrow');
   else toast('✓ ' + ok + ' רעסיטס געשיקט');
 }
 // Keep the last e-mail error on the page (and on this computer) until it is closed
@@ -628,7 +628,7 @@ function mailSettingsHTML() {
 function acctMail(code) {
   const a = IDX.by.get(+code); if (!a) return;
   const to = emailOf(code), d = window._am && window._am.code === +code ? window._am : {};
-  modal(`<h2>✉️ אימעיל צו ${esc(a.h || a.n)}</h2>
+  modal(`<h2>אימעיל צו ${esc(a.h || a.n)}</h2>
    <div class="grid2"><label class="f" style="grid-column:1/-1">צו<input id="amt" type="email" style="direction:ltr" value="${esc(to)}" placeholder="name@example.com"></label>
    <label class="f" style="grid-column:1/-1">CC – נאך אימעילס (אפציאנאל), עטליכע מיט קאמעס<input id="amc" style="direction:ltr" value="${esc(d.cc || '')}"></label>
    <label class="f" style="grid-column:1/-1">סאבדזשעקט<input id="ams" dir="auto" value="${esc(d.subject || '')}"></label>
