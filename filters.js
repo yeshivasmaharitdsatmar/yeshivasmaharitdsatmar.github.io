@@ -57,15 +57,15 @@ function fltLabel(k) {
   if (f.udf) L.push(f.udf + (f.vals && f.vals.length ? ' = ' + f.vals.join(',') : ''));
   if (f.notCamp) L.push('נישט געגעבן: ' + camp(f.notCamp));
   if (f.gaveCamp) L.push('יא געגעבן: ' + camp(f.gaveCamp));
-  if (f.plCamp) L.push('פלעדזש: ' + camp(f.plCamp));
-  if (f.plMonth) L.push('פלעדזש דעם חודש');
+  if (f.plCamp) L.push('Pledge: ' + camp(f.plCamp));
+  if (f.plMonth) L.push('Pledge this month');
   if (f.tag) L.push('🏷️ ' + f.tag);
-  if (f.who) L.push('👤 ' + (f.who === '__none' ? 'נישט צוגעטיילט' : f.who === '__me' ? 'מיינע' : f.who));
-  if (f.minTotal) L.push('ס"ה ≥ ' + money(f.minTotal));
-  if (f.gaveSince) L.push('געגעבן זינט ' + fmtD(f.gaveSince));
-  if (f.noGiftSince) L.push('נישט געגעבן זינט ' + fmtD(f.noGiftSince));
+  if (f.who) L.push('👤 ' + (f.who === '__none' ? 'Unassigned' : f.who === '__me' ? 'Mine' : f.who));
+  if (f.minTotal) L.push('Total ≥ ' + money(f.minTotal));
+  if (f.gaveSince) L.push('Gave since ' + fmtD(f.gaveSince));
+  if (f.noGiftSince) L.push('No gift since ' + fmtD(f.noGiftSince));
   if (f.st && typeof TU_ST !== 'undefined' && TU_ST[f.st]) L.push(TU_ST[f.st][0]);
-  if (f.minDue) L.push('שולדיג ≥ ' + money(f.minDue));
+  if (f.minDue) L.push('Owes ≥ ' + money(f.minDue));
   return L;
 }
 // The button + the active conditions as chips. `after` = JS to run after a change (re-render the list).
@@ -89,22 +89,22 @@ function fltForm(k) {
   const wide = f.udf || f.notCamp || f.gaveCamp;
   modal(`<h2>Filter</h2><p class="sub">אלעס וואס איר פילט אויס מוז שטימען. ליידיג = נישט קיין חילוק.</p>
    ${cmList ? `<div class="fltwhere">⚠️ דער פילטער זוכט נאר אין דער ליסטע <b>${esc(colSrcName(cmList) || cmList)}</b> – נישט אין אלע JLS אקאונטס.
-    <label><input type="checkbox" id="fall" ${wide ? 'checked' : ''}> 🌐 Search ALL JLS accounts (👥 אלע אקאונטס)</label></div>` : ''}
+    <label><input type="checkbox" id="fall" ${wide ? 'checked' : ''}> 🌐 Search ALL JLS accounts (All Accounts)</label></div>` : ''}
    <div class="grid2">
-    ${X ? `<label class="f">JLS פעלד (UDF)<select id="fu" onchange="fltWide()"><option value="">—</option>${types.map(t => `<option ${t === f.udf ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-    <label class="f">ווערט(ן), מיט קאמעס (למשל 1,2,3)<input id="fv" value="${esc((f.vals || []).join(','))}" placeholder="ליידיג = סיי וועלכע"></label>
-    <label class="f">❌ נאך נישט געגעבן צו קאמפעין<select id="fnc" onchange="fltWide()">${cOpt(camps.length ? camps : allCamps, f.notCamp)}</select></label>
-    <label class="f">✅ יא געגעבן צו קאמפעין<select id="fgc" onchange="fltWide()">${cOpt(camps.length ? camps : allCamps, f.gaveCamp)}</select></label>` : ''}
-    ${!tu ? `<label class="f">💳 האט א פלעדזש פאר קאמפעין<select id="fpc">${cOpt(camps, f.plCamp)}</select></label>
-    <label style="display:flex;gap:8px;align-items:center;font-size:14px;align-self:end"><input type="checkbox" id="fpm" ${f.plMonth ? 'checked' : ''}> 💳 פלעדזש פעליג דעם חודש</label>
-    <label class="f">YG סך הכל לכל הפחות $<input id="fmt" type="number" value="${esc(f.minTotal || '')}"></label>
+    ${X ? `<label class="f">JLS field (UDF)<select id="fu" onchange="fltWide()"><option value="">—</option>${types.map(t => `<option ${t === f.udf ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+    <label class="f">Values, with commas (e.g. 1,2,3)<input id="fv" value="${esc((f.vals || []).join(','))}" placeholder="empty = any"></label>
+    <label class="f">❌ Has not given to campaign<select id="fnc" onchange="fltWide()">${cOpt(camps.length ? camps : allCamps, f.notCamp)}</select></label>
+    <label class="f">✅ Has given to campaign<select id="fgc" onchange="fltWide()">${cOpt(camps.length ? camps : allCamps, f.gaveCamp)}</select></label>` : ''}
+    ${!tu ? `<label class="f">💳 Has a pledge for campaign<select id="fpc">${cOpt(camps, f.plCamp)}</select></label>
+    <label style="display:flex;gap:8px;align-items:center;font-size:14px;align-self:end"><input type="checkbox" id="fpm" ${f.plMonth ? 'checked' : ''}> 💳 Pledge due this month</label>
+    <label class="f">YG total at least $<input id="fmt" type="number" value="${esc(f.minTotal || '')}"></label>
     <div></div>
-    <label class="f">לעצטע נדבה זינט${dateField('fgs', f.gaveSince || '', { clear: true })}</label>
-    <label class="f">נישט געגעבן זינט${dateField('fng', f.noGiftSince || '', { clear: true })}</label>` : `
-    <label class="f">ווי ער באצאלט<select id="fst"><option value="">—</option>${['ok', 'fix', 'ign'].map(x => `<option value="${x}" ${f.st === x ? 'selected' : ''}>${TU_ST[x][0]}</option>`).join('')}</select></label>
-    <label class="f">שולדיג יעצט לכל הפחות $<input id="fmd" type="number" value="${esc(f.minDue || '')}"></label>`}
+    <label class="f">Last gift since${dateField('fgs', f.gaveSince || '', { clear: true })}</label>
+    <label class="f">No gift since${dateField('fng', f.noGiftSince || '', { clear: true })}</label>` : `
+    <label class="f">How he pays<select id="fst"><option value="">—</option>${['ok', 'fix', 'ign'].map(x => `<option value="${x}" ${f.st === x ? 'selected' : ''}>${TU_ST[x][0]}</option>`).join('')}</select></label>
+    <label class="f">Owes now at least $<input id="fmd" type="number" value="${esc(f.minDue || '')}"></label>`}
     <label class="f">🏷️ Flag<select id="ftg"><option value="">—</option>${tags.map(t => `<option ${t === f.tag ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-    <label class="f">👤 ווער קאלט<select id="fwh"><option value="">—</option><option value="__me" ${f.who === '__me' ? 'selected' : ''}>מיינע</option><option value="__none" ${f.who === '__none' ? 'selected' : ''}>נישט צוגעטיילט</option>${USERS().map(u => `<option ${f.who === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></label>
+    <label class="f">👤 Who calls<select id="fwh"><option value="">—</option><option value="__me" ${f.who === '__me' ? 'selected' : ''}>Mine</option><option value="__none" ${f.who === '__none' ? 'selected' : ''}>Unassigned</option>${USERS().map(u => `<option ${f.who === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></label>
    </div>
    <label class="fltkeep"><input type="checkbox" id="fkeep" ${f._keep ? 'checked' : ''}> 📌 Keep this filter – it stays (also after closing the program) until this box is unchecked</label>
    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn ghost" onclick="closeM();fltClear('${k}')">✕ Clear</button><button class="btn" onclick="fltSave('${k}')">🔎 Filter</button></div>`);

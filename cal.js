@@ -164,7 +164,7 @@ const CAL_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const calIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const calToday = () => calIso(new Date());
 function calText(v, clearable) {
-  if (!v) return clearable ? '<span class="dim">ליידיג – דריקט צו קלייבן</span>' : '—';
+  if (!v) return clearable ? '<span class="dim">Choose a date</span>' : '—';
   const [y, m, d] = v.split('-'), dt = new Date(+y, +m - 1, +d);
   return `<b>${CAL_WD[dt.getDay()][0]} ${HEB.fmtHeb(v)}</b> <small class="dim">${CAL_WD[dt.getDay()][1]} ${engD(v)}</small>`;
 }

@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', () => { const m = document.getElem
 window.addEventListener('resize', hdrVar); window.addEventListener('load', hdrVar); setTimeout(hdrVar, 500); setInterval(hdrVar, 3000);
 function busy(t) { if (t === false) { $('#busy').classList.remove('on'); return; } $('#busyTxt').textContent = t; $('#busy').classList.add('on'); }
 
-const FREQ = { m1: ['יעדן חודש', 1], m3: ['יעדע 3 חדשים', 3], m6: ['יעדע 6 חדשים', 6], m12: ['איינמאל א יאר', 12], yt: ['פאר יעדן יום טוב', 0], once: ['איינמאליגע נדבה – נישט בעטן ווייטער', 0], none: ['נישט בעטן אויטאמאטיש', 0] };
+const FREQ = { m1: ['Every month', 1], m3: ['Every 3 months', 3], m6: ['Every 6 months', 6], m12: ['Once a year', 12], yt: ['Before every Yom Tov', 0], once: ['One-time gift, do not ask again', 0], none: ['Do not ask automatically', 0] };
 const RESULTS = ['האט געגעבן', 'האט צוגעזאגט (פלעדזש)', 'נישט געענטפערט', 'קאלן צוריק שפעטער', 'האט אפגעזאגט', 'גערעדט'];
 
 // ---------- Yom Tov dates via Intl Hebrew calendar ----------
@@ -101,8 +101,8 @@ function histBtns(id, back) {
 function histForm(id, back) {
   const h = S.hist[id]; if (!h) return;
   window._hback = back || 'closeM()';
-  modal(`<h2>נאטיץ – ${esc(acctName(h.code))}</h2><p class="sub">${esc(h.by || '')} · ${fmtD((h.at || '').slice(0, 10))}${h.edAt ? ' · טוישט ' + fmtD(h.edAt.slice(0, 10)) + (h.edBy ? ' (' + esc(h.edBy) + ')' : '') : ''}</p>
-   <label class="f">נאטיץ<textarea id="hed" rows="4">${esc(h.text || '')}</textarea></label>${micBar('hed')}${voiceTag(h)}
+  modal(`<h2>Note – ${esc(acctName(h.code))}</h2><p class="sub">${esc(h.by || '')} · ${fmtD((h.at || '').slice(0, 10))}${h.edAt ? ' · טוישט ' + fmtD(h.edAt.slice(0, 10)) + (h.edBy ? ' (' + esc(h.edBy) + ')' : '') : ''}</p>
+   <label class="f">Note<textarea id="hed" rows="4">${esc(h.text || '')}</textarea></label>${micBar('hed')}${voiceTag(h)}
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn red" onclick="histDel('${id}')">Delete</button><div class="spacer"></div><button class="btn ghost" onclick="histBack()">Back</button><button class="btn" onclick="histSave('${id}')">Save</button></div>`, 'narrow');
   setTimeout(() => $('#hed').focus(), 50);
 }
@@ -398,9 +398,9 @@ async function forgotPw() {
   $('#lerr').innerHTML = r.error ? (/rate|limit|seconds/i.test(r.error.message) ? 'צופיל אימעילס אין א קורצער צייט. ווארט א שעה און פרובירט נאכאמאל.' : esc(r.error.message)) : '<span style="color:var(--green)">✓ מ\'האט אייך געשיקט אן אימעיל מיט א לינק צו מאכן א נייעם פאסווארט. עפנט דעם לינק אויף <b>דעם זעלבן קאמפיוטער</b>.</span>';
 }
 function vNewPw() {
-  loginShell(`<div class="box" style="text-align:right;background:#fff"><h2>נייער פאסווארט</h2>
-   <label class="f" style="margin:10px 0">נייער פאסווארט<input id="np1" type="password" autocomplete="new-password"></label>
-   <label class="f" style="margin:10px 0">נאכאמאל<input id="np2" type="password" autocomplete="new-password"></label>
+  loginShell(`<div class="box" style="text-align:right;background:#fff"><h2>New password</h2>
+   <label class="f" style="margin:10px 0">New password<input id="np1" type="password" autocomplete="new-password"></label>
+   <label class="f" style="margin:10px 0">Again<input id="np2" type="password" autocomplete="new-password"></label>
    <div id="nerr" class="bal" style="min-height:20px;font-size:13px"></div>
    <button class="btn" style="width:100%;padding:10px" onclick="saveNewPw(true)">Save</button></div>`);
 }
@@ -421,7 +421,7 @@ function pwForm() {
 }
 // ---------- who calls / notes ----------
 function whoSel(onch, cur) {
-  return `<select class="mini whoc" title="ווער קאלט" style="--uc:${cur ? userColor(cur) : 'transparent'}" onchange="this.style.setProperty('--uc',this.value?userColor(this.value):'transparent');${onch}"><option value="">👤 נישט צוגעטיילט</option>${USERS().map(u => `<option value="${esc(u)}" ${u === cur ? 'selected' : ''}>👤 ${esc(u)}</option>`).join('')}</select>`;
+  return `<select class="mini whoc" title="ווער קאלט" style="--uc:${cur ? userColor(cur) : 'transparent'}" onchange="this.style.setProperty('--uc',this.value?userColor(this.value):'transparent');${onch}"><option value="">👤 Unassigned</option>${USERS().map(u => `<option value="${esc(u)}" ${u === cur ? 'selected' : ''}>👤 ${esc(u)}</option>`).join('')}</select>`;
 }
 async function assign(code, v) { await emit('acct', code, asgP(v ? [v, ...acctWhos(S.acct[code]).filter(x => x !== v)] : [])); counts(); toast(v ? '✓ ' + v + ' וועט קאלן ' + acctName(+code) : 'נישט צוגעטיילט'); }
 async function assignTask(id, v) { await emitTask(id, { who: v }); counts(); toast('✓'); }
@@ -437,10 +437,10 @@ function lastNoteHTML(code, br) {
 }
 function noteForm(code) {
   const a = IDX.by.get(+code), st = S.acct[code] || {};
-  modal(`<h2>נאטיץ: ${esc(a.h || a.n)}</h2><p class="sub">${a.ph.slice(0, 3).map(p => callBtn(p[1], code) + ' ' + esc(p[0] + ' ' + p[1])).join(' · ')}</p>
-   <label class="f">וואס האט ער געענטפערט?<textarea id="nn" rows="3"></textarea></label>${micBar('nn', code)}
-   <div class="grid2" style="margin-top:10px"><div class="f"><span>ווער קאלט אים ווייטער (מען קען קלייבן אפאר)</span>${whoPick('nw', acctWhos(st))}</div>
-   <label class="f">רימיינד ווידער (אפציאנאל)${dateField('nd', '', { clear: true })}</label></div>
+  modal(`<h2>Note – ${esc(a.h || a.n)}</h2><p class="sub">${a.ph.slice(0, 3).map(p => callBtn(p[1], code) + ' ' + esc(p[0] + ' ' + p[1])).join(' · ')}</p>
+   <label class="f">What did he answer?<textarea id="nn" rows="3"></textarea></label>${micBar('nn', code)}
+   <div class="grid2" style="margin-top:10px"><div class="f"><span>Who calls him next (can be several)</span>${whoPick('nw', acctWhos(st))}</div>
+   <label class="f">Remind again (optional)${dateField('nd', '', { clear: true })}</label></div>
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="saveNote(${+code})">Save</button></div>`, 'narrow');
   wpInit();
   setTimeout(() => $('#nn').focus(), 50);
@@ -524,7 +524,7 @@ async function doImport(buf, name, source) {
   toast('✓ דערהיינטיגט פון JLS: ' + data.accounts.length.toLocaleString() + ' אקאונטס, ' + data.payments.length.toLocaleString() + ' באצאלונגען, ' + data.pledges.length.toLocaleString() + ' פלעדזשעס');
 }
 function importDialog() {
-  modal(`<h2>דערהיינטיג פון JLS</h2>
+  modal(`<h2>Update from JLS</h2>
   <p class="sub">לייגט אריין א פרישע <b>Tuition.mdb</b> (אדער א ZIP מיט איר). עס ווערט דערהיינטיגט ביי <b>אלע באניצער</b>. אייערע To-Do'ס, נאטיצן און רימיינדערס ווערן <b>נישט</b> אויסגעמעקט.</p>
   <p class="sub">💡 די MDB פייל אליין ווערט נישט ארויפגעלייגט. די פראגראם נעמט פון איר נאר וואס מ'דארף (נעמען, אדרעסן, טעלעפאנען, YG Fund באצאלונגען און פלעדזשעס). פון די אנגעשטעלטע קרעדיט קארדס נאר ווער, וויפיל און ווען – קיינמאל נישט קיין קארטל נומער אדער באנק אינפארמאציע.</p>
   <label class="drop" id="dz">⬇️ לאזט די פייל אראפ דא, אדער קליקט צו אויסוועלן<input type="file" accept=".mdb,.zip" id="fpick" hidden></label>
@@ -562,7 +562,7 @@ function chooseArea() { if (!canFund() || !canView('tuition')) return; setArea(A
 function vChooser() {
   document.querySelectorAll('nav [data-v]').forEach(b => { b.style.display = 'none'; });
   $('#main').innerHTML = `<div class="chooser"><h2>וואו ווילט איר אריינגיין?</h2><div class="choose2">
-    <div class="choice c1" onclick="setArea('tu')"><i>🎓</i><h3>שכר לימוד</h3><p>עלטערן, תלמידים, Billing, סטעיטמענטס</p></div>
+    <div class="choice c1" onclick="setArea('tu')"><i>🎓</i><h3>Tuition</h3><p>עלטערן, תלמידים, Billing, סטעיטמענטס</p></div>
     <div class="choice c2" onclick="setArea('fund')"><i>💵</i><h3>פאנדרעיזינג</h3><p>נדבות, רעסיטס, פאנדרעיזערס, שולן, רופארטס</p></div></div></div>`;
 }
 function render() {
@@ -590,7 +590,7 @@ function render() {
 // The iframe is made once: polls re-render every 15 s and must not wipe what is being typed.
 function vTzetl() {
   if ($('#tzf') && $('#main').contains($('#tzf'))) return;
-  $('#main').innerHTML = `<div class="row"><h2>פרנס פאוסטער</h2><div class="spacer"></div><a class="btn ghost" href="tzetl.html?${APPV()}" target="_blank" rel="noopener">↗ Open in new tab</a></div>
+  $('#main').innerHTML = `<div class="row"><h2>Sponsor Poster</h2><div class="spacer"></div><a class="btn ghost" href="tzetl.html?${APPV()}" target="_blank" rel="noopener">↗ Open in new tab</a></div>
     <iframe id="tzf" allow="local-fonts" src="tzetl.html?${APPV()}" title="פרנס פאוסטער" style="width:100%;height:calc(100vh - var(--hdr, 60px) - 110px);min-height:600px;border:1px solid #d6d4ce;border-radius:10px;background:#f2f1ee"></iframe>`;
 }
 const APPV = () => (document.querySelector('meta[name=app-version]') || {}).content || '';
@@ -688,20 +688,20 @@ function vToday() {
     <div class="stat"><b>${money(ytd)}</b><span>${esc(JD.companyName)} באצאלט ${yr}</span></div>
     <div class="stat"><b>${IDX.yg.size.toLocaleString()}</b><span>נדבנים וואס האבן אמאל געגעבן</span></div>
   </div>
-  <div class="row"><div><h2>היינט צו טון</h2><p class="sub">ווער מ'דארף בעטן (לויט ווען לעצטנס געגעבן/געבעטן) + אייערע ארבעטן. דרינגענד ערשט, דערנאך די גרעסטע נדבנים.</p></div><div class="spacer"></div>
-    <div class="chips">${[['mine', 'מיינע (' + mine + ')'], ['none', 'נישט צוגעטיילט (' + un + ')'], ['all', 'אלע (' + all + ')']].map(([k, l]) => `<button class="chip ${ui.todayF === k ? 'on' : ''}" onclick="ui.todayF='${k}';ui.todayN=50;render()">${l}</button>`).join('')}</div>
+  <div class="row"><div><h2>To do today</h2><p class="sub">ווער מ'דארף בעטן (לויט ווען לעצטנס געגעבן/געבעטן) + אייערע ארבעטן. דרינגענד ערשט, דערנאך די גרעסטע נדבנים.</p></div><div class="spacer"></div>
+    <div class="chips">${[['mine', 'Mine (' + mine + ')'], ['none', 'Unassigned (' + un + ')'], ['all', 'All (' + all + ')']].map(([k, l]) => `<button class="chip ${ui.todayF === k ? 'on' : ''}" onclick="ui.todayF='${k}';ui.todayN=50;render()">${l}</button>`).join('')}</div>
     <button class="btn gold" onclick="taskForm()">+ New task</button></div>
   ${items.length ? items.slice(0, ui.todayN).map(taskRow).join('') + (items.length > ui.todayN ? `<div class="more"><button class="btn ghost" onclick="ui.todayN+=50;render()">Show more (${items.length - ui.todayN} left)</button></div>` : '') : '<div class="empty">🎉 גארנישט פאר היינט!</div>'}
-  ${upcoming.length ? `<h3>קומענדיגע ארבעטן (2 וואכן)</h3>${upcoming.map(([id, x]) => `<div class="task"><span>📅</span><div><div class="t">${esc(x.title)}</div><div class="m"><span>📅 ${fmtDual(x.due)}</span><span>👤 ${esc(taskWho(x))}</span>${x.code ? `<a class="name" onclick="openAcct(${x.code})">${esc(acctName(+x.code))}</a>` : ''}</div></div><div class="acts"><button class="btn ghost sm" onclick="taskForm('${id}')">Edit</button></div></div>`).join('')}` : ''}`;
+  ${upcoming.length ? `<h3>Coming tasks (2 weeks)</h3>${upcoming.map(([id, x]) => `<div class="task"><span>📅</span><div><div class="t">${esc(x.title)}</div><div class="m"><span>📅 ${fmtDual(x.due)}</span><span>👤 ${esc(taskWho(x))}</span>${x.code ? `<a class="name" onclick="openAcct(${x.code})">${esc(acctName(+x.code))}</a>` : ''}</div></div><div class="acts"><button class="btn ghost sm" onclick="taskForm('${id}')">Edit</button></div></div>`).join('')}` : ''}`;
 }
 function taskRow(x) {
   const late = x.due < todayS() ? daysBetween(x.due, todayS()) : 0;
   const a = x.code ? IDX.by.get(x.code) : null, g = x.code ? IDX.yg.get(x.code) : null, p = x.code ? IDX.pl.get(x.code) : null;
-  const title = x.kind === 'ask' ? `<span class="tag ask">בעטן</span> <a class="name" onclick="openAcct(${x.code})">${esc(a.h || a.n)}</a><span class="heb">${esc(a.h ? a.n : '')}</span>`
-    : `<span class="tag custom">ארבעט</span> ${esc(x.task.title)} ${a ? `· <a class="name" onclick="openAcct(${x.code})">${esc(a.h || a.n)}</a>` : ''}`;
+  const title = x.kind === 'ask' ? `<span class="tag ask">Ask</span> <a class="name" onclick="openAcct(${x.code})">${esc(a.h || a.n)}</a><span class="heb">${esc(a.h ? a.n : '')}</span>`
+    : `<span class="tag custom">Task</span> ${esc(x.task.title)} ${a ? `· <a class="name" onclick="openAcct(${x.code})">${esc(a.h || a.n)}</a>` : ''}`;
   return `<div class="task"><div class="chk" title="געטון" onclick="${x.kind === 'ask' ? `askForm(${x.code})` : `taskDone('${x.id}')`}"></div>
-  <div><div class="t">${title} ${x.hi ? '<span class="tag hi">דרינגענד</span>' : ''} ${late ? `<span class="tag late">שפעט ${late > 365 ? Math.floor(late / 365) + ' יאר' : late + ' טעג'}</span>` : ''}</div>
-  <div class="m">${a && a.ph[0] ? `<span>${callBtn(a.ph[0][1], x.code)} <span class="num">${esc(a.ph[0][1])}</span></span>` : ''}${g ? `<span>לעצטע מתנה: ${money(g.lastAmt)} · ${fmtD(g.last)}</span><span>סך הכל: ${money(g.total)}</span>` : ''}${p && p.open > 0.009 ? `<span class="bal">באלאנס ${money(p.open)}</span>` : ''}${x.kind === 'ask' ? `<span>${FREQ[x.freq] ? FREQ[x.freq][0] : ''}</span>` : ''}${x.task && x.task.note ? `<span>📝 ${esc(x.task.note)}</span>` : ''}${x.task && x.task.fm ? frTaskLive(x.task) : ''}${whoSel(x.kind === 'ask' ? `assign(${x.code},this.value)` : `assignTask('${x.id}',this.value)`, x.who)}${lastNoteHTML(x.code)}</div></div>
+  <div><div class="t">${title} ${x.hi ? '<span class="tag hi">Urgent</span>' : ''} ${late ? `<span class="tag late">Late ${late > 365 ? Math.floor(late / 365) + ' יאר' : late + ' טעג'}</span>` : ''}</div>
+  <div class="m">${a && a.ph[0] ? `<span>${callBtn(a.ph[0][1], x.code)} <span class="num">${esc(a.ph[0][1])}</span></span>` : ''}${g ? `<span>לעצטע מתנה: ${money(g.lastAmt)} · ${fmtD(g.last)}</span><span>סך הכל: ${money(g.total)}</span>` : ''}${p && p.open > 0.009 ? `<span class="bal">Balance ${money(p.open)}</span>` : ''}${x.kind === 'ask' ? `<span>${FREQ[x.freq] ? FREQ[x.freq][0] : ''}</span>` : ''}${x.task && x.task.note ? `<span>📝 ${esc(x.task.note)}</span>` : ''}${x.task && x.task.fm ? frTaskLive(x.task) : ''}${whoSel(x.kind === 'ask' ? `assign(${x.code},this.value)` : `assignTask('${x.id}',this.value)`, x.who)}${lastNoteHTML(x.code)}</div></div>
   <div class="acts">${x.code ? `<button class="btn ghost sm" onclick="noteForm(${x.code})">📝 Note</button>` : ''}${x.kind === 'ask' ? `<button class="btn sm" onclick="askForm(${x.code})">✓ Asked</button>` : `${x.task.rc ? `<button class="btn gold sm" onclick="rcOpenTask('${x.id}')">🖨️ Receipts</button>` : ''}${x.task.fm ? `<button class="btn gold sm" onclick="frMailTask('${x.id}')">✉️ Send to office</button>` : ''}<button class="btn sm" onclick="taskDone('${x.id}')">✓ Done</button><button class="btn ghost sm" onclick="taskForm('${x.id}')">Edit</button>`}
   ${x.kind === 'ask' ? `<button class="btn ghost sm" title="איינמאליגע נדבה – נישט בעטן ווייטער" onclick="markOnce(${x.code})">🚫 One-time</button>` : ''}<button class="btn ghost sm" onclick="snooze('${x.kind}','${x.kind === 'ask' ? x.code : x.id}',7)">In a week</button><button class="btn ghost sm" onclick="snooze('${x.kind}','${x.kind === 'ask' ? x.code : x.id}',30)">In a month</button></div></div>`;
 }
@@ -727,12 +727,12 @@ async function taskDone(id) {
 }
 function askForm(code) {
   const a = IDX.by.get(code), k = ask(code);
-  modal(`<h2>וואס איז געווען מיט ${esc(a.h || a.n)}?</h2><p class="sub">${a.ph.map(p => callBtn(p[1], code) + ' ' + esc(p[0] + ' ' + p[1])).join(' · ')}</p>
-  <div class="grid2"><label class="f">רעזולטאט<select id="res">${RESULTS.map(r => `<option>${r}</option>`).join('')}</select></label>
-  <label class="f">סכום (אויב געגעבן/צוגעזאגט)<input id="amt" type="number" placeholder="$"></label>
-  <label class="f">ווי אפט בעטן<select id="fq">${Object.entries(FREQ).map(([kk, v]) => `<option value="${kk}" ${kk === k.freq ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
-  <label class="f">ווייטער בעטן${dateField('nx', '', { clear: true })}</label></div>
-  <label class="f" style="margin-top:10px">נאטיץ<textarea id="nt" rows="2"></textarea></label>${micBar('nt', code)}
+  modal(`<h2>What happened – ${esc(a.h || a.n)}</h2><p class="sub">${a.ph.map(p => callBtn(p[1], code) + ' ' + esc(p[0] + ' ' + p[1])).join(' · ')}</p>
+  <div class="grid2"><label class="f">Result<select id="res">${RESULTS.map(r => `<option>${r}</option>`).join('')}</select></label>
+  <label class="f">Amount (if given / promised)<input id="amt" type="number" placeholder="$"></label>
+  <label class="f">How often to ask<select id="fq">${Object.entries(FREQ).map(([kk, v]) => `<option value="${kk}" ${kk === k.freq ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
+  <label class="f">Next ask${dateField('nx', '', { clear: true })}</label></div>
+  <label class="f" style="margin-top:10px">Note<textarea id="nt" rows="2"></textarea></label>${micBar('nt', code)}
   <p class="sub" style="margin-top:8px">💡 באצאלונגען זעלבסט פארשרייבט מען ווייטער אין JLS. דא איז נאר א נאטיץ.</p>
   <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="saveAsk(${code})">Save</button></div>`, 'narrow');
 }
@@ -748,16 +748,16 @@ async function saveAsk(code) {
 function taskForm(id, code) {
   const x = id ? S.task[id] : { title: '', due: todayS(), who: me, who2: '', code: code || '', pri: 'norm', note: '', repeat: '', priv: false };
   const canPriv = !id || !x.priv || (x.owner || '').toLowerCase() === myKey();
-  modal(`<h2>${id ? 'ענדער אפיס ארבעט' : 'נייע אפיס ארבעט'}</h2><div class="grid2">
-  <label class="f" style="grid-column:1/-1">וואס דארף מען טון?<input id="tt" value="${esc(x.title)}"></label>
+  modal(`<h2>${id ? 'Edit Office Task' : 'New Office Task'}</h2><div class="grid2">
+  <label class="f" style="grid-column:1/-1">What needs to be done?<input id="tt" value="${esc(x.title)}"></label>
   <label class="f">📅${dateField('td', x.due)}</label>
-  <div class="f"><span>פאר וועמען (מען קען קלייבן אפאר)</span>${whoPick('tw', taskWhos(x))}</div>
-  ${canPriv ? `<label style="display:flex;gap:8px;align-items:center;font-size:14px;grid-column:1/-1"><input type="checkbox" id="tpv" ${x.priv ? 'checked' : ''}> 🔒 פריוואט – נאר איך זע דאס (פאר מיר אליין)</label>` : ''}
-  <label class="f">אקאונט (נומער, אפציאנאל)<input id="tc" type="number" value="${x.code || ''}" placeholder="למשל 12345"></label>
-  <label class="f">סארט<select id="tcat"><option value="call" ${taskCat(x) === 'call' ? 'selected' : ''}>📞 קאלן</option><option value="proj" ${taskCat(x) === 'proj' ? 'selected' : ''}>📋 פראיעקט</option></select></label>
-  <label class="f">וויכטיגקייט<select id="tp"><option value="norm">נארמאל</option><option value="hi" ${x.pri === 'hi' ? 'selected' : ''}>דרינגענד</option></select></label>
-  <label class="f">איבערחזרן<select id="tr"><option value="">נישט</option>${['m1', 'm3', 'm6', 'm12', 'yt'].map(k => `<option value="${k}" ${x.repeat === k ? 'selected' : ''}>${FREQ[k][0]}</option>`).join('')}</select></label>
-  <label class="f" style="grid-column:1/-1">נאטיץ<input id="tn" value="${esc(x.note || '')}"></label>
+  <div class="f"><span>For whom (can be several)</span>${whoPick('tw', taskWhos(x))}</div>
+  ${canPriv ? `<label style="display:flex;gap:8px;align-items:center;font-size:14px;grid-column:1/-1"><input type="checkbox" id="tpv" ${x.priv ? 'checked' : ''}> 🔒 Private, only I see it</label>` : ''}
+  <label class="f">Account # (optional)<input id="tc" type="number" value="${x.code || ''}" placeholder="e.g. 12345"></label>
+  <label class="f">Type<select id="tcat"><option value="call" ${taskCat(x) === 'call' ? 'selected' : ''}>📞 Call</option><option value="proj" ${taskCat(x) === 'proj' ? 'selected' : ''}>📋 Project</option></select></label>
+  <label class="f">Priority<select id="tp"><option value="norm">Normal</option><option value="hi" ${x.pri === 'hi' ? 'selected' : ''}>Urgent</option></select></label>
+  <label class="f">Repeat<select id="tr"><option value="">No repeat</option>${['m1', 'm3', 'm6', 'm12', 'yt'].map(k => `<option value="${k}" ${x.repeat === k ? 'selected' : ''}>${FREQ[k][0]}</option>`).join('')}</select></label>
+  <label class="f" style="grid-column:1/-1">Note<input id="tn" value="${esc(x.note || '')}"></label>
   ${picFormHTML(x)}</div>
   <div class="row" style="justify-content:flex-end;margin-top:14px">${id ? `<button class="btn red" onclick="delTask('${id}')">Delete</button><div class="spacer"></div>` : ''}<button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="saveTask('${id || ''}')">Save</button></div>`, 'narrow');
   wpInit(); picFormDraw();
@@ -791,12 +791,12 @@ function vPledges() {
   const done = rows.filter(r => r.called).length;
   const mName = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   window._plRows = rows;
-  $('#main').innerHTML = `<div class="row"><div><h2>פלעדזשעס – ${mName}</h2><p class="sub">אלע וואס האבן אן אפענעם ${esc(JD.companyName)} פלעדזש-באלאנס. די ליסטע הייבט זיך אן פון פריש יעדן חודש.</p></div><div class="spacer"></div><button class="btn ghost" onclick="csvPledges()">⬇ Excel</button></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>Pledges – ${mName}</h2><p class="sub">אלע וואס האבן אן אפענעם ${esc(JD.companyName)} פלעדזש-באלאנס. די ליסטע הייבט זיך אן פון פריש יעדן חודש.</p></div><div class="spacer"></div><button class="btn ghost" onclick="csvPledges()">⬇ Excel</button></div>
   <div class="stats"><div class="stat"><b>${done} / ${rows.length}</b><span>געקאלט דעם חודש</span><div class="bar"><i style="width:${rows.length ? done / rows.length * 100 : 0}%"></i></div></div>
   <div class="stat"><b>${money(rows.reduce((s, r) => s + r.g.dueNow, 0))}</b><span>פעליג ביז סוף חודש</span></div>
-  <div class="stat"><b>${money(rows.reduce((s, r) => s + r.g.open, 0))}</b><span>סך הכל אפען (אויך שפעטערדיגע)</span></div></div>
+  <div class="stat"><b>${money(rows.reduce((s, r) => s + r.g.open, 0))}</b><span>Total open (אויך שפעטערדיגע)</span></div></div>
   ${(bulkList('pl', rows.map(r => r.c)), bulkBar('pl'))}
-  <table><thead><tr><th>${selAllBox('pl')}</th><th></th><th>נאמען</th><th>טעלעפאנען</th><th>פעליג יעצט</th><th>סך הכל אפען</th><th>לעצטע באצאלונג</th><th>ווער קאלט / לעצטע נאטיץ</th><th></th></tr></thead><tbody>
+  <table><thead><tr><th>${selAllBox('pl')}</th><th></th><th>Name</th><th>Phones</th><th>Due now</th><th>Total open</th><th>Last payment</th><th>Caller / Last note</th><th></th></tr></thead><tbody>
   ${rows.map(r => `<tr style="${r.called ? 'opacity:.45' : ''}"><td>${selBox('pl', r.c)}</td><td>${r.called ? '✅' : '⬜'}</td>
    <td><a class="name" onclick="openAcct(${r.c})">${esc(r.a.h || r.a.n)}</a><div class="heb">${esc(r.a.h ? r.a.n : '')}</div>${whoLine(r.c)}</td>
    <td class="num" style="font-size:13px">${r.a.ph.slice(0, 2).map(p => callBtn(p[1], r.c) + ' ' + esc(p[1])).join('<br>')}</td>
@@ -808,9 +808,9 @@ function vPledges() {
 }
 function callForm(c) {
   const a = IDX.by.get(c);
-  modal(`<h2>געקאלט: ${esc(a.h || a.n)}</h2><div class="grid2">
-  <label class="f">רעזולטאט<select id="cr"><option>וועט באצאלן</option><option>האט באצאלט</option><option>נישט געענטפערט</option><option>גערעדט</option><option>קאלן צוריק שפעטער</option><option>אנדערש</option></select></label>
-  <label class="f">נאטיץ<input id="cn"></label></div>
+  modal(`<h2>Called – ${esc(a.h || a.n)}</h2><div class="grid2">
+  <label class="f">Result<select id="cr"><option value="וועט באצאלן">Will pay</option><option value="האט באצאלט">Paid</option><option value="נישט געענטפערט">No answer</option><option value="גערעדט">Spoke</option><option value="קאלן צוריק שפעטער">Call back later</option><option value="אנדערש">Other</option></select></label>
+  <label class="f">Note<input id="cn"></label></div>
   <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" onclick="saveCall(${c})">Save</button></div>`, 'narrow');
 }
 async function saveCall(c) {
@@ -847,20 +847,20 @@ function filterAccounts() {
 function vAccounts() {
   const L = fltRows('acc', filterAccounts(), a => a.c);
   window._accL = L;
-  $('#main').innerHTML = `<div class="row"><div><h2>אלע אקאונטס</h2><p class="sub">אלע ${JD.accounts.length.toLocaleString()} אקאונטס פון JLS. זוכט אויף ענגליש אדער לשון קודש, לויט טעלעפאן, אדרעס אדער נומער.</p></div><div class="spacer"></div><button class="btn ghost" onclick="csvAcc()">⬇ Excel</button></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>All Accounts</h2><p class="sub">All ${JD.accounts.length.toLocaleString()} אקאונטס פון JLS. זוכט אויף ענגליש אדער לשון קודש, לויט טעלעפאן, אדרעס אדער נומער.</p></div><div class="spacer"></div><button class="btn ghost" onclick="csvAcc()">⬇ Excel</button></div>
   <div class="row"><input id="q" placeholder="🔍 Search..." value="${esc(ui.accQ)}" style="flex:1;min-width:240px;font-size:16px">
-  <div class="chips">${[['all', 'אלע'], ['yg', 'YG נדבנים'], ['bal', 'מיט באלאנס'], ['mine', 'מיינע'], ['once', '🚫 איינמאליגע'], ['active', 'אקטיוו']].map(([k, l]) => `<button class="chip ${ui.accF === k ? 'on' : ''}" onclick="ui.accF='${k}';ui.accN=100;vAccounts()">${l}</button>`).join('')}</div>
+  <div class="chips">${[['all', 'All'], ['yg', 'YG donors'], ['bal', 'With a balance'], ['mine', 'Mine'], ['once', 'One-time'], ['active', 'Active']].map(([k, l]) => `<button class="chip ${ui.accF === k ? 'on' : ''}" onclick="ui.accF='${k}';ui.accN=100;vAccounts()">${l}</button>`).join('')}</div>
   ${allTags().length ? `<select class="mini" onchange="ui.accTag=this.value;ui.accN=100;vAccounts()"><option value="">🏷️ All flags</option>${allTags().map(t => `<option value="${esc(t)}" ${t === ui.accTag ? 'selected' : ''}>🏷️ ${esc(t)}</option>`).join('')}</select>` : ''}
-  ${shulList().length ? `<select class="mini" onchange="ui.accShul=this.value;ui.accN=100;vAccounts()"><option value="">🕍 אלע שולן</option>${shulList().map(x => `<option value="${x.id}" ${x.id === ui.accShul ? 'selected' : ''}>🕍 ${esc(x.name)}</option>`).join('')}</select>` : ''}</div>
-  <div class="row" style="margin-bottom:6px">${fltBar('acc', 'vAccounts()')}<span class="sub" style="margin:0">${L.length.toLocaleString()} געפונען · ריי:</span><div class="chips">${[['abc', 'א-ב (לעצטער נאמען)'], ['total', 'גרעסטע נדבנים']].map(([k, l]) => `<button class="chip ${ui.accSort === k ? 'on' : ''}" onclick="ui.accSort='${k}';vAccounts()">${l}</button>`).join('')}</div></div>
+  ${shulList().length ? `<select class="mini" onchange="ui.accShul=this.value;ui.accN=100;vAccounts()"><option value="">🕍 All shuls</option>${shulList().map(x => `<option value="${x.id}" ${x.id === ui.accShul ? 'selected' : ''}>🕍 ${esc(x.name)}</option>`).join('')}</select>` : ''}</div>
+  <div class="row" style="margin-bottom:6px">${fltBar('acc', 'vAccounts()')}<span class="sub" style="margin:0">${L.length.toLocaleString()} found · Order:</span><div class="chips">${[['abc', 'א-ב (last name)'], ['total', 'Largest donors']].map(([k, l]) => `<button class="chip ${ui.accSort === k ? 'on' : ''}" onclick="ui.accSort='${k}';vAccounts()">${l}</button>`).join('')}</div></div>
   ${(bulkList('acc', L.map(a => a.c)), bulkBar('acc'))}
-  <table class="acclist"><thead><tr><th>${selAllBox('acc')}</th><th>#</th><th>נאמען</th><th>טעלעפאן</th><th>אדרעס</th><th>YG סך הכל</th><th>לעצטע</th><th>באלאנס</th><th>ווייטער בעטן</th><th>שול</th><th>🏷️ Flag type</th></tr></thead><tbody>
+  <table class="acclist"><thead><tr><th>${selAllBox('acc')}</th><th>#</th><th>Name</th><th>Phone</th><th>Address</th><th>YG Total</th><th>Last</th><th>Balance</th><th>Next ask</th><th>Shul</th><th>🏷️ Flag type</th></tr></thead><tbody>
   ${L.slice(0, ui.accN).map(a => { const g = IDX.yg.get(a.c), p = IDX.pl.get(a.c), k = ask(a.c), st = S.acct[a.c] || {}; return `<tr><td>${selBox('acc', a.c)}</td>
-   <td class="num acode" style="color:var(--muted)">${a.c}</td><td><a class="name" onclick="openAcct(${a.c})">${esc(a.h || a.n)}</a> <button class="nbtn" title="📝 נאטיץ" onclick="noteForm(${a.c})">📝</button> ${a.x ? '<span class="tag gray">נישט אקטיוו</span>' : ''}<div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(a.c, 1)}</td>
+   <td class="num acode" style="color:var(--muted)">${a.c}</td><td><a class="name" onclick="openAcct(${a.c})">${esc(a.h || a.n)}</a> <button class="nbtn" title="📝 נאטיץ" onclick="noteForm(${a.c})">📝</button> ${a.x ? '<span class="tag gray">Inactive</span>' : ''}<div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(a.c, 1)}</td>
    <td class="num" style="font-size:13px">${a.ph[0] ? callBtn(a.ph[0][1], a.c) + ' ' + esc(a.ph[0][1]) : ''}</td><td style="font-size:13px">${mapA(a.a)}</td>
    <td class="num">${g ? money(g.total) : ''}</td><td class="num" style="font-size:13px">${g && g.last ? fmtD(g.last) : ''}</td>
    <td class="num ${p && p.open > 0.009 ? 'bal' : ''}">${p && p.open > 0.009 ? money(p.open) : ''}</td>
-   <td style="font-size:13px">${k.next ? (k.next <= todayS() ? '<span class="tag late">היינט</span>' : fmtDual(k.next)) : ''}</td><td style="font-size:13px">${esc(shulName(st.shul))}</td><td style="font-size:12px">${tagChips(a.c)}</td></tr>`; }).join('') || '<tr><td colspan="11" class="empty">נישט געפונען</td></tr>'}
+   <td style="font-size:13px">${k.next ? (k.next <= todayS() ? '<span class="tag late">Today</span>' : fmtDual(k.next)) : ''}</td><td style="font-size:13px">${esc(shulName(st.shul))}</td><td style="font-size:12px">${tagChips(a.c)}</td></tr>`; }).join('') || '<tr><td colspan="11" class="empty">נישט געפונען</td></tr>'}
   </tbody></table>${L.length > ui.accN ? `<div class="more"><button class="btn ghost" onclick="ui.accN+=200;vAccounts()">Show more</button></div>` : ''}`;
   const qi = $('#q'); qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length);
   let tm; qi.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { ui.accQ = qi.value; ui.accN = 100; vAccounts(); }, 250); };
@@ -905,8 +905,8 @@ function acctLinked(code) {
   const sec = (t, list) => `<div class="box lkbox acb-blue"><div class="k">${t}</div>${list.length ? list.map(acctLinkRow).join('') : '<div class="sub" style="margin:4px 0 0">—</div>'}</div>`;
   const br = acctBros(code), oth = (L.o || []).concat((L.ro || []).filter(([c]) => !(L.o || []).some(o => o[0] === c)).map(([c, w]) => [c, w ? w + ' ⇠' : '']));
   const secW = (t, list) => `<div class="box lkbox acb-blue"><div class="k">${t}</div>${list.map(([c, w]) => acctLinkRow(c, w)).join('')}</div>`;
-  return `<div class="cols">${sec('👴 טאטע (אביו)', L.f)}${sec('👴 שווער (חותנו)', L.fl)}</div>
-   ${L.k.length || L.sl.length ? `<div class="cols" style="margin-top:12px">${L.k.length ? sec('👦 זין (' + L.k.length + ')', L.k) : ''}${L.sl.length ? sec('🤵 איידעמס (' + L.sl.length + ')', L.sl) : ''}</div>` : ''}
+  return `<div class="cols">${sec('Father', L.f)}${sec('Father-in-law', L.fl)}</div>
+   ${L.k.length || L.sl.length ? `<div class="cols" style="margin-top:12px">${L.k.length ? sec('Sons (' + L.k.length + ')', L.k) : ''}${L.sl.length ? sec('Sons-in-law (' + L.sl.length + ')', L.sl) : ''}</div>` : ''}
    ${br.length || oth.length ? `<div class="cols" style="margin-top:12px">${br.length ? sec('👬 ברידער (' + br.length + ')', br) : ''}${oth.length ? secW('🔗 אנדערע לינקס (' + oth.length + ')', oth) : ''}</div>` : ''}`;
 }
 function openAcct(code) {
@@ -945,57 +945,57 @@ function openAcct(code) {
   const led = (p ? p.list : []).map(x => ({ d: (x[2] || x[11] || '').slice(0, 10), k: 'c', x })).concat((g ? g.list : []).map(x => ({ d: (x[2] || '').slice(0, 10), k: 'p', x })))
     .sort((x, y) => y.d.localeCompare(x.d) || (x.k === y.k ? 0 : x.k === 'p' ? -1 : 1));
   const tabBody = {
-    gen: `<div class="cols"><div class="box acb-blue"><div class="k">📞 טעלעפאן · 🏠 אדרעס</div>
-   ${a.ph.map(x => `<div class="ph"><span>${esc(x[0] || 'טעלעפאן')}</span><span class="num"><span class="phn">${esc(x[1])}</span> ${callBtn(x[1], code)}</span></div>`).join('') || '<div class="sub">קיין טעלעפאן</div>'}
+    gen: `<div class="cols"><div class="box acb-blue"><div class="k">📞 Phone & Address</div>
+   ${a.ph.map(x => `<div class="ph"><span>${esc(x[0] || 'Phone')}</span><span class="num"><span class="phn">${esc(x[1])}</span> ${callBtn(x[1], code)}</span></div>`).join('') || '<div class="sub">No phone</div>'}
    <div style="margin:8px 0 4px">🏠 ${mapA(a.a)}</div>
    ${a.w || a.wh ? `<div style="margin:4px 0">👩 <b>${esc(a.wh || a.w)}</b> <span class="heb">${esc(a.wh ? a.w : '')}</span></div>` : ''}
    ${(a.em || []).map(e => `<div style="margin:4px 0">✉️ <span class="ltr">${esc(e)}</span></div>`).join('')}
    ${a.co ? `<div class="sub" style="margin-top:6px">${esc(a.co)}</div>` : ''}
-   ${a.x ? '<span class="tag gray">נישט אקטיוו אין JLS</span>' : ''}
+   ${a.x ? '<span class="tag gray">Inactive in JLS</span>' : ''}
    <div class="k" style="margin:12px 0 4px">🏷️ Flags</div>${tagEditor(code)}</div>
-  <div class="box acb-gold"><div class="k">⚙️ מיינע איינשטעלונגען</div><div class="grid2" style="margin-top:6px">
-   <label class="f">ווי אפט בעטן<select id="af">${Object.entries(FREQ).map(([kk, v]) => `<option value="${kk}" ${kk === k.freq ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
-   <label class="f">ווייטער בעטן${dateField('an', st.nextAsk || '', { clear: true })}</label>
-   <label class="f" style="grid-column:1/-1">✉️ אימעיל<input id="aem" type="email" style="direction:ltr" value="${esc(emailOf(code))}" placeholder="${esc((a.em || [])[0] || 'name@example.com')}"></label>
-   <div class="f"><span>אחראי (מען קען קלייבן אפאר)</span>${whoPick('aa', acctWhos(st))}</div>
-   <label class="f">🕍 געטראפן אין שול${shulSel('ash', st.shul || '')}</label>
-   <label class="f" style="grid-column:1/-1">נאטיצן<textarea id="ao" rows="2">${esc(st.notes || '')}</textarea></label><div style="grid-column:1/-1">${micBar('ao')}</div></div>
+  <div class="box acb-gold"><div class="k">⚙️ My Settings</div><div class="grid2" style="margin-top:6px">
+   <label class="f">How often to ask<select id="af">${Object.entries(FREQ).map(([kk, v]) => `<option value="${kk}" ${kk === k.freq ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
+   <label class="f">Next ask${dateField('an', st.nextAsk || '', { clear: true })}</label>
+   <label class="f" style="grid-column:1/-1">✉️ Email<input id="aem" type="email" style="direction:ltr" value="${esc(emailOf(code))}" placeholder="${esc((a.em || [])[0] || 'name@example.com')}"></label>
+   <div class="f"><span>Responsible (can be several)</span>${whoPick('aa', acctWhos(st))}</div>
+   <label class="f">🕍 Met in shul${shulSel('ash', st.shul || '')}</label>
+   <label class="f" style="grid-column:1/-1">Notes<textarea id="ao" rows="2">${esc(st.notes || '')}</textarea></label><div style="grid-column:1/-1">${micBar('ao')}</div></div>
    <div class="row" style="margin:8px 0 0;justify-content:flex-end"><button class="btn gold sm" onclick="askForm(${code})">✓ Asked</button><button class="btn sm" onclick="saveAcct(${code})">Save</button></div></div></div>
   <div style="margin-top:14px">${goalBox(code)}</div>`,
     lk: acctLinked(code),
-    camp: (camps.length ? `<table class="actbl"><thead><tr><th>קאמפעין</th><th>פלעדזשט</th><th>באצאלט אויף פלעדזשעס</th><th>באלאנס</th><th>באצאלונגען</th><th>לעצטע</th></tr></thead><tbody>${camps.map(c => `<tr><td>${esc(camp(c.n) || '—')}</td><td class="num">${c.pl ? money(c.pl) : '—'}</td><td class="num">${c.pl ? money(c.plPaid) : '—'}</td><td class="num ${c.bal > 0.009 ? 'bal' : 'zero'}">${money(c.bal)}</td><td class="num"><b>${money(c.pay)}</b> <small class="dim">(${c.cnt})</small></td><td class="num">${c.last ? fmtD(c.last) : '—'}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">קיין קאמפעינס ביי ${esc(JD.companyName)}</div>`)
-      + (oc.length ? `<h3 style="margin:18px 0 6px">🏢 קאמפעינס ביי אנדערע קאמפאניס <small class="dim">(לעצטע ~4 יאר)</small></h3><table class="actbl"><thead><tr><th>קאמפעין</th><th>קאמפאני</th><th>געגעבן</th><th>פלעדזשט</th></tr></thead><tbody>${oc.map(c => `<tr><td>${esc(camp(c.n))}</td><td>${esc(coNm(c.co))}</td><td>${c.k & 1 ? '✅' : '—'}</td><td>${c.k & 2 ? '✅' : '—'}</td></tr>`).join('')}</tbody></table>` : ''),
-    pl: p ? `<table class="actbl"><thead><tr><th>אריינגעלייגט</th><th>פעליג</th><th>קאמפעין</th><th>סכום</th><th>באצאלט</th><th>באלאנס</th><th>סאליסיטאר</th><th>באשרייבונג</th></tr></thead><tbody>${p.list.map(x => `<tr style="${x[9] ? 'opacity:.5' : ''}"><td class="num">${x[11] ? fmtD(x[11]) : '—'}</td><td class="num">${fmtD(x[2])}</td><td>${esc(camp(x[6]))}</td><td class="num">${money(x[3])}</td><td class="num">${money(x[4])}</td><td class="num ${x[5] > 0.009 ? 'bal' : 'zero'}">${money(x[5])}</td><td style="font-size:12px">${esc(x[8] || '')}</td><td style="font-size:12px">${esc(x[7])}${x[9] ? ' (Hold)' : ''}${x[10] ? `<br><span class="dim">${esc(x[10])}</span>` : ''}</td></tr>`).join('')}</tbody>
-     <tfoot><tr class="tot"><td colspan="3"><b>סך הכל (${p.list.length})</b></td><td class="num"><b>${money(plTot[0])}</b></td><td class="num"><b>${money(plTot[1])}</b></td><td class="num ${plTot[2] > 0.009 ? 'bal' : 'zero'}"><b>${money(plTot[2])}</b></td><td colspan="2"></td></tr></tfoot></table>` : '<div class="empty">קיין פלעדזשעס</div>',
-    pay: chgBox(code) + acctFuture(code) + (g ? `<table class="actbl paytbl"><thead><tr><th>טאג</th><th>סכום</th><th>קאמפעין</th><th>סארט</th><th>טשעק</th><th>סאליסיטאר</th><th>נאטיץ</th><th>רעסיט</th></tr></thead><tbody>${g.list.map(x => `<tr><td class="num">${fmtD(x[2])}</td><td class="num">${money(x[3])}${x[9] ? ' <span class="tag late">ריפאנד</span>' : ''}</td><td>${esc(camp(x[6]))}</td><td>${esc(x[4])}</td><td class="num">${esc(x[5])}${x[10] && x[10].slice(0, 10) !== (x[2] || '').slice(0, 10) ? `<br><small class="dim">טשעק דעיט ${fmtD(x[10])}</small>` : ''}</td><td style="font-size:12px">${esc(x[7])}</td><td style="font-size:12px">${esc(x[8] || '')}</td><td>${x[9] ? '' : `<button class="btn ghost sm" title="פרינט א רעסיט פאר די באצאלונג" onclick="rcPrintPay('${esc(String(x[0]))}')">🖨️</button>${rcPrinted(x) ? ` <small class="dim">✓ ${fmtD(rcPrinted(x))}</small>` : ''}`}</td></tr>`).join('')}</tbody>
-     <tfoot><tr class="tot"><td><b>סך הכל (${g.count})</b></td><td class="num"><b>${money(g.total)}</b></td><td colspan="6"></td></tr></tfoot></table>` : '<div class="empty">קיין באצאלונגען צו ' + esc(JD.companyName) + '</div>'),
-    hist: `<div class="row"><input id="hn" placeholder="שרייבט א נאטיץ..." style="flex:1"><button class="btn" onclick="addNote(${code})">Add</button></div>${micBar('hn', code, `acctTab='hist';openAcct(${code})`)}<div class="hist">${hist.map(h => `<div><small>${fmtD(h.d)} · ${esc(h.by || '')} ${h.src === 'JLS' ? '<span class="tag gray">JLS</span>' : ''}${h.ed ? ' <span class="dim">(טוישט)</span>' : ''}${h.id ? histBtns(h.id, `openAcct(${code})`) : ''}</small><br>${esc(h.t)}${h.id ? voiceTag(S.hist[h.id]) : ''}</div>`).join('') || '<div class="sub">נאך קיין היסטאריע</div>'}</div>`,
-    all: led.length ? `<table class="actbl"><thead><tr><th>דאטום</th><th>סארט</th><th>קאמפעין</th><th>באשרייבונג</th><th class="num">פלעדזש</th><th class="num">באצאלט</th><th class="num">באלאנס</th></tr></thead><tbody>
+    camp: (camps.length ? `<table class="actbl"><thead><tr><th>Campaign</th><th>Pledged</th><th>Paid on pledges</th><th>Balance</th><th>Payments</th><th>Last</th></tr></thead><tbody>${camps.map(c => `<tr><td>${esc(camp(c.n) || '—')}</td><td class="num">${c.pl ? money(c.pl) : '—'}</td><td class="num">${c.pl ? money(c.plPaid) : '—'}</td><td class="num ${c.bal > 0.009 ? 'bal' : 'zero'}">${money(c.bal)}</td><td class="num"><b>${money(c.pay)}</b> <small class="dim">(${c.cnt})</small></td><td class="num">${c.last ? fmtD(c.last) : '—'}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">קיין קאמפעינס ביי ${esc(JD.companyName)}</div>`)
+      + (oc.length ? `<h3 style="margin:18px 0 6px">🏢 Campaigns of other companies <small class="dim">(last ~4 years)</small></h3><table class="actbl"><thead><tr><th>Campaign</th><th>Company</th><th>Given</th><th>Pledged</th></tr></thead><tbody>${oc.map(c => `<tr><td>${esc(camp(c.n))}</td><td>${esc(coNm(c.co))}</td><td>${c.k & 1 ? '✅' : '—'}</td><td>${c.k & 2 ? '✅' : '—'}</td></tr>`).join('')}</tbody></table>` : ''),
+    pl: p ? `<table class="actbl"><thead><tr><th>Entered</th><th>Due</th><th>Campaign</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Solicitor</th><th>Description</th></tr></thead><tbody>${p.list.map(x => `<tr style="${x[9] ? 'opacity:.5' : ''}"><td class="num">${x[11] ? fmtD(x[11]) : '—'}</td><td class="num">${fmtD(x[2])}</td><td>${esc(camp(x[6]))}</td><td class="num">${money(x[3])}</td><td class="num">${money(x[4])}</td><td class="num ${x[5] > 0.009 ? 'bal' : 'zero'}">${money(x[5])}</td><td style="font-size:12px">${esc(x[8] || '')}</td><td style="font-size:12px">${esc(x[7])}${x[9] ? ' (Hold)' : ''}${x[10] ? `<br><span class="dim">${esc(x[10])}</span>` : ''}</td></tr>`).join('')}</tbody>
+     <tfoot><tr class="tot"><td colspan="3"><b>Total (${p.list.length})</b></td><td class="num"><b>${money(plTot[0])}</b></td><td class="num"><b>${money(plTot[1])}</b></td><td class="num ${plTot[2] > 0.009 ? 'bal' : 'zero'}"><b>${money(plTot[2])}</b></td><td colspan="2"></td></tr></tfoot></table>` : '<div class="empty">No pledges</div>',
+    pay: chgBox(code) + acctFuture(code) + (g ? `<table class="actbl paytbl"><thead><tr><th>Date</th><th>Amount</th><th>Campaign</th><th>Type</th><th>Check</th><th>Solicitor</th><th>Note</th><th>Receipt</th></tr></thead><tbody>${g.list.map(x => `<tr><td class="num">${fmtD(x[2])}</td><td class="num">${money(x[3])}${x[9] ? ' <span class="tag late">Refund</span>' : ''}</td><td>${esc(camp(x[6]))}</td><td>${esc(x[4])}</td><td class="num">${esc(x[5])}${x[10] && x[10].slice(0, 10) !== (x[2] || '').slice(0, 10) ? `<br><small class="dim">Check date ${fmtD(x[10])}</small>` : ''}</td><td style="font-size:12px">${esc(x[7])}</td><td style="font-size:12px">${esc(x[8] || '')}</td><td>${x[9] ? '' : `<button class="btn ghost sm" title="פרינט א רעסיט פאר די באצאלונג" onclick="rcPrintPay('${esc(String(x[0]))}')">🖨️</button>${rcPrinted(x) ? ` <small class="dim">✓ ${fmtD(rcPrinted(x))}</small>` : ''}`}</td></tr>`).join('')}</tbody>
+     <tfoot><tr class="tot"><td><b>Total (${g.count})</b></td><td class="num"><b>${money(g.total)}</b></td><td colspan="6"></td></tr></tfoot></table>` : '<div class="empty">No payments to ' + esc(JD.companyName) + '</div>'),
+    hist: `<div class="row"><input id="hn" placeholder="Write a note..." style="flex:1"><button class="btn" onclick="addNote(${code})">Add</button></div>${micBar('hn', code, `acctTab='hist';openAcct(${code})`)}<div class="hist">${hist.map(h => `<div><small>${fmtD(h.d)} · ${esc(h.by || '')} ${h.src === 'JLS' ? '<span class="tag gray">JLS</span>' : ''}${h.ed ? ' <span class="dim">(edited)</span>' : ''}${h.id ? histBtns(h.id, `openAcct(${code})`) : ''}</small><br>${esc(h.t)}${h.id ? voiceTag(S.hist[h.id]) : ''}</div>`).join('') || '<div class="sub">No notes yet</div>'}</div>`,
+    all: led.length ? `<table class="actbl"><thead><tr><th>Date</th><th>Type</th><th>Campaign</th><th>Description</th><th class="num">Pledge</th><th class="num">Paid</th><th class="num">Balance</th></tr></thead><tbody>
     ${led.map(r => { const x = r.x; return r.k === 'c'
       ? `<tr style="${x[9] ? 'opacity:.55' : ''}"><td class="num">${fmtD(r.d)}</td><td>📝 Pledge</td><td>${esc(camp(x[6]))}</td><td style="font-size:12px">${esc(x[7])}${x[9] ? ' <span class="tag gray">Hold</span>' : ''}${x[8] ? ` <span class="dim">· ${esc(x[8])}</span>` : ''}</td><td class="num">${money(x[3])}</td><td></td><td class="num ${x[5] > 0.009 ? 'bal' : 'zero'}">${money(x[5])}</td></tr>`
-      : `<tr><td class="num">${fmtD(r.d)}</td><td>💵 Payment</td><td>${esc(camp(x[6]))}</td><td style="font-size:12px">${esc(x[4])}${x[5] ? ' #' + esc(x[5]) : ''}${x[9] ? ' <span class="tag late">ריפאנד</span>' : ''}${x[8] ? ` <span class="dim">· ${esc(x[8])}</span>` : ''}</td><td></td><td class="num" style="color:var(--green);font-weight:700">${money(x[3])}</td><td></td></tr>`; }).join('')}</tbody>
-     <tfoot><tr class="tot"><td colspan="4"><b>סך הכל</b></td><td class="num"><b>${money(plTot[0])}</b></td><td class="num"><b>${money(g ? g.total : 0)}</b></td><td class="num ${plTot[2] > 0.009 ? 'bal' : 'zero'}"><b>${money(plTot[2])}</b></td></tr></tfoot></table>` : '<div class="empty">—</div>',
+      : `<tr><td class="num">${fmtD(r.d)}</td><td>💵 Payment</td><td>${esc(camp(x[6]))}</td><td style="font-size:12px">${esc(x[4])}${x[5] ? ' #' + esc(x[5]) : ''}${x[9] ? ' <span class="tag late">Refund</span>' : ''}${x[8] ? ` <span class="dim">· ${esc(x[8])}</span>` : ''}</td><td></td><td class="num" style="color:var(--green);font-weight:700">${money(x[3])}</td><td></td></tr>`; }).join('')}</tbody>
+     <tfoot><tr class="tot"><td colspan="4"><b>Total</b></td><td class="num"><b>${money(plTot[0])}</b></td><td class="num"><b>${money(g ? g.total : 0)}</b></td><td class="num ${plTot[2] > 0.009 ? 'bal' : 'zero'}"><b>${money(plTot[2])}</b></td></tr></tfoot></table>` : '<div class="empty">—</div>',
     add: `<div class="cols"><div class="box acb-blue"><div class="k">➕ Additional Info (JLS)</div>
-     <div class="ph"><span>אקאונט #</span><span class="num acode">${code}</span></div>
+     <div class="ph"><span>Account #</span><span class="num acode">${code}</span></div>
      ${a.co ? `<div class="ph"><span>Company</span><span>${esc(a.co)}</span></div>` : ''}
-     ${a.sf ? `<div class="ph"><span>טיטל נאכן נאמען</span><span>${esc(a.sf)}</span></div>` : ''}
+     ${a.sf ? `<div class="ph"><span>Title after the name</span><span>${esc(a.sf)}</span></div>` : ''}
      ${udf.map(u => `<div class="ph"><span>${esc(u[1])}</span><span>${esc(u[2])}</span></div>`).join('')}
-     ${!udf.length ? `<div class="sub" style="margin-top:6px">${JD.udf ? 'קיין UDF פעלדער אין JLS' : 'דערהיינטיגט פון JLS צו זען די UDF פעלדער'}</div>` : ''}</div>
-     <div class="box acb-gold"><div class="k">✉️ אימעילס · 📞 אלע טעלעפאנען</div>
-     ${(a.em || []).map(e => `<div style="margin:4px 0">✉️ <span class="ltr">${esc(e)}</span></div>`).join('') || '<div class="sub">קיין אימעיל</div>'}
-     ${a.ph.map(x => `<div class="ph"><span>${esc(x[0] || 'טעלעפאן')}</span><span class="num"><span class="phn">${esc(x[1])}</span></span></div>`).join('')}</div></div>`,
-    tasks: `<div class="row"><button class="btn gold sm" onclick="taskForm(null,${code})">+ New task</button></div>${tasks.map(([id, x]) => `<div class="ph"><span>${x.done ? '✅' : '⬜'} ${esc(x.title)} <small class="heb">${fmtD(x.due)} · ${esc(taskWhos(x).join(', '))}</small></span><button class="btn ghost sm" onclick="taskForm('${id}')">Edit</button></div>`).join('') || '<div class="sub">קיין ארבעטן</div>'}`
+     ${!udf.length ? `<div class="sub" style="margin-top:6px">${JD.udf ? 'No UDF fields in JLS' : 'דערהיינטיגט פון JLS צו זען די UDF פעלדער'}</div>` : ''}</div>
+     <div class="box acb-gold"><div class="k">✉️ Emails & All Phones</div>
+     ${(a.em || []).map(e => `<div style="margin:4px 0">✉️ <span class="ltr">${esc(e)}</span></div>`).join('') || '<div class="sub">No email</div>'}
+     ${a.ph.map(x => `<div class="ph"><span>${esc(x[0] || 'Phone')}</span><span class="num"><span class="phn">${esc(x[1])}</span></span></div>`).join('')}</div></div>`,
+    tasks: `<div class="row"><button class="btn gold sm" onclick="taskForm(null,${code})">+ New task</button></div>${tasks.map(([id, x]) => `<div class="ph"><span>${x.done ? '✅' : '⬜'} ${esc(x.title)} <small class="heb">${fmtD(x.due)} · ${esc(taskWhos(x).join(', '))}</small></span><button class="btn ghost sm" onclick="taskForm('${id}')">Edit</button></div>`).join('') || '<div class="sub">No tasks</div>'}`
   };
   const ph0 = a.ph[0];
   modal(`<div class="achead"><div class="acname"><h2>${esc(a.h || a.n)}${a.sf ? ` <small>${esc(a.sf)}</small>` : ''}</h2><div class="aceng">${esc(a.h ? a.n : '')}</div>
-    <div class="acquick">${ph0 ? `<span>📞 <span class="phn">${esc(ph0[1])}</span> ${callBtn(ph0[1], code)}</span>` : ''}${a.a ? `<span>📍 ${mapA(a.a)}</span>` : ''}${a.x ? '<span class="tag gray">נישט אקטיוו אין JLS</span>' : ''}</div>
+    <div class="acquick">${ph0 ? `<span>📞 <span class="phn">${esc(ph0[1])}</span> ${callBtn(ph0[1], code)}</span>` : ''}${a.a ? `<span>📍 ${mapA(a.a)}</span>` : ''}${a.x ? '<span class="tag gray">Inactive in JLS</span>' : ''}</div>
     ${tagsOf(code).length ? `<div class="acflags">${tagChips(code)}</div>` : ''}${crmPills(code) ? `<div class="acflags">${crmPills(code)}</div>` : ''}</div>
    <div class="acbtns"><span class="accode">#${code}</span><button class="btn gold sm" onclick="crmForm(${code})">⏰ Remind me</button><button class="btn gold sm" onclick="chgForm(${code})">💳 Charge</button><button class="btn ghost sm" onclick="acctMail(${code})">✉️ Email</button><button class="btn ghost sm" onclick="xlsAcct(${code})">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">✕</button></div></div>
   <div class="stats acstats">
-   <div class="stat s-green"><i>💵</i><b>${g ? money(g.total) : '$0'}</b><span>${esc(JD.companyName)} סך הכל (${g ? g.count : 0})</span></div>
-   <div class="stat s-blue"><i>🕒</i><b>${g && g.last ? money(g.lastAmt) : '—'}</b><span>לעצטע: ${g ? fmtD(g.last) : '—'}</span></div>
-   <div class="stat ${p && p.open > 0.009 ? 's-red' : 's-ok'}"><i>📝</i><b>${money(p ? p.open : 0)}</b><span>אפענער פלעדזש</span></div>
-   <div class="stat s-gold"><i>📅</i><b style="font-size:17px">${k.next ? fmtDual(k.next) : '—'}</b><span>ווייטער בעטן</span></div></div>
+   <div class="stat s-green"><i>💵</i><b>${g ? money(g.total) : '$0'}</b><span>${esc(JD.companyName)} total (${g ? g.count : 0})</span></div>
+   <div class="stat s-blue"><i>🕒</i><b>${g && g.last ? money(g.lastAmt) : '—'}</b><span>Last gift: ${g ? fmtD(g.last) : '—'}</span></div>
+   <div class="stat ${p && p.open > 0.009 ? 's-red' : 's-ok'}"><i>📝</i><b>${money(p ? p.open : 0)}</b><span>Open pledge</span></div>
+   <div class="stat s-gold"><i>📅</i><b style="font-size:17px">${k.next ? fmtDual(k.next) : '—'}</b><span>Next ask</span></div></div>
   <div class="tabs2 acctabs" id="acctabs">${tabs.map(([kk, l]) => `<button data-t="${kk}" class="${acctTab === kk ? 'on' : ''}" onclick="acctTabGo('${kk}')">${l}</button>`).join('')}</div>
   ${tabs.map(([kk]) => `<div class="acctp" data-t="${kk}" style="${acctTab === kk ? '' : 'display:none'}">${tabBody[kk]}</div>`).join('')}`, 'acctwin');
 }
@@ -1019,10 +1019,10 @@ function goalCalc(c) {
 function goalBox(c) {
   const G = goalCalc(c);
   if (!G) return `<div style="margin:-6px 0 12px"><button class="btn ghost sm" onclick="goalForm(${c})">🎯 + Goal</button></div>`;
-  return `<div class="box goalbox"><div class="row" style="margin:0 0 6px"><b>🎯 ציל ${HEB.gem(G.hy)}: ${money(G.amt)}</b>${+G.g.camp ? ` <span class="tag gray">${esc((JD.campaigns || {})[G.g.camp] || '#' + G.g.camp)}</span>` : ''}${G.won ? '<span class="tag ok">🎉 דערגרייכט</span>' : ''}<div class="spacer"></div>
+  return `<div class="box goalbox"><div class="row" style="margin:0 0 6px"><b>🎯 Goal ${HEB.gem(G.hy)}: ${money(G.amt)}</b>${+G.g.camp ? ` <span class="tag gray">${esc((JD.campaigns || {})[G.g.camp] || '#' + G.g.camp)}</span>` : ''}${G.won ? '<span class="tag ok">🎉 Reached</span>' : ''}<div class="spacer"></div>
     <button class="btn ghost sm" onclick="goalForm(${c})">Edit</button><button class="btn ghost sm" onclick="goalLink(${c})">🔗 Copy link</button><button class="btn gold sm" onclick="goalMail(${c})">✉️ Send email</button></div>
    <div class="goalbar"><i style="width:${G.pct}%"></i><b>${G.pct}%</b></div>
-   <div class="sub" style="margin:6px 0 0">געגעבן <b>${money(G.given)}</b> · נאך <b>${money(G.left)}</b> ביזן ציל${G.g.auto ? ' · ⏰ אימעיל אויטאמאטיש יעדע 2 וואכן' : ''}${G.g.sentAt ? ' · לעצטע אימעיל ' + fmtD(G.g.sentAt.slice(0, 10)) : ''}</div></div>`;
+   <div class="sub" style="margin:6px 0 0">Given <b>${money(G.given)}</b> · Left <b>${money(G.left)}</b>${G.g.auto ? ' · ⏰ Email every 2 weeks' : ''}${G.g.sentAt ? ' · Last email ' + fmtD(G.g.sentAt.slice(0, 10)) : ''}</div></div>`;
 }
 const goalTok = () => { const a = new Uint8Array(24), ch = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; crypto.getRandomValues(a); return [...a].map(x => ch[x % ch.length]).join(''); };
 // campaigns for the goal form: the YG campaigns + this donor's, newest number first; default = the campaign with most YG payments in the goal year
@@ -1030,7 +1030,7 @@ function goalCampOpts(c, cur) {
   const S = new Set(typeof ygCamps === 'function' ? [...ygCamps()] : []);
   ((IDX.yg.get(+c) || {}).list || []).forEach(p => { if (+p[6]) S.add(+p[6]); });
   const nm = n => (JD.campaigns || {})[n] || '#' + n;
-  return `<option value="">כל קאמפעינס (לויט יאר)</option>` + [...S].filter(Boolean).sort((a, b) => b - a).map(n => `<option value="${n}" ${+cur === n ? 'selected' : ''}>${esc(nm(n))}</option>`).join('');
+  return `<option value="">All campaigns (by year)</option>` + [...S].filter(Boolean).sort((a, b) => b - a).map(n => `<option value="${n}" ${+cur === n ? 'selected' : ''}>${esc(nm(n))}</option>`).join('');
 }
 function goalCampDefault() {
   const gy = goalHY(todayS()), n = {}; (JD.payments || []).forEach(p => { if (+p[6] && p[2] && !p[9] && goalHY(p[2]) === gy) n[p[6]] = (n[p[6]] || 0) + 1; });
@@ -1038,14 +1038,14 @@ function goalCampDefault() {
 }
 function goalForm(c) {
   const gy = goalHY(todayS()), g = goalOf(c) || { amt: '', hy: gy, auto: false, note: '', camp: goalCampDefault() }, hy = +g.hy || gy;
-  modal(`<h2>ציל – ${esc(acctName(c))}</h2><div class="grid2">
-   <label class="f">ציל $<input id="gla" type="number" step="1" value="${esc(g.amt)}" placeholder="26000"></label>
-   <label class="f">פאר וועלכן יאר<select id="gly">${[gy - 1, gy, gy + 1].map(y => `<option value="${y}" ${y === hy ? 'selected' : ''}>${HEB.gem(y)}</option>`).join('')}</select></label>
-   <label class="f" style="grid-column:1/-1">🎯 קאמפעין – נאר באצאלונגען אויף דעם קאמפעין ווערן גערעכנט<select id="glc">${goalCampOpts(c, g.camp)}</select></label>
-   <label class="f" style="grid-column:1/-1">א פערזענליכע שורה אין אימעיל (אפציאנאל)<textarea id="gln" rows="2" placeholder="למשל: נאך 3 מאל $4,000 און מיר האבן עס!">${esc(g.note || '')}</textarea></label>
-   <label class="f" style="grid-column:1/-1">CC (אפציאנאל, עטליכע מיט קאמע)<input id="glcc" style="direction:ltr" value="${esc(g.cc || '')}" placeholder="name@example.com, …"></label>
-   <label style="grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="glauto" ${g.auto ? 'checked' : ''}> ⏰ שיק אים אויטאמאטיש דעם אימעיל יעדע 2 וואכן (ביז ער דערגרייכט דעם ציל)</label>
-   <div class="sub" style="grid-column:1/-1">🎉 ווען ער דערגרייכט דעם ציל, באקומט ער אויטאמאטיש א "מזל טוב" אימעיל. אימעיל: <b>${esc(emailOf(c) || '— קיין אימעיל —')}</b></div></div>
+  modal(`<h2>Goal – ${esc(acctName(c))}</h2><div class="grid2">
+   <label class="f">Goal $<input id="gla" type="number" step="1" value="${esc(g.amt)}" placeholder="26000"></label>
+   <label class="f">For which year<select id="gly">${[gy - 1, gy, gy + 1].map(y => `<option value="${y}" ${y === hy ? 'selected' : ''}>${HEB.gem(y)}</option>`).join('')}</select></label>
+   <label class="f" style="grid-column:1/-1">🎯 Campaign (only its payments count)<select id="glc">${goalCampOpts(c, g.camp)}</select></label>
+   <label class="f" style="grid-column:1/-1">Personal line in the email (optional)<textarea id="gln" rows="2" placeholder="למשל: נאך 3 מאל $4,000 און מיר האבן עס!">${esc(g.note || '')}</textarea></label>
+   <label class="f" style="grid-column:1/-1">CC (optional, separate with commas)<input id="glcc" style="direction:ltr" value="${esc(g.cc || '')}" placeholder="name@example.com, …"></label>
+   <label style="grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="glauto" ${g.auto ? 'checked' : ''}> ⏰ Send this email automatically every 2 weeks, until the goal is reached</label>
+   <div class="sub" style="grid-column:1/-1">🎉 ווען ער דערגרייכט דעם ציל, באקומט ער אויטאמאטיש א "מזל טוב" אימעיל. אימעיל: <b>${esc(emailOf(c) || '— No email —')}</b></div></div>
    <div class="row" style="justify-content:flex-end;margin-top:14px">${goalOf(c) ? `<button class="btn red" onclick="goalDel(${c})">Delete</button><div class="spacer"></div>` : ''}<button class="btn ghost" onclick="openAcct(${c})">Back</button><button class="btn" onclick="goalSave(${c})">Save</button></div>`, 'narrow');
 }
 async function goalSave(c) {
@@ -1071,11 +1071,11 @@ async function goalMail(c, subject, note) {
     const d = await goalCall({ action: 'preview', code: c, subject: subject || '', note: note != null ? note : undefined });
     busy(false);
     const g = goalOf(c) || {};
-    modal(`<h2>ציל אימעיל – ${esc(acctName(c))}</h2><div class="grid2">
-     <label class="f">צו<input id="gmt" type="email" style="direction:ltr" value="${esc(d.to || '')}"></label>
+    modal(`<h2>Goal email – ${esc(acctName(c))}</h2><div class="grid2">
+     <label class="f">To<input id="gmt" type="email" style="direction:ltr" value="${esc(d.to || '')}"></label>
      <label class="f">CC<input id="gmc" style="direction:ltr" value="${esc(d.cc || '')}" placeholder="name@example.com, …"></label>
      <label class="f" style="grid-column:1/-1">Subject<input id="gms" value="${esc(d.subject)}"></label>
-     <label class="f" style="grid-column:1/-1">פערזענליכע שורה<textarea id="gmn" rows="2">${esc(note != null ? note : (g.note || ''))}</textarea></label></div>
+     <label class="f" style="grid-column:1/-1">Personal line<textarea id="gmn" rows="2">${esc(note != null ? note : (g.note || ''))}</textarea></label></div>
      <div class="row" style="margin:6px 0"><button class="btn ghost sm" onclick="goalMail(${c},$('#gms').value,$('#gmn').value)">🔄 Preview</button><span class="sub" style="margin:0">${d.pct}% · ${money(d.given)}</span></div>
      <iframe id="gmf" style="width:100%;height:420px;border:1px solid var(--line);border-radius:10px;background:#fff"></iframe>
      <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" onclick="openAcct(${c})">Back</button><button class="btn gold" id="gmgo" onclick="goalSend(${c})">✉️ Send</button></div>`);
@@ -1083,7 +1083,7 @@ async function goalMail(c, subject, note) {
   } catch (e) { busy(false); toast('⚠️ ' + (e.message || e)); }
 }
 async function goalSend(c) {
-  const to = $('#gmt').value.trim(); if (!to) { toast('⚠️ קיין אימעיל'); return; }
+  const to = $('#gmt').value.trim(); if (!to) { toast('⚠️ No email'); return; }
   $('#gmgo').disabled = true; busy('שיקט...');
   try { await goalCall({ action: 'send', code: c, to, subject: $('#gms').value, note: $('#gmn').value, cc: $('#gmc').value.trim(), by: me }); busy(false); await pullLog(); toast('✓ ✉️ ' + to); openAcct(c); }
   catch (e) { busy(false); $('#gmgo').disabled = false; toast('⚠️ ' + (e.message || e)); }
@@ -1105,8 +1105,8 @@ function acctFuture(code) {
   const checks = JD.payments.filter(p => +p[1] === code && p[10] && p[10] > t && !p[9]).sort((a, b) => a[10].localeCompare(b[10]))
     .map(p => `<tr><td>🧾 Held checks${p[5] ? ' #' + esc(p[5]) : ''}</td><td class="num"><b>${money(p[3])}</b></td><td>${esc(camp(p[6]))}</td><td class="num">${fmtD(p[2])}</td><td class="num">—</td><td class="num">${fmtD(p[10])}</td><td class="num">${money(p[3])}</td></tr>`);
   if (!plans.length && !checks.length) return '';
-  return `<div class="box" style="margin:0 0 14px;border-color:#2e9d5b"><div class="k" style="color:#2e9d5b">💳 קומענדיגע באצאלונגען – Credit card / Held checks</div>
-   <table style="font-size:13px;margin-top:6px"><thead><tr><th>וואס</th><th>סכום</th><th>קאמפעין</th><th>אנגעהויבן / אריינגעלייגט</th><th>ביז</th><th>קומענדיגע</th><th>נאך צו קומען</th></tr></thead><tbody>${plans.join('')}${checks.join('')}</tbody></table></div>`;
+  return `<div class="box" style="margin:0 0 14px;border-color:#2e9d5b"><div class="k" style="color:#2e9d5b">💳 Upcoming payments: credit card / held checks</div>
+   <table style="font-size:13px;margin-top:6px"><thead><tr><th>What</th><th>Amount</th><th>Campaign</th><th>Started / Entered</th><th>Until</th><th>Next</th><th>Still to come</th></tr></thead><tbody>${plans.join('')}${checks.join('')}</tbody></table></div>`;
 }
 async function saveAcct(code) {
   await emit('acct', code, { freq: $('#af').value, nextAsk: $('#an').value, ...asgP(whoPickVals('aa')), notes: $('#ao').value, shul: $('#ash').value, email: $('#aem').value.trim().toLowerCase() === ((IDX.by.get(code) || {}).em || [])[0] ? '' : $('#aem').value.trim().toLowerCase() });
@@ -1221,18 +1221,18 @@ function vReports() {
   const camps = Object.entries(byCamp).sort((a, b) => b[1].last.localeCompare(a[1].last)).slice(0, 15);
   const top = [...IDX.yg.entries()].sort((a, b) => b[1].total - a[1].total).slice(0, 25);
   const lapsed = [...IDX.yg.entries()].filter(([, g]) => g.last && g.last < addMonths(todayS(), -12) && g.last >= addMonths(todayS(), -36)).sort((a, b) => b[1].total - a[1].total).slice(0, 25);
-  $('#main').innerHTML = `<div class="row"><div><h2>באריכטן – ${esc(JD.companyName)}</h2><p class="sub">באזירט אויף דער לעצטער JLS דאטא (${engD(calIso(new Date(JD.importedAt)))}). ריפאנדס זענען נישט גערעכנט.</p></div><div class="spacer"></div><button class="btn ghost" onclick="xlsReports()">⬇ Excel</button></div>
-  <div class="row" style="margin:18px 0 8px"><h3 style="margin:0">לויט אידישע יארן (חשון ביז תשרי)</h3><div class="spacer"></div>
-   <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${useExp ? 'checked' : ''} onchange="ui.repExp=this.checked;vReports()"> רעכן אויך וואס איז שוין אנגעשטעלט אויף די קומענדיגע חדשים (קרעדיט קארד / פלעדזשעס אין JLS)${expAll ? ' – <b class="num" style="color:var(--green)">' + money(expAll) + '</b>' : ''}</label></div>
+  $('#main').innerHTML = `<div class="row"><div><h2>Yearly Totals – ${esc(JD.companyName)}</h2><p class="sub">באזירט אויף דער לעצטער JLS דאטא (${engD(calIso(new Date(JD.importedAt)))}). ריפאנדס זענען נישט גערעכנט.</p></div><div class="spacer"></div><button class="btn ghost" onclick="xlsReports()">⬇ Excel</button></div>
+  <div class="row" style="margin:18px 0 8px"><h3 style="margin:0">By Jewish year (Cheshvan to Tishrei)</h3><div class="spacer"></div>
+   <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${useExp ? 'checked' : ''} onchange="ui.repExp=this.checked;vReports()"> Include what is scheduled for the coming months (credit cards / pledges in JLS)${expAll ? ' – <b class="num" style="color:var(--green)">' + money(expAll) + '</b>' : ''}</label></div>
   ${useExp ? (JD.ccplans ? (() => { const F = ccFreqs(), n = JD.ccplans.length, odd = Object.keys(F).filter(k => (ccStep(k) || {}).guess); return `<p class="sub">💳 ${n} קרעדיט קארד פלאנען פון JLS (${Object.entries(F).map(([k, v]) => esc(k) + ': ' + v).join(' · ')}), גערעכנט ${CC_HORIZON} חדשים פאראויס.${odd.length ? ' ⚠️ נישט באקאנט ווי אפט (גערעכנט ווי יעדן חודש): ' + odd.map(esc).join(', ') : ''}</p>`; })() : '<p class="sub">💳 צו זען די קרעדיט קארדס: דריקט <b>"⟳ Update from JLS"</b> איינמאל.</p>') : ''}
-  ${shown.map(y => { const e = ex(y); return `<div class="yrcard"><div class="row" style="margin:0 0 8px"><b class="yr">${HEB.gem(y.y)}</b><small class="sub" style="margin:0">חשון ${HEB.gem(y.y).replace(/^תש/, '')} – תשרי ${HEB.gem(y.y + 1).replace(/^תש/, '')}</small><div class="bar" style="flex:1;height:12px;margin:0;display:flex"><i style="width:${y.t / max * 100}%"></i><i class="expbar" style="width:${e.t / max * 100}%"></i></div><b class="num">${money(y.t)}</b>${e.t ? `<b class="num" style="color:var(--green)">+${money(e.t)}</b>` : ''}<span class="sub" style="margin:0">${y.n.toLocaleString()} נדבות</span></div>
-   <div class="mgrid" style="--n:${repMonths(y.y).length + 1}">${repMonths(y.y).map(m => { const v = y.m[m], w = e.m[m]; const cur = now && now.y === y.y && now.m === m; const c = yoy(HY, y, m), vs = c ? c.html : ''; return `<div class="mbox${v || w ? ' click' : ' empty0'}${!v && w ? ' exp' : ''}${cur ? ' cur' : ''}${c && c.cls ? ' ' + c.cls : ''}"${v || w ? ` onclick="monthDonors(${y.y},'${m}')" title="ווייז די נדבנים${c ? ' · ' + HEB.MONTHS[m] + ' ' + repYName(y.y - 1, m) + (cur ? ' ביז היינטיגן טאג' : '') + ': ' + money(c.b) : ''}"` : ''}><span>${HEB.MONTHS[m]}${m === 'Tishri' ? ' ' + HEB.gem(y.y + 1).replace(/^תש/, '') : ''}</span><b>${v ? money(v.t) : w ? money(w.t) : '—'}</b><small>${v ? v.n + ' נדבות' : w ? w.n + ' אנגעשטעלט' : ''}</small>${v && w ? `<small class="expl">+${money(w.t)} אנגעשטעלט</small>` : ''}${vs}</div>`; }).join('')}
-    ${(() => { const c = yoy(HY, y, ''), isC = now && now.y === y.y; return `<div class="mbox tot click${c && c.cls ? ' ' + c.cls : ''}" onclick="monthDonors(${y.y},'')" title="ווייז די נדבנים פון גאנצן יאר${c ? ' · ' + HEB.gem(y.y - 1) + (isC ? ' ביז היינטיגן טאג' : '') + ': ' + money(c.b) : ''}"><span>ס"ה ${HEB.gem(y.y)}</span><b>${money(y.t)}</b><small>${y.n} נדבות</small>${e.t ? `<small class="expl">+${money(e.t)} אנגעשטעלט</small>` : ''}${c ? c.html : ''}</div>`; })()}</div></div>`; }).join('') || '<div class="empty">קיין באצאלונגען</div>'}
+  ${shown.map(y => { const e = ex(y); return `<div class="yrcard"><div class="row" style="margin:0 0 8px"><b class="yr">${HEB.gem(y.y)}</b><small class="sub" style="margin:0">חשון ${HEB.gem(y.y).replace(/^תש/, '')} – תשרי ${HEB.gem(y.y + 1).replace(/^תש/, '')}</small><div class="bar" style="flex:1;height:12px;margin:0;display:flex"><i style="width:${y.t / max * 100}%"></i><i class="expbar" style="width:${e.t / max * 100}%"></i></div><b class="num">${money(y.t)}</b>${e.t ? `<b class="num" style="color:var(--green)">+${money(e.t)}</b>` : ''}<span class="sub" style="margin:0">${y.n.toLocaleString()} gifts</span></div>
+   <div class="mgrid" style="--n:${repMonths(y.y).length + 1}">${repMonths(y.y).map(m => { const v = y.m[m], w = e.m[m]; const cur = now && now.y === y.y && now.m === m; const c = yoy(HY, y, m), vs = c ? c.html : ''; return `<div class="mbox${v || w ? ' click' : ' empty0'}${!v && w ? ' exp' : ''}${cur ? ' cur' : ''}${c && c.cls ? ' ' + c.cls : ''}"${v || w ? ` onclick="monthDonors(${y.y},'${m}')" title="ווייז די נדבנים${c ? ' · ' + HEB.MONTHS[m] + ' ' + repYName(y.y - 1, m) + (cur ? ' ביז היינטיגן טאג' : '') + ': ' + money(c.b) : ''}"` : ''}><span>${HEB.MONTHS[m]}${m === 'Tishri' ? ' ' + HEB.gem(y.y + 1).replace(/^תש/, '') : ''}</span><b>${v ? money(v.t) : w ? money(w.t) : '—'}</b><small>${v ? v.n + ' gifts' : w ? w.n + ' scheduled' : ''}</small>${v && w ? `<small class="expl">+${money(w.t)} scheduled</small>` : ''}${vs}</div>`; }).join('')}
+    ${(() => { const c = yoy(HY, y, ''), isC = now && now.y === y.y; return `<div class="mbox tot click${c && c.cls ? ' ' + c.cls : ''}" onclick="monthDonors(${y.y},'')" title="ווייז די נדבנים פון גאנצן יאר${c ? ' · ' + HEB.gem(y.y - 1) + (isC ? ' ביז היינטיגן טאג' : '') + ': ' + money(c.b) : ''}"><span>Total ${HEB.gem(y.y)}</span><b>${money(y.t)}</b><small>${y.n} gifts</small>${e.t ? `<small class="expl">+${money(e.t)} scheduled</small>` : ''}${c ? c.html : ''}</div>`; })()}</div></div>`; }).join('') || '<div class="empty">קיין באצאלונגען</div>'}
   ${HY.length > shown.length ? `<div class="more"><button class="btn ghost" onclick="ui.repN=(ui.repN||6)+6;vReports()">Show more years (${HY.length - shown.length})</button></div>` : ''}
   <div class="cols"><div>
-  <h3>קאמפעינס (לעצטע)</h3><table><thead><tr><th>קאמפעין</th><th>באצאלונגען</th><th>סך הכל</th></tr></thead><tbody>${camps.map(([k, v]) => `<tr><td>${esc(+k ? (JD.campaigns[k] || '#' + k) : 'אן קאמפעין')}</td><td class="num">${v.n}</td><td class="num">${money(v.t)}</td></tr>`).join('')}</tbody></table>
-  <h3>האבן אויפגעהערט געבן (1–3 יאר)</h3><table><thead><tr><th>נאמען</th><th>סך הכל</th><th>לעצטע</th></tr></thead><tbody>${lapsed.map(([c, g]) => `<tr><td><a class="name" onclick="openAcct(${c})">${esc(acctName(c))}</a></td><td class="num">${money(g.total)}</td><td class="num">${fmtD(g.last)}</td></tr>`).join('') || '<tr><td colspan="3" class="sub">קיינער</td></tr>'}</tbody></table></div>
-  <div><h3>גרעסטע נדבנים</h3><table><thead><tr><th>נאמען</th><th>סך הכל</th><th>לעצטע</th></tr></thead><tbody>${top.map(([c, g]) => `<tr><td><a class="name" onclick="openAcct(${c})">${esc(acctName(c))}</a></td><td class="num">${money(g.total)}</td><td class="num">${fmtD(g.last)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  <h3>Campaigns (latest)</h3><table><thead><tr><th>Campaign</th><th>Payments</th><th>Total</th></tr></thead><tbody>${camps.map(([k, v]) => `<tr><td>${esc(+k ? (JD.campaigns[k] || '#' + k) : 'אן קאמפעין')}</td><td class="num">${v.n}</td><td class="num">${money(v.t)}</td></tr>`).join('')}</tbody></table>
+  <h3>Stopped giving (1–3 years)</h3><table><thead><tr><th>Name</th><th>Total</th><th>Last</th></tr></thead><tbody>${lapsed.map(([c, g]) => `<tr><td><a class="name" onclick="openAcct(${c})">${esc(acctName(c))}</a></td><td class="num">${money(g.total)}</td><td class="num">${fmtD(g.last)}</td></tr>`).join('') || '<tr><td colspan="3" class="sub">קיינער</td></tr>'}</tbody></table></div>
+  <div><h3>Largest donors</h3><table><thead><tr><th>Name</th><th>Total</th><th>Last</th></tr></thead><tbody>${top.map(([c, g]) => `<tr><td><a class="name" onclick="openAcct(${c})">${esc(acctName(c))}</a></td><td class="num">${money(g.total)}</td><td class="num">${fmtD(g.last)}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 // Payments of one Hebrew month (or whole year when m is ''), grouped by donor
 function monthPays(hy, m) {
@@ -1247,12 +1247,12 @@ function monthDonors(hy, m) {
   const E = ui.repExp !== false ? expPledges(hy, m) : [], etot = E.reduce((s, c) => s + c[5], 0);
   modal(`<div class="row"><div><h2 style="margin:0">${title}</h2><p class="sub" style="margin:2px 0 0">${L.length} נדבנים · ${P.length} נדבות · <b>${money(tot)}</b>${E.length ? ` · <b style="color:var(--green)">+${money(etot)} אנגעשטעלט</b>` : ''}</p></div><div class="spacer"></div>
    <button class="btn ghost sm" onclick="xlsMonth(${hy},'${m}')">⬇ Excel</button><button class="btn ghost sm" onclick="closeM()">✕</button></div>
-   <div class="scroll" style="max-height:65vh;margin-top:10px"><table><thead><tr><th>#</th><th>נאמען</th><th>טעלעפאן</th><th>נדבות</th><th>סך הכל</th></tr></thead><tbody>
+   <div class="scroll" style="max-height:65vh;margin-top:10px"><table><thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Gifts</th><th>Total</th></tr></thead><tbody>
    ${L.map(d => { const a = IDX.by.get(d.c) || { n: '#' + d.c, h: '', ph: [] }; return `<tr><td class="num" style="color:var(--muted)">${d.c}</td><td><a class="name" onclick="closeM();openAcct(${d.c})">${esc(a.h || a.n)}</a><div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(d.c)}</td>
     <td class="num" style="font-size:13px">${a.ph[0] ? callBtn(a.ph[0][1], d.c) + ' ' + esc(a.ph[0][1]) : ''}</td>
     <td style="font-size:12.5px">${d.list.map(p => `${fmtD(p[2])}: <b class="num">${money(p[3])}</b>`).join('<br>')}</td><td class="num"><b>${money(d.t)}</b></td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">נאך קיין נדבות</td></tr>'}
    </tbody></table>
-   ${E.length ? `<h3 style="color:var(--green)">📅 נאך צו קומען – אנגעשטעלט אין JLS (${E.length} · ${money(etot)})</h3><table><thead><tr><th>#</th><th>נאמען</th><th>טעלעפאן</th><th>ווען</th><th>סכום</th><th>באשרייבונג</th></tr></thead><tbody>
+   ${E.length ? `<h3 style="color:var(--green)">📅 Still to come, scheduled in JLS (${E.length} · ${money(etot)})</h3><table><thead><tr><th>#</th><th>Name</th><th>Phone</th><th>When</th><th>Amount</th><th>Description</th></tr></thead><tbody>
    ${E.map(c => { const a = IDX.by.get(c[1]); return `<tr><td class="num" style="color:var(--muted)">${c[1]}</td><td><a class="name" onclick="closeM();openAcct(${c[1]})">${esc(a.h || a.n)}</a><div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(c[1])}</td><td class="num" style="font-size:13px">${a.ph[0] ? callBtn(a.ph[0][1], c[1]) + ' ' + esc(a.ph[0][1]) : ''}</td><td class="num" style="font-size:13px">${fmtD(c[2])}</td><td class="num"><b style="color:var(--green)">${money(c[5])}</b></td><td style="font-size:12px">${esc(c[7] || '')}</td></tr>`; }).join('')}</tbody></table>` : ''}</div>`);
 }
 function xlsMonth(hy, m) {
@@ -1290,13 +1290,13 @@ const FREQ_EN = { m1: 'Every month', m3: 'Every 3 months', m6: 'Every 6 months',
 function vSettings() {
   const s = SET();
   $('#main').innerHTML = `<div dir="ltr" style="text-align:left"><h2>Settings</h2><p class="sub">Only the admin sees this page.</p>
-  <div class="cols"><div class="box"><h3 style="margin-top:0">Users</h3>
+  <div class="box" id="users" style="margin-bottom:14px"><h3 style="margin-top:0">Users</h3>
    <p class="sub">Only the e-mails on this list can log in. To add a user: add the e-mail here; the user opens the website, clicks <b>"ערשטע מאל דא?"</b> and makes a password.</p>
    <table><thead><tr><th style="text-align:left">Name</th><th style="text-align:left">E-mail</th><th style="text-align:left">📱 Cell phone (SMS)</th><th>Admin</th><th>Colour</th><th title="SMS answers with tuition (שכר לימוד) info">🎓 SMS</th><th style="text-align:left">🔒 Access</th><th></th></tr></thead><tbody id="ulist">
    ${TEAM.map(t => urow(t)).join('')}</tbody></table>
    <div class="row" style="margin-top:10px"><button class="btn ghost sm" onclick="addURow()">+ New user</button><div class="spacer"></div><button class="btn" onclick="saveUsers()">Save users</button></div>
-   <div id="uerr" class="bal" style="font-size:13px"></div>
-   <h3>Automatic asking</h3>
+   <div id="uerr" class="bal" style="font-size:13px"></div></div>
+  <div class="cols"><div class="box"><h3 style="margin-top:0">Automatic asking</h3>
    <label class="f" style="margin-bottom:8px">How often to ask donors that have no setting of their own<select id="sf">${Object.keys(FREQ).map(k => `<option value="${k}" ${k === s.defFreq ? 'selected' : ''}>${FREQ_EN[k] || FREQ[k][0]}</option>`).join('')}</select></label>
    <label style="display:flex;gap:8px;align-items:center;margin-bottom:10px;font-size:14px"><input type="checkbox" id="so" ${s.skipOnce ? 'checked' : ''}> <span>Donors who gave <b>only once</b> – do not ask automatically (can still be set per donor)</span></label>
    <label class="f" style="margin-bottom:8px">Only donors who gave in the last ... years<input id="sy" type="number" min="1" max="50" value="${s.maxYears || 5}"></label>
@@ -1416,7 +1416,7 @@ async function jlsSchema(file) {
     window._schemaTxt = txt;
     modal(`<div class="row"><h2 style="margin:0">JLS טאבעלעס (${L.length})</h2><div class="spacer"></div><button class="btn sm" onclick="navigator.clipboard.writeText(window._schemaTxt).then(()=>toast('✓ Copied'))">📋 Copy all</button><button class="btn ghost sm" onclick="closeM()">✕</button></div>
      <p class="sub">נאר נעמען פון טאבעלעס און קאלומס, און וויפיל שורות. ★ = מעגליך שייך צו קרעדיט קארדס / פלאנען.</p>
-     <div class="scroll" style="max-height:65vh"><table><thead><tr><th>טאבעלע</th><th>שורות</th><th>קאלומס</th></tr></thead><tbody>${L.map(t => `<tr style="${hot(t) ? 'background:#fff8e6' : ''}"><td class="ltr"><b>${hot(t) ? '★ ' : ''}${esc(t.name)}</b></td><td class="num">${t.rows}</td><td class="ltr" style="font-size:12px;white-space:normal">${esc(t.cols.join(', '))}</td></tr>`).join('')}</tbody></table></div>`);
+     <div class="scroll" style="max-height:65vh"><table><thead><tr><th>Table</th><th>Rows</th><th>Columns</th></tr></thead><tbody>${L.map(t => `<tr style="${hot(t) ? 'background:#fff8e6' : ''}"><td class="ltr"><b>${hot(t) ? '★ ' : ''}${esc(t.name)}</b></td><td class="num">${t.rows}</td><td class="ltr" style="font-size:12px;white-space:normal">${esc(t.cols.join(', '))}</td></tr>`).join('')}</tbody></table></div>`);
   } catch (e) { busy(false); toast('⚠️ ' + errMsg(e)); }
 }
 async function saveSettings() {
@@ -1471,6 +1471,6 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); _instE
 window.addEventListener('appinstalled', () => { const b = $('#btnInstall'); if (b) b.style.display = 'none'; toast('✓ אינסטאלירט – איר קענט עס יעצט "Pin to taskbar"'); });
 function installApp() {
   if (_instEv) { _instEv.prompt(); _instEv = null; return; }
-  modal(`<h2>צום Taskbar</h2><ol style="line-height:1.9"><li>אין Chrome אדער Edge, דריקט אויבן רעכטס אויף <b>⋮</b> (אדער <b>…</b>).</li><li>קלייבט <b>Cast, save and share › Install page as app</b> (Chrome) אדער <b>Apps › Install this site as an app</b> (Edge).</li><li>דריקט <b>Install</b>.</li><li>דערנאך: רעכטע מויז אויפן אייקאן אונטן אין Taskbar › <b>Pin to taskbar</b>.</li></ol><div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeM()">OK</button></div>`, 'narrow');
+  modal(`<h2>Pin to Taskbar</h2><ol style="line-height:1.9"><li>אין Chrome אדער Edge, דריקט אויבן רעכטס אויף <b>⋮</b> (אדער <b>…</b>).</li><li>קלייבט <b>Cast, save and share › Install page as app</b> (Chrome) אדער <b>Apps › Install this site as an app</b> (Edge).</li><li>דריקט <b>Install</b>.</li><li>דערנאך: רעכטע מויז אויפן אייקאן אונטן אין Taskbar › <b>Pin to taskbar</b>.</li></ol><div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeM()">OK</button></div>`, 'narrow');
 }
 boot();

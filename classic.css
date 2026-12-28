@@ -130,3 +130,147 @@ td.ltr,td.phn{display:table-cell}   /* keeps the line under every cell */
 .nico{flex:none;width:18px;height:18px;margin-inline-end:4px;vertical-align:-4px;fill:none;stroke:#a67c2c;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 nav button.on .nico{stroke:#4a3808}
 @media (min-width:901px){nav button{white-space:nowrap}}
+
+/* ===== The details inside the pages (v2.72, owner: "everything in order, with the classic look") =====
+   One set of rules for every page and window: thin line symbols (tidy.js) instead of emojis, the chosen chip / tab in gold
+   like the menu, window heads in ivory with the coin trim, rows in columns, forms with one clear order. */
+.ico{flex:none;display:inline-block;width:15px;height:15px;vertical-align:-3px;margin-inline-end:5px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ico.solo{margin:0}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:5px;background:#2e9d5b}.dot.y{background:#e0a400}.dot.r{background:#d2452f}
+.cmqa .ico,.cmaddr .ico,.cr2 .ico,.lnote .ico,.m .ico{width:13px;height:13px;stroke:#a67c2c;vertical-align:-2px;margin-inline-end:4px}
+.btn{white-space:nowrap}
+.btn.ghost .ico,.dbtn .ico,.nbtn .ico,.tabs2 .ico{stroke:#a67c2c}
+.nbtn{width:28px;height:26px;padding:0;display:inline-grid;place-items:center;border-radius:7px}
+.nbtn:hover{border-color:var(--gold);background:#fbf5e6}
+.callb{width:22px;height:22px;display:inline-grid;place-items:center;border-radius:50%;background:#fff;border:1px solid #b9dbc6;color:#23804a;vertical-align:middle}
+.callb:hover{background:#e9f6ee}.callb .ico{width:12px;height:12px;stroke:currentColor}
+
+/* chosen = gold, everywhere the same */
+.chip.on,.chip.on:hover{background:#ecd79f;border-color:#d2ab58;color:#2b2208;font-weight:700}
+.chip{padding:5px 12px}
+.tabs2{border-bottom:1px solid var(--edge)}
+.tabs2 button.on{color:var(--navy);border-bottom-color:#c79a3c}
+.tag{border-radius:6px;font-weight:600;padding:1px 8px}
+.tag.custom,.tag.purple{background:#eef1f7;color:#37486c}
+.tag.gray{background:#f1ece0;color:#6d6247}
+.fltbar .fltchip{border-radius:7px}
+
+/* head of a page: title, one line of text, the buttons on the other side */
+#main>.row:first-child{padding:12px 0 10px;border-bottom:1px solid var(--edge);margin-bottom:14px;align-items:center}
+#main>.row:first-child h2{margin:0;font-size:22px}
+#main>.row:first-child .sub{margin:2px 0 0}
+#main h3{margin:18px 0 8px;font-size:15px;color:var(--navy)}
+.tile h3{margin:0!important;font-size:13px!important;font-weight:600;color:#4a5466!important}
+.stat{border-inline-start:4px solid #d9b765;padding:11px 14px}
+.stat b{line-height:1.3}
+.tile b,.stat b,td.num,.cr3 b{font-variant-numeric:tabular-nums}
+
+/* tables */
+th{font-size:11.5px;letter-spacing:.2px;color:#5e5439}
+td{vertical-align:middle;padding:8px 10px}
+th{padding:8px 10px}
+a.name{border-bottom:0;text-decoration:none}
+a.name:hover{text-decoration:underline;text-underline-offset:3px;border-bottom:0}
+a.maplnk{border-bottom:0;text-decoration:none}a.maplnk:hover{text-decoration:underline}
+td.phn,td .phn{white-space:nowrap}
+select.whoc,select.mini{border:1px solid var(--edge);padding:4px 8px}
+
+/* list rows of the collection: who · what · how much */
+.colrow{display:grid;grid-template-columns:auto minmax(0,1.05fr) minmax(0,1.2fr) minmax(86px,auto) auto;gap:4px 16px;align-items:center;border-inline-start:4px solid var(--rc,#c9c2b2);padding:10px 14px}
+.crw .name b{font-size:14.5px}
+.cren{font-size:12px;color:var(--muted);margin-inline-start:6px}.cren small{color:#a59a80}
+.crm{display:grid;gap:3px;min-width:0}.crt{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.colrow .cr2{margin:0;overflow:hidden;text-overflow:ellipsis}
+.colrow .cr3{text-align:end;align-items:flex-end}
+.colrow .cr3 small{font-size:11px;font-weight:400}
+.cra{display:flex;gap:5px;align-items:center}
+@media (max-width:760px){.colrow{grid-template-columns:auto minmax(0,1fr) auto}.crm{grid-column:2/-1;order:4}.cra{grid-column:2/-1;order:5}.cr3{order:3}}
+
+/* tasks */
+.task{border-left-width:4px!important}
+
+/* bulk bar, Calling mode: light like the rest */
+.bulkbar{background:#f6ecd2;color:var(--ink);border:1px solid #d2ab58;box-shadow:0 4px 14px rgba(90,70,25,.14)}
+.bulkbar .btn.ghost{background:#fff;color:var(--navy);border-color:var(--edge)}
+.bulkbar.off{border:0;background:none;box-shadow:none}
+.cmbar{background:#f6ecd2;color:var(--navy);border:1px solid #d2ab58;box-shadow:none;border-radius:9px}
+.cmbar .btn.ghost,.cmbar .chip,.cmbar .chip:hover{background:#fff;color:var(--navy);border-color:var(--edge)}
+.cmbar .btn.ghost:disabled{opacity:.45}
+.cmbar .chip.on{background:#ecd79f;border-color:#c79a3c}
+.cmbar .cmprog{background:#e6d6ab}.cmbar .cmprog i{background:#b98d3a}
+.cmbar .cmwide{color:var(--ink)}
+.cmcard{background:#fffdf8;color:var(--ink);border:1px solid #d2ab58;border-inline-start:5px solid #c79a3c;border-radius:10px;box-shadow:none}
+.cmcard .cmname,.cmcard .cmname.cmlink{color:var(--navy);border-bottom:0;text-decoration:none}
+.cmcard .cmname.cmlink:hover{text-decoration:underline;text-underline-offset:4px}
+.cmcard .cmeng,.cmcard .cmaddr,.cmcard .cmaddr a,.cmcard .cmkin,.cmcard small{color:var(--muted)!important}
+.cmcard .cmbal b{color:var(--red)}.cmcard .cmbal b[style]{color:var(--green)!important}
+.cmcall{border-radius:8px;box-shadow:none;background:#2f8a57}
+.cmli.on,.cmli.cur{background:#fbf1d9}
+.cmout .chip.big{padding:7px 14px}
+
+/* account and family window: ivory head with the coin trim, folder tabs in gold */
+.modal{border:1px solid var(--edge);box-shadow:0 20px 60px rgba(50,38,10,.28)}
+.modal>h2:first-child,.modal>.row:first-child,.modal>div[dir=ltr]>h2:first-child{border-bottom:1px solid var(--edge);padding-bottom:10px;margin:0 0 14px!important}
+.modal>.row:first-child h2{margin:0}
+.achead{background:var(--coins-top) left bottom repeat-x,linear-gradient(90deg,#fdfaf3,#f6efde);color:var(--ink);border-bottom:0;padding:15px 20px 22px}
+.achead h2{color:var(--navy);font-size:22px}
+.achead h2 small,.achead .aceng{color:var(--muted)}
+.achead a,.achead .acquick,.achead .acquick a.maplnk{color:var(--ink)}
+.achead .acquick .ico{stroke:#a67c2c}.achead .callb .ico{stroke:currentColor}
+.achead .btn.ghost{background:#fff;color:var(--navy);border-color:var(--edge)}
+.achead .btn.gold{background:#ecd79f;color:#2b2208;border-color:#d2ab58}
+.achead .accode{background:#fff;color:#7a5a17;border:1px solid #d2ab58;box-shadow:none}
+.acstats .stat,.acctwin .stat{background:#fff;border:1px solid var(--line);border-inline-start:4px solid #d9b765;box-shadow:none;padding:9px 13px}
+.acstats .stat i{top:11px;left:11px;opacity:1}.acstats .stat i .ico{width:19px;height:19px;stroke:#c9a45a}
+.acstats .stat.s-red{background:#fff}
+.acctwin .acctabs{border-bottom:1px solid #d2ab58;gap:3px}
+.acctwin .acctabs button{background:#fff;border:1px solid var(--line);border-bottom:0;border-radius:7px 7px 0 0;color:var(--ink);font-weight:500;padding:7px 9px;font-size:12px}
+.acctwin .acctabs button:hover{background:#fbf5e6}
+.acctwin .acctabs button.on{background:#ecd79f;color:#2b2208;border-color:#d2ab58;font-weight:700}
+.acctwin .acctabs button.on .ico{stroke:#4a3808}
+.acctwin .box,.acctwin .box.acb-blue,.acctwin .box.acb-gold{border:1px solid var(--line);border-radius:9px;box-shadow:none;padding:12px 14px}
+.acctwin .box>.k,.modal .k{color:var(--navy);font-size:13px;font-weight:700;border-bottom:1px solid var(--line);padding-bottom:6px}
+.acctwin .ph{border-bottom:1px solid #f3ecdb}.acctwin .ph:last-of-type{border-bottom:0}
+.acctwin table.actbl,.acctwin .acctp>table{box-shadow:none;border-radius:9px}
+.acctwin .acctp tbody tr:hover td{background:#fbf5e6}
+.acctwin tr.tot td,tr.tot td{background:#f6ecd2;color:var(--navy);border-top:1px solid #d2ab58}
+.acctwin tr.tot td.bal{color:var(--red)}.acctwin tr.tot td.zero{color:var(--green)}
+.acctwin tr.yrsep td{background:#f3ead3!important}
+.acctwin .hist>div{border:1px solid var(--line);border-inline-start:4px solid #d9b765;box-shadow:none}
+
+/* year boxes, expenses */
+.mbox.tot,.mbox.tot.ydown,.mbox.tot.yup{background:#f6ecd2;border-color:#d2ab58}
+.mbox.tot b{color:var(--navy)}.mbox.tot span,.mbox.tot small,.mbox.tot small.vsp{color:#6d5a2a}
+.mbox.tot.ydown b,.mbox.tot.ydown small.vs{color:#b3372f}.mbox.tot.yup b,.mbox.tot.yup small.vs,.mbox.tot small.expl{color:#23744a}
+.expvi.exphead,.expvi.exphead:hover{background:#f6ecd2;color:var(--navy)}.expvi.exphead i{color:#7a5a17}
+
+/* forms: the label over its field, the buttons at the end on their own line */
+.grid2{gap:12px 14px}
+label.f,div.f{color:#5e5439;font-size:12.5px;font-weight:600}
+label.f>input,label.f>select,label.f>textarea,.f .dfield,.f .wpick{margin-top:4px}
+input,select,textarea,.dbtn,.wpbtn{background:#fff;border:1px solid #d9cba6;border-radius:7px;min-height:34px}
+input[type=checkbox],input[type=radio]{min-height:0;accent-color:#b98d3a}
+input[type=color]{min-height:0}
+select.mini{min-height:30px}
+.modal>.row:last-child:not(:first-child),.modal>div[dir=ltr]>.row:last-child{border-top:1px solid var(--line);padding-top:12px}
+.cmwarn,.fltwhere{border-radius:8px}
+
+/* English words inside the right-to-left pages: each piece of text reads in its own direction, the page keeps its side */
+.btn,.chip,.tabs2 button{direction:ltr;text-align:center}
+.tile span,.tile h3,.stat span,.tag,.cmbar>span,.bulkbar>b,.bulkbar>span,.cmaddr,.cminfo small,.cminfo b,.sub,h2,h3,label.f,.f>span,.k,.row>b,.row>.dim,.dim,.mbox small,.mbox span,.row>label{unicode-bidi:plaintext}
+.sub,h2,h3,.k,.cmaddr,.tile span,.tile h3,.stat span,label.f,.mbox small,.mbox span{text-align:right}
+[dir=ltr] :is(.sub,h2,h3,.k,label.f){text-align:left}
+input::placeholder,textarea::placeholder{unicode-bidi:plaintext}
+#main .row input[id$=q]{min-width:290px}
+.mgrid{grid-template-columns:repeat(calc(var(--n,13) - 1),minmax(0,1fr)) minmax(0,1.35fr)}
+@media (max-width:1000px){.mgrid{grid-template-columns:repeat(4,1fr)}}
+.un{min-width:170px}.ue{min-width:190px}.up{min-width:150px}
+#users th{position:static}
+.cmbar .cmsearch input,.cmsrch input{min-width:250px}
+.srcsel,#main>.row select.mini{min-width:190px}
+@media (max-width:900px){#users{overflow-x:auto}#main .row input[id$=q]{min-width:0}}
+/* phone: a wide table scrolls inside itself, the page stays as wide as the screen */
+@media (max-width:700px){#main table{display:block;overflow-x:auto;max-width:100%}#main table th{position:static}#main,#main>*{min-width:0;max-width:100%}
+.srcsel,#main>.row select.mini,#main select{min-width:0;max-width:100%}}
+@media (min-width:1001px) and (max-width:1300px){.mgrid{grid-template-columns:repeat(7,minmax(0,1fr))}}
+@media (max-width:700px){.cols>*{min-width:0}.tiles,.acstats,.stats{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px}.tiles>*,.acstats>*,.stats>*{min-width:0!important}.tile,.stat{padding:9px 11px!important}}

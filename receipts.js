@@ -79,7 +79,7 @@ function rcList() {
 }
 const rcIsSel = p => { const v = ui.rc.sel[rcKey(p)]; return v === undefined ? !rcPrinted(p) : v; };
 function rcTabs() {
-  return `<div class="row"><h2 style="margin:0">רעסיטס/סטעיטמענטס</h2></div><div class="tabs2" style="margin-top:6px">${[['rc', '🧾 רעסיטס'], ['st', '📄 סטעיטמענטס (אפענע פלעדזשעס)']].map(([k, l]) => `<button class="${(ui.rcTab || 'rc') === k ? 'on' : ''}" onclick="ui.rcTab='${k}';render()">${l}</button>`).join('')}</div>`;
+  return `<div class="row"><h2 style="margin:0">Receipts & Statements</h2></div><div class="tabs2" style="margin-top:6px">${[['rc', '🧾 Receipts'], ['st', '📄 Statements (open pledges)']].map(([k, l]) => `<button class="${(ui.rcTab || 'rc') === k ? 'on' : ''}" onclick="ui.rcTab='${k}';render()">${l}</button>`).join('')}</div>`;
 }
 function vRcpt() {
   if (ui.rcTab === 'st') return vStmt();
@@ -90,24 +90,24 @@ function vRcpt() {
   $('#main').innerHTML = rcTabs() + rcMailErrBox() + `<div class="row"><div><p class="sub">קלייבט פון ווען ביז ווען, קוקט איבער די ליסטע, און דריקט "פרינט". יעדע רעסיט איז א בלאט (Letter). נאכן דרוקן מערקט מען זיי אן אלס געדרוקט, כדי זיי זאלן נישט ארויסקומען נאכאמאל.</p></div><div class="spacer"></div>
    <button class="btn ghost" onclick="rcSettings()">⚙️ Settings</button><button class="btn ghost" onclick="rcExcel()">⬇ Excel</button></div>
   <div class="box" style="margin-bottom:14px"><div class="row" style="margin:0;align-items:flex-end">
-   <label class="f">פון${dateField('rcf', r.from)}</label><label class="f">ביז${dateField('rct', r.to)}</label>
+   <label class="f">From${dateField('rcf', r.from)}</label><label class="f">Until${dateField('rct', r.to)}</label>
    <button class="btn" onclick="ui.rc.from=$('#rcf').value||ui.rc.from;ui.rc.to=$('#rct').value||ui.rc.to;ui.rc.sel={};vRcpt()">Show</button>
-   <div class="chips">${prev ? `<button class="chip" onclick="rcRange('${prev.from}','${prev.to}')">די לעצטע 2 וואכן</button>` : ''}${cur ? `<button class="chip" onclick="rcRange('${cur.from}','${todayS()}')">די יעצטיגע 2 וואכן</button>` : ''}<button class="chip" onclick="rcRange('${addMonths(todayS(), -12)}','${todayS()}');ui.rc.hide=false;vRcpt()">די לעצטע יאר</button><button class="chip" onclick="rcRange('1990-01-01','${todayS()}');ui.rc.hide=false;vRcpt()">אלע יארן</button><button class="chip" onclick="rcRange('${F.start}','${todayS()}')">אלע וואס זענען נאך נישט געדרוקט (${unprintedAll})</button></div></div>
-   <div class="row" style="margin:10px 0 0;align-items:center"><select class="mini" onchange="ui.rc.camp=this.value;ui.rc.sel={};vRcpt()"><option value="">🎯 אלע קאמפעינס</option>${rcCampOpts().map(n => `<option value="${n}" ${+r.camp === n ? 'selected' : ''}>#${n} ${esc((JD.campaigns || {})[n] || '')}</option>`).join('')}</select>
-    ${r.camp ? `<label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${r.byPl ? 'checked' : ''} onchange="ui.rc.byPl=this.checked;ui.rc.sel={};vRcpt()"> 💳 א רעסיט פאר יעדן וואס האט א פלעדזש – לויט דעם פלעדזש סכום (אויך ווען ער האט נאך נישט באצאלט; אלע יארן)</label>` : ''}</div>
+   <div class="chips">${prev ? `<button class="chip" onclick="rcRange('${prev.from}','${prev.to}')">Last 2 weeks</button>` : ''}${cur ? `<button class="chip" onclick="rcRange('${cur.from}','${todayS()}')">These 2 weeks</button>` : ''}<button class="chip" onclick="rcRange('${addMonths(todayS(), -12)}','${todayS()}');ui.rc.hide=false;vRcpt()">Last year</button><button class="chip" onclick="rcRange('1990-01-01','${todayS()}');ui.rc.hide=false;vRcpt()">All years</button><button class="chip" onclick="rcRange('${F.start}','${todayS()}')">Not printed yet (${unprintedAll})</button></div></div>
+   <div class="row" style="margin:10px 0 0;align-items:center"><select class="mini" onchange="ui.rc.camp=this.value;ui.rc.sel={};vRcpt()"><option value="">🎯 All campaigns</option>${rcCampOpts().map(n => `<option value="${n}" ${+r.camp === n ? 'selected' : ''}>#${n} ${esc((JD.campaigns || {})[n] || '')}</option>`).join('')}</select>
+    ${r.camp ? `<label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${r.byPl ? 'checked' : ''} onchange="ui.rc.byPl=this.checked;ui.rc.sel={};vRcpt()"> 💳 A receipt for every pledge, for the full pledge amount (also when not paid yet, all years)</label>` : ''}</div>
    <div class="row" style="margin:10px 0 0"><input id="rcq" placeholder="🔍 Search receipts: name, phone, #code or amount..." value="${esc(r.q || '')}" style="flex:1;min-width:260px;font-size:15px">
     <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${r.all !== false ? 'checked' : ''} onchange="ui.rc.all=this.checked;vRcpt()"> Search all years</label></div>
-   <div class="row" style="margin:10px 0 0"><label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${r.hide ? 'checked' : ''} onchange="ui.rc.hide=this.checked;vRcpt()"> באהאלט וואס איז שוין געדרוקט</label>
-   <span class="chips" style="font-size:13px">${[[1, '🖼️ מיט בעגראונד'], [0, '📄 אן בעגראונד (דיזיינט פאפיר)']].map(([v, l]) => `<label class="chip ${!!r.bg === !!v ? 'on' : ''}" style="cursor:pointer"><input type="radio" name="rcbg" style="display:none" ${!!r.bg === !!v ? 'checked' : ''} onchange="ui.rc.bg=${v ? 'true' : 'false'};this.closest('.chips').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===this.parentNode))">${l}</label>`).join('')}</span></div></div>
-  <div class="row"><b>${sel.length} רעסיטס אויסגעקליבן · ${money(total)}</b><div class="spacer"></div>
+   <div class="row" style="margin:10px 0 0"><label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${r.hide ? 'checked' : ''} onchange="ui.rc.hide=this.checked;vRcpt()"> Hide already printed</label>
+   <span class="chips" style="font-size:13px">${[[1, '🖼️ With background'], [0, '📄 Without background (designed paper)']].map(([v, l]) => `<label class="chip ${!!r.bg === !!v ? 'on' : ''}" style="cursor:pointer"><input type="radio" name="rcbg" style="display:none" ${!!r.bg === !!v ? 'checked' : ''} onchange="ui.rc.bg=${v ? 'true' : 'false'};this.closest('.chips').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===this.parentNode))">${l}</label>`).join('')}</span></div></div>
+  <div class="row"><b>${sel.length} receipts selected · ${money(total)}</b><div class="spacer"></div>
    <button class="btn ghost sm" onclick="rcAll(true)">Select all</button><button class="btn ghost sm" onclick="rcAll(false)">None</button>
    <button class="btn" ${sel.some(p => emailOf(p[1])) ? '' : 'disabled'} onclick="rcMailSel()">✉️ Send email (${sel.filter(p => emailOf(p[1])).length})</button>
    <button class="btn gold" ${sel.length ? '' : 'disabled'} onclick="rcPrint()">🖨️ Print ${sel.length} receipts</button></div>
-  <table><thead><tr><th></th><th>טאג</th><th>נאמען</th><th>סכום</th><th>אדרעס</th><th>Received by</th><th></th></tr></thead><tbody>
+  <table><thead><tr><th></th><th>Date</th><th>Name</th><th>Amount</th><th>Address</th><th>Received by</th><th></th></tr></thead><tbody>
   ${L.map((p, i) => { const d = rcData(p), a = IDX.by.get(p[1]); return `<tr style="${rcIsSel(p) ? '' : 'opacity:.5'}"><td><input type="checkbox" ${rcIsSel(p) ? 'checked' : ''} onchange="ui.rc.sel['${d.key}']=this.checked;vRcpt()"></td>
    <td class="num" style="font-size:13px">${fmtD(p[2])}</td><td><a class="name" onclick="openAcct(${p[1]})">${esc(a.h || a.n)}</a><div class="heb">${esc(a.h ? a.n : '')}</div>${whoLine(p[1], 1)}</td>
-   <td class="num"><b>${money(d.amt)}</b>${Array.isArray(p[10]) ? `<br><span class="tag custom">פלעדזש</span> <small class="dim">באצאלט ${money(p[10][4])}</small>` : ''}</td><td style="font-size:13px">${a.a ? `${mapA(a.a)}` : '<span class="tag late">⚠️ קיין אדרעס</span>'}</td><td style="font-size:12px">${esc(d.by)}${emailOf(p[1]) ? `<br><span class="ltr dim">✉️ ${esc(emailOf(p[1]))}</span>` : ''}</td>
-   <td>${rcPrinted(p) ? `<span class="tag ok">✓ געדרוקט ${fmtD(rcPrinted(p))}</span>` : ''} ${d.edited ? '<span class="tag ask">✏️ געטוישט</span> ' : ''}${rcEmailed(p) ? `<span class="tag ok">✉️ ${fmtD(rcEmailed(p))}</span> ` : ''}<button class="btn ghost sm" title="שיק אין אימעיל" onclick="rcMailOne(${i})">✉️</button><button class="btn ghost sm" title="פרינט נאר די רעסיט (אויך אן אלטע)" onclick="rcPrintOne(${i})">🖨️</button><button class="btn ghost sm" title="טויש דעם טעקסט" onclick="rcEdit(${i})">✏️</button><button class="btn ghost sm" title="קוק אן" onclick="rcPreview(${i})">👁</button></td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">קיין נדבות אין די טעג</td></tr>'}
+   <td class="num"><b>${money(d.amt)}</b>${Array.isArray(p[10]) ? `<br><span class="tag custom">Pledge</span> <small class="dim">Paid ${money(p[10][4])}</small>` : ''}</td><td style="font-size:13px">${a.a ? `${mapA(a.a)}` : '<span class="tag late">⚠️ No address</span>'}</td><td style="font-size:12px">${esc(d.by)}${emailOf(p[1]) ? `<br><span class="ltr dim">✉️ ${esc(emailOf(p[1]))}</span>` : ''}</td>
+   <td>${rcPrinted(p) ? `<span class="tag ok">✓ Printed ${fmtD(rcPrinted(p))}</span>` : ''} ${d.edited ? '<span class="tag ask">✏️ Edited</span> ' : ''}${rcEmailed(p) ? `<span class="tag ok">✉️ ${fmtD(rcEmailed(p))}</span> ` : ''}<button class="btn ghost sm" title="שיק אין אימעיל" onclick="rcMailOne(${i})">✉️</button><button class="btn ghost sm" title="פרינט נאר די רעסיט (אויך אן אלטע)" onclick="rcPrintOne(${i})">🖨️</button><button class="btn ghost sm" title="טויש דעם טעקסט" onclick="rcEdit(${i})">✏️</button><button class="btn ghost sm" title="קוק אן" onclick="rcPreview(${i})">👁</button></td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">קיין נדבות אין די טעג</td></tr>'}
   </tbody></table>
   <p class="sub" style="margin-top:10px">💡 נאר וואס איז אין JLS (ביז ${engD(calIso(new Date(JD.importedAt)))}). ביים דרוקן: Margins = None, Scale = 100%.</p>`;
   initDateFields($('#main'));
@@ -175,7 +175,7 @@ function rcPrint() {
   const sel = rcList().filter(rcIsSel); if (!sel.length) return;
   if (!rcOpen(sel.map(rcData), true)) return;
   window._rcToMark = sel;
-  modal(`<h2>${sel.length} רעסיטס</h2><p>די רעסיטס האבן זיך געעפנט אין א נייעם פענצטער. ווען עס האט גוט געדרוקט, דריקט דא אונטן כדי זיי זאלן אנגעמערקט ווערן אלס געדרוקט.</p>
+  modal(`<h2>${sel.length} receipts</h2><p>די רעסיטס האבן זיך געעפנט אין א נייעם פענצטער. ווען עס האט גוט געדרוקט, דריקט דא אונטן כדי זיי זאלן אנגעמערקט ווערן אלס געדרוקט.</p>
    <p class="sub">💡 אין פרינט פענצטער: Margins = <b>None</b>, Scale = <b>100%</b>, "Background graphics" = אן.</p>
    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeM()">Not yet</button><button class="btn" onclick="rcMark()">✓ Printed – mark</button></div>`, 'narrow');
 }
@@ -202,7 +202,7 @@ function rcEdit(i) {
   const p = window._rcL[i]; if (!p) return;
   const d = rcData(p);
   const f = (id, label, v, ltr, full) => `<label class="f"${full ? ' style="grid-column:1/-1"' : ''}>${label}<input id="${id}" value="${esc(v == null ? '' : v)}"${ltr ? ' style="direction:ltr"' : ''}></label>`;
-  modal(`<h2>טויש דעם טעקסט אויף דער רעסיט</h2><p class="sub">נאר פאר <b>די</b> רעסיט. JLS ווערט נישט געטוישט.</p><div class="grid2">
+  modal(`<h2>Edit the receipt text</h2><p class="sub">נאר פאר <b>די</b> רעסיט. JLS ווערט נישט געטוישט.</p><div class="grid2">
    ${f('ret', 'נאמען אויבן (אונטער "מעלת כבוד")', d.top, false, true)}
    ${f('rea', 'סכום $', d.amt, true)}${f('red', 'טאג (YYYY-MM-DD)', d.date, true)}
    ${f('reh', 'נאמען אויף לשון קודש (אדרעס)', d.heb, false, true)}${f('ree', 'נאמען אויף ענגליש', d.eng, true, true)}
@@ -315,20 +315,20 @@ function vStmt() {
   $('#main').innerHTML = rcTabs() + `<div class="row"><div><p class="sub">נדבנים מיט אן אפענער פלעדזש וואס איז נאך נישט באצאלט. קלייבט אויס, דרוקט, און מערקט אן אלס געשיקט. יעדער סטעיטמענט איז א בלאט מיט אלע זיינע אפענע פלעדזשעס.</p></div><div class="spacer"></div>
    <button class="btn ghost" onclick="stSettings()">⚙️ Settings</button><button class="btn ghost" onclick="stExcel()">⬇ Excel</button></div>
   <div class="box" style="margin-bottom:14px"><div class="row" style="margin:0;align-items:flex-end">
-   <label class="f">🎯 נאר ווער עס האט אן אפענע פלעדזש פון<select onchange="ui.st.need=this.value;ui.st.sel={};vStmt()" style="${st.need ? 'border:2px solid var(--gold,#b47448)' : ''}"><option value="">(יעדער מיט א באלאנס)</option>${camps.map(([n, name]) => `<option value="${n}" ${+st.need === n ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>
-   <label class="f">וואס צו ווייזן אויפן סטעיטמענט<select onchange="ui.st.camp=this.value;ui.st.sel={};vStmt()"><option value="">אלע קאמפעינס (אויך פון יארן פריער)</option>${camps.map(([n, name]) => `<option value="${n}" ${+st.camp === n ? 'selected' : ''}>נאר ${esc(name)}</option>`).join('')}</select></label>
-   <label class="f">וועלכע<select onchange="ui.st.due=this.value;ui.st.sel={};vStmt()"><option value="now" ${st.due === 'now' ? 'selected' : ''}>וואס איז שוין פעליג (ביז סוף חודש)</option><option value="all" ${st.due === 'all' ? 'selected' : ''}>אלע אפענע, אויך שפעטערדיגע</option></select></label>
-   <label class="f">מינימום באלאנס $<input type="number" value="${esc(st.min || '')}" style="width:110px" onchange="ui.st.min=+this.value||0;ui.st.sel={};vStmt()"></label>
-   <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${st.hide ? 'checked' : ''} onchange="ui.st.hide=this.checked;vStmt()"> באהאלט וואס איז שוין געשיקט דעם חודש</label>
-   <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${st.cov ? 'checked' : ''} onchange="ui.st.cov=this.checked;ui.st.sel={};vStmt()"> 💳 אויך מיט Credit card / Held checks</label></div>
+   <label class="f">🎯 Only who has an open pledge for<select onchange="ui.st.need=this.value;ui.st.sel={};vStmt()" style="${st.need ? 'border:2px solid var(--gold,#b47448)' : ''}"><option value="">(everyone with a balance)</option>${camps.map(([n, name]) => `<option value="${n}" ${+st.need === n ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>
+   <label class="f">What to show on the statement<select onchange="ui.st.camp=this.value;ui.st.sel={};vStmt()"><option value="">All campaigns (earlier years too)</option>${camps.map(([n, name]) => `<option value="${n}" ${+st.camp === n ? 'selected' : ''}>Only ${esc(name)}</option>`).join('')}</select></label>
+   <label class="f">Which<select onchange="ui.st.due=this.value;ui.st.sel={};vStmt()"><option value="now" ${st.due === 'now' ? 'selected' : ''}>Due already (to end of month)</option><option value="all" ${st.due === 'all' ? 'selected' : ''}>All open, also later ones</option></select></label>
+   <label class="f">Minimum balance $<input type="number" value="${esc(st.min || '')}" style="width:110px" onchange="ui.st.min=+this.value||0;ui.st.sel={};vStmt()"></label>
+   <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${st.hide ? 'checked' : ''} onchange="ui.st.hide=this.checked;vStmt()"> Hide already sent this month</label>
+   <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" ${st.cov ? 'checked' : ''} onchange="ui.st.cov=this.checked;ui.st.sel={};vStmt()"> 💳 Also with credit card / held checks</label></div>
    <div class="row" style="margin:10px 0 0"><input id="stq" type="search" placeholder="🔍 Search… (name / phone / address / #account)" value="${esc(st.q || '')}" style="flex:1;max-width:420px">${st.q ? `<button class="btn ghost sm" onclick="ui.st.q='';ui.st.sel={};vStmt()">✕ Clear</button>` : ''}</div></div>
-  <div class="row"><b>${sel.length} סטעיטמענטס אויסגעקליבן · ${money(tot)}</b><div class="spacer"></div>
+  <div class="row"><b>${sel.length} statements selected · ${money(tot)}</b><div class="spacer"></div>
    <button class="btn ghost sm" onclick="stAll(true)">Select all</button><button class="btn ghost sm" onclick="stAll(false)">None</button>
    <button class="btn gold" ${sel.length ? '' : 'disabled'} onclick="stPrint()">🖨️ Print ${sel.length} statements</button></div>
-  <table><thead><tr><th></th><th>נאמען</th><th>אדרעס</th><th>פלעדזשעס</th><th>באלאנס</th><th>לעצטע מאל געשיקט</th><th></th></tr></thead><tbody>
+  <table><thead><tr><th></th><th>Name</th><th>Address</th><th>Pledges</th><th>Balance</th><th>Last sent</th><th></th></tr></thead><tbody>
   ${R.map((r, i) => `<tr style="${stIsSel(r) ? '' : 'opacity:.5'}"><td><input type="checkbox" ${stIsSel(r) ? 'checked' : ''} onchange="ui.st.sel[${r.c}]=this.checked;vStmt()"></td>
    <td><a class="name" onclick="openAcct(${r.c})">${esc(r.a.h || r.a.n)}</a><div class="heb">${esc(r.a.h ? r.a.n : '')}</div>${whoLine(r.c, 1)}</td>
-   <td style="font-size:13px">${r.a.a ? `<span class="ltr">${esc(r.a.a)}</span>` : '<span class="tag late">⚠️ קיין אדרעס</span>'}</td>
+   <td style="font-size:13px">${r.a.a ? `<span class="ltr">${esc(r.a.a)}</span>` : '<span class="tag late">⚠️ No address</span>'}</td>
    <td style="font-size:12.5px">${r.L.slice(0, 3).map(x => `${esc(JD.campaigns[x[6]] || x[7] || '')}: <b class="num">${money(x[5])}</b>`).join('<br>')}${r.L.length > 3 ? '<br>…' : ''}</td>
    <td class="num bal">${money(r.bal)}</td><td style="font-size:13px">${stSent(r.c) ? `<span class="tag ${stSentNow(r.c) ? 'ok' : ''}" title="${stSentNow(r.c) ? 'דעם חודש' : 'א פריערדיגער חודש'}">✓ ${fmtD(stSent(r.c))}</span>` : ''}</td>
    <td><button class="btn ghost sm" title="קוק אן" onclick="stPreview(${i})">👁</button></td></tr>`).join('') || `<tr><td colspan="7" class="empty">${st.q ? 'קיינער געפונען' + (st.hide ? ' (אפשר שוין געשיקט דעם חודש – נעמט אראפ "באהאלט וואס איז שוין געשיקט")' : '') : 'קיינער מיט אן אפענעם באלאנס'}</td></tr>`}
@@ -467,7 +467,7 @@ function stPreview(i) { const r = window._stR[i]; if (r) stOpen([r], false); }
 function stPrint() {
   const sel = stRows().filter(stIsSel); if (!sel.length || !stOpen(sel, true)) return;
   window._stToMark = sel;
-  modal(`<h2>${sel.length} סטעיטמענטס</h2><p>זיי האבן זיך געעפנט אין א נייעם פענצטער. ווען עס האט גוט געדרוקט, דריקט דא כדי זיי זאלן אנגעמערקט ווערן אלס געשיקט.</p>
+  modal(`<h2>${sel.length} statements</h2><p>זיי האבן זיך געעפנט אין א נייעם פענצטער. ווען עס האט גוט געדרוקט, דריקט דא כדי זיי זאלן אנגעמערקט ווערן אלס געשיקט.</p>
    <p class="sub">💡 Margins = <b>None</b>, Scale = <b>100%</b>.</p>
    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeM()">Not yet</button><button class="btn" onclick="stMark()">✓ Printed – mark</button></div>`, 'narrow');
 }
@@ -578,8 +578,8 @@ async function rcSendMail(p, to) {
 function rcMailOne(i) {
   const p = window._rcL[i]; if (!p) return;
   const d = rcData(p), to = emailOf(p[1]);
-  modal(`<h2>שיק די רעסיט אין אימעיל</h2><p class="sub">${esc(d.top || d.eng)} · <b>$${rcMoney(d.amt)}</b> · ${fmtD(d.date)}</p>
-   <label class="f">צו וועלכן אימעיל<input id="mto" type="email" style="direction:ltr" value="${esc(to)}" placeholder="name@example.com"></label>
+  modal(`<h2>Email the receipt</h2><p class="sub">${esc(d.top || d.eng)} · <b>$${rcMoney(d.amt)}</b> · ${fmtD(d.date)}</p>
+   <label class="f">To which email<input id="mto" type="email" style="direction:ltr" value="${esc(to)}" placeholder="name@example.com"></label>
    <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px"><input type="checkbox" id="msave" ${to ? '' : 'checked'}> Save this e-mail on the donor</label>
    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeM()">Back</button><button class="btn" id="msend" onclick="rcMailGo(${i})">✉️ Send</button></div>`, 'narrow');
 }
@@ -593,7 +593,7 @@ async function rcMailGo(i) {
   } catch (e) {
     busy(false);
     rcMailErr(e);
-    modal(`<h2>⚠️ דער אימעיל איז נישט אוועקגעגאנגען</h2><p>דאס האט דער סערווער געענטפערט:</p>
+    modal(`<h2>⚠️ The email was not sent</h2><p>דאס האט דער סערווער געענטפערט:</p>
      <pre id="merr" style="direction:ltr;text-align:left;background:#faf7f0;border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre-wrap;font-size:13px">${esc(e.message || String(e))}</pre>
      <div class="row" style="justify-content:flex-end"><button class="btn ghost sm" onclick="navigator.clipboard.writeText(document.getElementById('merr').textContent).then(()=>toast('✓ Copied'))">📋 Copy</button><button class="btn" onclick="closeM()">OK</button></div>`, 'narrow');
   }
@@ -607,7 +607,7 @@ async function rcMailSel() {
     try { await rcSendMail(L[k]); ok++; } catch (e) { rcMailErr(e); bad.push(acctName(L[k][1]) + ': ' + (e.message || e)); if (/provider|not set|not allowed|logged|function|fetch/i.test(e.message || '')) break; }
   }
   busy(false); render();
-  if (bad.length) modal(`<h2>${ok} געשיקט, ${bad.length} נישט</h2><div class="scroll" style="max-height:50vh;font-size:13px">${bad.map(esc).join('<br>')}</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" onclick="closeM()">OK</button></div>`, 'narrow');
+  if (bad.length) modal(`<h2>${ok} sent, ${bad.length} not</h2><div class="scroll" style="max-height:50vh;font-size:13px">${bad.map(esc).join('<br>')}</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" onclick="closeM()">OK</button></div>`, 'narrow');
   else toast('✓ ' + ok + ' רעסיטס געשיקט');
 }
 // Keep the last e-mail error on the page (and on this computer) until it is closed
@@ -628,11 +628,11 @@ function mailSettingsHTML() {
 function acctMail(code) {
   const a = IDX.by.get(+code); if (!a) return;
   const to = emailOf(code), d = window._am && window._am.code === +code ? window._am : {};
-  modal(`<h2>אימעיל צו ${esc(a.h || a.n)}</h2>
-   <div class="grid2"><label class="f" style="grid-column:1/-1">צו<input id="amt" type="email" style="direction:ltr" value="${esc(to)}" placeholder="name@example.com"></label>
-   <label class="f" style="grid-column:1/-1">CC – נאך אימעילס (אפציאנאל), עטליכע מיט קאמעס<input id="amc" style="direction:ltr" value="${esc(d.cc || '')}"></label>
-   <label class="f" style="grid-column:1/-1">סאבדזשעקט<input id="ams" dir="auto" value="${esc(d.subject || '')}"></label>
-   <label class="f" style="grid-column:1/-1">דער בריוו<textarea id="amb" dir="auto" rows="9">${esc(d.body || ('לכבוד ' + (a.h || a.n) + ',\n\n'))}</textarea></label></div>
+  modal(`<h2>Email to ${esc(a.h || a.n)}</h2>
+   <div class="grid2"><label class="f" style="grid-column:1/-1">To<input id="amt" type="email" style="direction:ltr" value="${esc(to)}" placeholder="name@example.com"></label>
+   <label class="f" style="grid-column:1/-1">CC (optional, separate with commas)<input id="amc" style="direction:ltr" value="${esc(d.cc || '')}"></label>
+   <label class="f" style="grid-column:1/-1">Subject<input id="ams" dir="auto" value="${esc(d.subject || '')}"></label>
+   <label class="f" style="grid-column:1/-1">Letter<textarea id="amb" dir="auto" rows="9">${esc(d.body || ('לכבוד ' + (a.h || a.n) + ',\n\n'))}</textarea></label></div>
    <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px"><input type="checkbox" id="amsave" ${to ? '' : 'checked'}> Save this e-mail on the donor</label>
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="openAcct(${+code})">Back</button><button class="btn" id="amgo" onclick="acctMailGo(${+code})">✉️ Send</button></div>`, 'narrow');
   setTimeout(() => $(to ? '#ams' : '#amt').focus(), 50);
